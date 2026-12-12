@@ -1,11 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
-import {
-  type FieldFilters, type PathParts, type Shape, type VisibleTable, cells, fieldKey, fieldVisible, pathParts, tableSize, valueMatches,
-} from '../../../shared/values';
+import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, tableSize, valueMatches } from '../../../shared/values';
+import { CellRow } from '../cell-row/cell-row';
+import { Configured, hasSettings } from '../configured/configured';
 import { GameStore } from '../game/game-store';
 import { TableList } from '../table-list/table-list';
-import { Tag, TAGS, type TagKind, fieldTags } from '../tag/tag';
+import { Tag, TAGS, type TagKind } from '../tag/tag';
 import { ToastService } from '../toast';
 import { ValueGrid } from '../value-grid/value-grid';
 
@@ -19,17 +19,9 @@ const SHAPES: { shape: Shape; tag?: TagKind }[] = [
   { shape: 'none', tag: 'none' },
 ];
 
-/** One cell as a row of the pins strip or the search results. */
-interface ListRow {
-  path: string;
-  p: PathParts;
-  tags: TagKind[];
-  pinned: boolean;
-}
-
 @Component({
   selector: 'app-values-tab',
-  imports: [Tag, NgTemplateOutlet, TableList, ValueGrid],
+  imports: [Tag, NgTemplateOutlet, TableList, ValueGrid, CellRow, Configured],
   templateUrl: './values-tab.html',
   styleUrl: './values-tab.scss',
 })
@@ -67,25 +59,18 @@ export class ValuesTab {
     const values = this.store.values(), query = this.query();
     if (!values || !query.trim()) return null;
     const filters = this.filters();
-    const rows: ListRow[] = [];
+    const rows: string[] = [];
     const matches = new Map<string, number>();
     let total = 0;
     for (const cell of cells(values)) {
       if (!fieldVisible(cell.field, filters) || !valueMatches(query, cell)) continue;
       matches.set(cell.table.id, (matches.get(cell.table.id) ?? 0) + 1);
-      if (++total <= MAX_ROWS) rows.push(this.listRow(cell.path));
+      if (++total <= MAX_ROWS) rows.push(cell.path);
     }
     return { rows, matches, total };
   });
 
-  /** Pins in pin order, ignoring every filter; a pin whose cell no longer exists has no row. */
-  protected readonly pinned = computed(() => {
-    if (!this.store.values()) return [];
-    return this.store.pins().map(path => {
-      const row = this.listRow(path);
-      return { path, row: row.p.value === undefined ? null : row };
-    });
-  });
+  protected readonly stripShown = computed(() => this.store.pins().length > 0 || hasSettings(this.store.values()));
 
   protected readonly count = computed(() => {
     const s = this.search();
@@ -101,22 +86,9 @@ export class ValuesTab {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
-  private listRow(path: string): ListRow {
-    const values = this.store.values();
-    const p = pathParts(this.store.index(), path);
-    const tags = p.fieldInfo ? fieldTags(p.fieldInfo, fieldKey(path), values) : [];
-    if (values?.locks[path] !== undefined) tags.push('lock');
-    return { path, p, tags, pinned: this.store.pins().includes(path) };
-  }
-
   protected pick(table: string) {
     this.query.set('');
     this.picked.set(table);
-  }
-
-  protected togglePin(event: Event, path: string) {
-    event.stopPropagation();
-    this.store.togglePin(path);
   }
 
   protected showShape(shape: Shape, on: boolean) {

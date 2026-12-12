@@ -24,22 +24,17 @@
   <div class="body">
     <app-table-list [tables]="tables()" [matches]="search()?.matches ?? null" [current]="current()?.table?.id ?? null" (pick)="pick($event)" />
     <div class="main">
-      @if (pinned().length) {
-        <div class="pins">
+      @if (stripShown()) {
+        <div class="strip">
           <table>
             <ng-container *ngTemplateOutlet="headTpl" />
-            <tbody>
-              @for (pin of pinned(); track pin.path) {
-                @if (pin.row; as r) {
-                  <ng-container *ngTemplateOutlet="rowTpl; context: { $implicit: r }" />
-                } @else {
-                  <tr>
-                    <td><button class="pin on" title="取消釘選" (click)="togglePin($event, pin.path)">★</button></td>
-                    <td colspan="5" class="dim small">{{ pin.path }}（目前沒有這一格）</td>
-                  </tr>
-                }
-              }
-            </tbody>
+            <tbody app-configured></tbody>
+            @if (store.pins().length) {
+              <tbody>
+                <tr><th colspan="6" class="group">釘選</th></tr>
+                @for (path of store.pins(); track path) {<tr app-cell-row [path]="path"></tr>}
+              </tbody>
+            }
           </table>
         </div>
       }
@@ -48,7 +43,7 @@
           <table>
             <ng-container *ngTemplateOutlet="headTpl" />
             <tbody>
-              @for (r of s.rows; track r.path) {<ng-container *ngTemplateOutlet="rowTpl; context: { $implicit: r }" />}
+              @for (path of s.rows; track path) {<tr app-cell-row [path]="path"></tr>}
             </tbody>
           </table>
         </div>
@@ -63,15 +58,3 @@
   <thead><tr><th></th><th>表</th><th>列</th><th>欄位</th><th>值</th><th></th></tr></thead>
 </ng-template>
 
-<ng-template #rowTpl let-r>
-  <tr class="row" [class.sel]="store.selected() === r.path" (click)="store.select(r.path)">
-    <td>
-      <button class="pin" [class.on]="r.pinned" [title]="r.pinned ? '取消釘選' : '釘選'" (click)="togglePin($event, r.path)">{{ r.pinned ? '★' : '☆' }}</button>
-    </td>
-    <td>{{ r.p.tableTitle }}</td>
-    <td>{{ r.p.rowLabel }}</td>
-    <td [title]="r.p.fieldInfo?.id">{{ r.p.fieldTitle }}</td>
-    <td class="v">{{ r.p.value }}</td>
-    <td>@for (t of r.tags; track t) {<app-tag [kind]="t" />}</td>
-  </tr>
-</ng-template>

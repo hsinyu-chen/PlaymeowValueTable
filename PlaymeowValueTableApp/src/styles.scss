@@ -84,6 +84,7 @@ th, td {
 
 th { color: var(--dim); font-weight: normal; font-size: 0.875rem; }
 td.v { font-variant-numeric: tabular-nums; text-align: right; }
+th.group { color: var(--text); padding-top: 0.5em; }
 
 tr.row {
   cursor: pointer;

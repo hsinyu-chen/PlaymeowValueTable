@@ -1,0 +1,12 @@
+<td>
+  <button class="pin" [class.on]="pinned()" [title]="pinned() ? '取消釘選' : '釘選'" (click)="togglePin($event)">{{ pinned() ? '★' : '☆' }}</button>
+</td>
+@if (exists()) {
+  <td>{{ p().tableTitle }}</td>
+  <td>{{ p().rowLabel }}</td>
+  <td [title]="p().fieldInfo?.id">{{ p().fieldTitle }}</td>
+  <td class="v">{{ p().value }}</td>
+  <td>@for (t of tags(); track t) {<app-tag [kind]="t" />}@if (locked() !== undefined) {<app-tag kind="lock">（{{ locked() }}）</app-tag>}</td>
+} @else {
+  <td colspan="5" class="dim small">{{ path() }}（目前沒有這一格）</td>
+}

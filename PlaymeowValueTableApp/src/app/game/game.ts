@@ -2,17 +2,16 @@ import { Component, type OnInit, computed, inject, input, signal } from '@angula
 import { Header } from '../header/header';
 import { LogTab } from '../log-tab/log-tab';
 import { Panel } from '../panel/panel';
-import { RulesTab } from '../rules-tab/rules-tab';
 import { ScanTab } from '../scan-tab/scan-tab';
 import { ValuesTab } from '../values-tab/values-tab';
 import { GameStore } from './game-store';
 
-type TabId = 'values' | 'scan' | 'log' | 'rules';
+type TabId = 'values' | 'scan' | 'log';
 
 /** Everything for one connected game. The shell recreates it per game, which resets all per-game state. */
 @Component({
   selector: 'app-game',
-  imports: [Header, ValuesTab, ScanTab, LogTab, RulesTab, Panel],
+  imports: [Header, ValuesTab, ScanTab, LogTab, Panel],
   providers: [GameStore],
   templateUrl: './game.html',
   styleUrl: './game.scss',
@@ -25,7 +24,6 @@ export class Game implements OnInit {
     { id: 'values', label: '值表' },
     { id: 'scan', label: '掃描' },
     { id: 'log', label: '寫入紀錄' },
-    { id: 'rules', label: '規則與鎖定' },
   ];
   protected readonly tab = signal<TabId>('values');
 

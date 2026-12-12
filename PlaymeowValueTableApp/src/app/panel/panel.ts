@@ -1,6 +1,6 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
 import type { Rule, Sources } from '../../../shared/api';
-import { ABSOLUTE_SOURCE, fieldKey, pathParts, scriptStatus, sourceText } from '../../../shared/values';
+import { ABSOLUTE_SOURCE, fieldKey, pathParts, ruleSummary, scriptStatus, sourceText } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { ToastService } from '../toast';
 
@@ -48,9 +48,7 @@ export class Panel {
   /** The one-line state on each section's header, readable while the section is closed. */
   protected readonly ruleStatus = computed(() => {
     if (this.script()) return '已有腳本';
-    if (!this.hasRule()) return '未設定';
-    const r = this.rule();
-    return `增加 ×${r.inc ?? '不變'}、減少 ×${r.dec ?? '不變'}` + (r.excluded.length ? `、排除 ${r.excluded.length} 個來源` : '');
+    return this.hasRule() ? ruleSummary(this.rule()) : '未設定';
   });
   protected readonly scriptHeader = computed(() => {
     const s = this.script();
