@@ -34,5 +34,6 @@
   font-size: 11px;
 
   &.rule { color: var(--accent); }
+  &.script { color: var(--script); }
   &.lock, &.pin { color: var(--warn); }
 }
