@@ -1,12 +1,14 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { ErrorBody, GameState, ReadyValues, Reply, Values } from '../../../shared/api';
-import { ERROR_TEXT } from '../../../shared/errors';
-import { buildIndex, settingEntries } from '../../../shared/values';
+import type { ErrorBody, GameState, PinArgs, ReadyValues, Reply, Values } from '../../../shared/api';
+import { errorText } from '../../../shared/errors';
+import { buildIndex, pathParts, settingEntries } from '../../../shared/values';
 import { callGame } from '../tauri';
+import { ERROR_TEXT } from '../texts';
 import { ToastService } from '../toast';
 
 const STATE_POLL_MS = 3000;
-const PINS_KEY = 'pins:';
+/** localStorage key prefix of pins kept by the app; they move into the mod on the first connection that has the key. */
+const LOCAL_PINS_KEY = 'pins:';
 
 /** Per-game state, provided by the game view: switching games destroys it with the view. */
 @Injectable()
@@ -15,6 +17,7 @@ export class GameStore {
   private game = '';
   private valuesSeq = 0;
   private stateInFlight = false;
+  private pinsMoveDue = false;
 
   readonly state = signal<GameState | null>(null);
   readonly stateError = signal<string | null>(null);
@@ -23,8 +26,8 @@ export class GameStore {
   readonly settings = computed(() => settingEntries(this.values(), this.index()));
   /** Selecting the same cell again notifies again, so views that follow the selection (the grid's table) return to it. */
   readonly selected = signal<string | null>(null, { equal: () => false });
-  /** Pinned cell paths in pin order, kept across app restarts. */
-  readonly pins = signal<readonly string[]>([]);
+  /** Pinned cell paths in pin order, kept by the mod per game install. */
+  readonly pins = computed<readonly string[]>(() => this.values()?.pins ?? []);
 
   constructor() {
     const timer = setInterval(() => void this.refreshState(), STATE_POLL_MS);
@@ -33,19 +36,39 @@ export class GameStore {
 
   start(game: string) {
     this.game = game;
-    this.pins.set(JSON.parse(localStorage.getItem(this.pinsKey()) ?? '[]') as string[]);
+    this.pinsMoveDue = true;
     void this.refreshState();
   }
 
   togglePin(path: string) {
-    const pins = this.pins();
-    this.pins.set(pins.includes(path) ? pins.filter(p => p !== path) : [...pins, path]);
-    localStorage.setItem(this.pinsKey(), JSON.stringify(this.pins()));
+    const on = !this.pins().includes(path);
+    void this.act(() => this.api('pin', { path, on } satisfies PinArgs), on ? '已釘選' : '已取消釘選');
   }
 
   // Keyed by process name, not the pipe id: the pid suffix changes on every launch.
-  private pinsKey() {
-    return PINS_KEY + this.game.replace(/-\d+$/, '');
+  private localPinsKey() {
+    return LOCAL_PINS_KEY + this.game.replace(/-\d+$/, '');
+  }
+
+  /**
+   * Pins in localStorage move into the mod in their order, once per connection, after the values loaded; cells that no
+   * longer exist are dropped, as the mod pins existing cells only. A failure keeps the key for the next connection.
+   * The op is idempotent, so two windows doing this at once is harmless.
+   */
+  private async movePins() {
+    this.pinsMoveDue = false;
+    const key = this.localPinsKey(), saved = localStorage.getItem(key);
+    if (saved === null) return;
+    const idx = this.index();
+    try {
+      for (const path of JSON.parse(saved) as string[])
+        if (pathParts(idx, path).value !== undefined) await this.api('pin', { path, on: true } satisfies PinArgs);
+    } catch (e) {
+      this.toast.error('釘選無法移到遊戲的設定檔：' + (e as Error).message);
+      return;
+    }
+    localStorage.removeItem(key);
+    await this.loadValues();
   }
 
   async api<T>(op: string, args?: object): Promise<T> {
@@ -53,12 +76,12 @@ export class GameStore {
     try {
       line = await callGame(this.game, JSON.stringify({ op, args: args ?? {} }));
     } catch (e) {
-      throw new Error(ERROR_TEXT[String(e)] ?? '連不上遊戲：' + e);
+      throw new Error(errorText(ERROR_TEXT, String(e)) ?? '連不上遊戲：' + e);
     }
     const reply = JSON.parse(line) as Reply<T>;
     if (reply.status >= 400) {
       const { error: code, message } = (reply.body as Partial<ErrorBody> | null) ?? {};
-      const text = (code && ERROR_TEXT[code]) || code || '錯誤 ' + reply.status;
+      const text = (code && errorText(ERROR_TEXT, code)) || code || '錯誤 ' + reply.status;
       throw new Error(message ? `${text}：${message}` : text);
     }
     return reply.body as T;
@@ -98,6 +121,7 @@ export class GameStore {
       this.stateError.set(null);
       const v = this.values();
       if (s.ready && (!v || v.epoch !== s.epoch || v.revision !== s.revision)) await this.loadValues();
+      if (this.pinsMoveDue && this.values()) await this.movePins();
     } catch (e) {
       this.stateError.set((e as Error).message);
     } finally {

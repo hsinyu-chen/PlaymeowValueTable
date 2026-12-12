@@ -1,8 +1,9 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import type { LogEntry, LogReply } from '../../../shared/api';
-import { logMatches, logSourceText, pathParts } from '../../../shared/values';
+import { describeLogSource, logMatches, pathParts } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { Tag } from '../tag/tag';
+import { sourceText } from '../texts';
 
 const POLL_MS = 1000;
 const KEPT = 500;
@@ -25,7 +26,7 @@ export class LogTab {
     const idx = this.store.index(), query = this.query();
     return this.entries().flatMap(e => {
       const p = pathParts(idx, e.path);
-      const source = logSourceText(idx, e);
+      const source = sourceText(describeLogSource(idx, e));
       if (!logMatches(query, p, e.path, source)) return [];
       const delta = Number(e.new) - Number(e.old);
       return [{ e, p, source, trend: delta > 0 ? 'up' : delta < 0 ? 'down' : '' }];

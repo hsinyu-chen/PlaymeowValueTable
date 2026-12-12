@@ -49,11 +49,11 @@ Start the game. The first start with BepInEx takes longer while BepInEx generate
 
 The app has three tabs: 值表 (values), 掃描 (scan) and 寫入紀錄 (write log). Select a cell to set, lock or transform it in the panel on the right.
 
-Transforms and locks are stored per game in `<game folder>\BepInEx\config\PlaymeowValueTable.data.json`.
+Transforms and locks are stored per game in `<game folder>\BepInEx\config\PlaymeowValueTable.data.json`, pins in `PlaymeowValueTable.pins.json` next to it.
 
 ## Uninstall
 
-Delete the `BepInEx\plugins\PlaymeowValueTable\` folder. To also drop your transforms and locks, delete `BepInEx\config\PlaymeowValueTable.data.json`.
+Delete the `BepInEx\plugins\PlaymeowValueTable\` folder. To also drop your transforms, locks and pins, delete `BepInEx\config\PlaymeowValueTable.data.json` and `PlaymeowValueTable.pins.json`.
 
 To remove BepInEx installed by the `with-BepInEx` package, also delete `BepInEx\`, `dotnet\`, `licenses\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` from the game folder.
 

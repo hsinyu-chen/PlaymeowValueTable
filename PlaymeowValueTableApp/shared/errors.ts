@@ -1,17 +1,14 @@
-/** Messages for the error codes of the mod's API, the pipe client and the scan engine. */
-export const ERROR_TEXT: Record<string, string> = {
-  'not-ready': '遊戲尚未讀檔或開新局',
-  'stale': '存檔已變更，請重新開始掃描',
-  'no-scan': '請先按「新掃描」',
-  'need-value': '這個條件需要輸入數值',
-  'bad-path': '這一格不能寫入',
-  'bad-value': '數值格式不對（整數欄位只能填整數）',
-  'bad-field': '這個欄位不能設倍率或腳本',
-  'bad-modifier': '倍率要是數字，絕對值不超過 1,000,000',
-  'bad-request': '請求格式不對',
-  'bad-script': '腳本有誤',
-  'no-script-engine': '腳本引擎無法載入，無法儲存腳本',
-  'game-busy': '遊戲忙碌中（可能在載入），請稍後再試',
-  'bad-condition': '條件不適用',
-  'timeout': '遊戲沒有回應',
-};
+import type { ScanError } from './scan';
+
+/** Error codes of the mod's API and the pipe clients that every client words itself; any other code shows as is. */
+export type GameErrorCode =
+  | 'not-ready' | 'bad-path' | 'bad-value' | 'bad-field' | 'bad-modifier' | 'bad-request' | 'bad-script' | 'bad-client'
+  | 'no-script-engine' | 'data-file-newer' | 'game-busy' | 'timeout';
+
+export type ErrorCode = GameErrorCode | ScanError;
+
+/** One client's wording of every error code. */
+export type ErrorTexts = Record<ErrorCode, string>;
+
+export const errorText = (texts: ErrorTexts, code: string): string | undefined =>
+  Object.hasOwn(texts, code) ? texts[code as ErrorCode] : undefined;

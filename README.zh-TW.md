@@ -49,11 +49,11 @@ app 介面只有繁體中文。
 
 app 有三個分頁：值表、掃描、寫入紀錄。點選一格後，在右側面板設值、鎖定或做整欄設定。
 
-整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`。
+整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`，釘選存在同一個資料夾的 `PlaymeowValueTable.pins.json`。
 
 ## 解除安裝
 
-刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定和鎖定，刪除 `BepInEx\config\PlaymeowValueTable.data.json`。
+刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定、鎖定和釘選，刪除 `BepInEx\config\PlaymeowValueTable.data.json` 和 `PlaymeowValueTable.pins.json`。
 
 如果 BepInEx 是用 `with-BepInEx` 套件裝的，要移除 BepInEx 就再從遊戲資料夾刪除 `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version` 和 `changelog.txt`。
 

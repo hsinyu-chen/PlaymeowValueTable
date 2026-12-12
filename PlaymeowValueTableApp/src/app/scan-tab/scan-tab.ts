@@ -1,8 +1,8 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { ERROR_TEXT } from '../../../shared/errors';
 import { type NextCondition, type ScanHit, type ScanSession, type StartCondition, scanNext, scanStart } from '../../../shared/scan';
 import { pathParts } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { ERROR_TEXT } from '../texts';
 import { ToastService } from '../toast';
 
 const SHOWN_HITS = 300;
@@ -63,7 +63,7 @@ export class ScanTab {
       const result = step(this.session(), values, condition, x);
       this.session.set(result.session);
       if (result.error) {
-        this.toast.error(ERROR_TEXT[result.error] ?? result.error);
+        this.toast.error(ERROR_TEXT[result.error]);
         if (!result.session) this.hits.set(null);
         return;
       }

@@ -1,8 +1,11 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
-import type { Sources, TransformArgs } from '../../../shared/api';
-import { ABSOLUTE_SOURCE, fieldKey, pathParts, sourceText, transformInactive, transformStatus } from '../../../shared/values';
+import type { SetArgs, Sources, TransformArgs } from '../../../shared/api';
+import {
+  ABSOLUTE_SOURCE, type TransformEdit, type ValueIndex, describeSource, fieldKey, pathParts, startingExcluded, transformArgs, transformInactive, transformStatus,
+} from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { TAGS } from '../tag/tag';
+import { sourceText } from '../texts';
 import { ToastService } from '../toast';
 
 type Effect = 'multiplier' | 'script';
@@ -82,16 +85,7 @@ export class Panel {
   protected readonly incDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => text(this.transform()?.multiplier?.inc)) });
   protected readonly decDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => text(this.transform()?.multiplier?.dec)) });
   protected readonly scriptDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => this.transform()?.script?.source ?? '') });
-  /** Without a saved script, "absolute" starts excluded: a new script acts on relative writes only, and a multiplier never acts on "absolute". */
-  protected readonly excludedDraft = linkedSignal({
-    source: this.savedKey,
-    computation: () => untracked(() => {
-      const t = this.transform();
-      const set = new Set(t?.excluded);
-      if (!t?.script) set.add(ABSOLUTE_SOURCE);
-      return set;
-    }),
-  });
+  protected readonly excludedDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => startingExcluded(this.transform())) });
 
   protected readonly sources = resource({
     params: () => (this.parts()?.fieldInfo?.numeric ? this.field() ?? undefined : undefined),
@@ -108,9 +102,9 @@ export class Panel {
     const s = this.loadedSources();
     if (!s) return [];
     const idx = this.store.index();
-    const rows: { key: string; text: string; count: number | null }[] = s.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key), count: r.count }));
+    const rows: { key: string; text: string; count: number | null }[] = s.relative.map(r => ({ key: r.key, text: keyText(idx, r.key), count: r.count }));
     if (this.effectDraft() === 'script')
-      rows.push({ key: ABSOLUTE_SOURCE, text: sourceText(idx, ABSOLUTE_SOURCE), count: s.indexed ? s.absolute : null });
+      rows.push({ key: ABSOLUTE_SOURCE, text: keyText(idx, ABSOLUTE_SOURCE), count: s.indexed ? s.absolute : null });
     return rows;
   });
   protected readonly appliedCount = computed(() => this.checkRows().filter(r => !this.excludedDraft().has(r.key)).length);
@@ -119,8 +113,8 @@ export class Panel {
   protected readonly scriptSources = computed(() => {
     const s = this.loadedSources();
     const idx = this.store.index();
-    const rows = s?.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key) })) ?? [];
-    return s?.absolute ? [...rows, { key: ABSOLUTE_SOURCE, text: sourceText(idx, ABSOLUTE_SOURCE) }] : rows;
+    const rows = s?.relative.map(r => ({ key: r.key, text: keyText(idx, r.key) })) ?? [];
+    return s?.absolute ? [...rows, { key: ABSOLUTE_SOURCE, text: keyText(idx, ABSOLUTE_SOURCE) }] : rows;
   });
 
   protected togglePin() {
@@ -130,7 +124,7 @@ export class Panel {
 
   protected setValue() {
     const path = this.path();
-    if (path) void this.write(() => this.store.api('set', { path, value: this.valueDraft().trim() }), '已寫入');
+    if (path) void this.write(() => this.store.api('set', { path, value: this.valueDraft().trim(), client: 'app' } satisfies SetArgs), '已寫入');
   }
 
   protected async setLock(box: HTMLInputElement) {
@@ -153,36 +147,27 @@ export class Panel {
   protected save() {
     const field = this.field();
     if (!field) return;
-    const excluded = this.excludedToSave();
-    let args: TransformArgs, done: string;
+    let edit: TransformEdit, done: string;
     if (this.effectDraft() === 'multiplier') {
       const inc = number(this.incDraft()), dec = number(this.decDraft());
       if ([inc, dec].some(v => v !== null && !Number.isFinite(v))) {
         this.toast.error('倍率要是數字');
         return;
       }
-      args = { field, excluded: excluded.filter(k => k !== ABSOLUTE_SOURCE), multiplier: { inc, dec } };
+      edit = { effect: 'multiplier', inc, dec };
       done = inc === null && dec === null ? CLEARED : '倍率已儲存';
     } else {
-      const script = this.scriptDraft().trim();
-      args = { field, excluded, script };
-      done = script ? '腳本已儲存' : CLEARED;
+      const source = this.scriptDraft().trim();
+      edit = { effect: 'script', source };
+      done = source ? '腳本已儲存' : CLEARED;
     }
+    const args = transformArgs(field, edit, this.excludedDraft(), this.loadedSources(), this.transform());
     void this.write(() => this.store.api('transform', args), done);
   }
 
   protected clear() {
     const field = this.field();
     if (field) void this.write(() => this.store.api('transform', { field } satisfies TransformArgs), CLEARED);
-  }
-
-  /** The draft's exclusions over the listed sources; without this field's relative list the saved relative exclusions stay. */
-  private excludedToSave(): string[] {
-    const s = this.loadedSources(), draft = this.excludedDraft();
-    const relative = s?.relative.length
-      ? s.relative.map(r => r.key).filter(k => draft.has(k))
-      : (this.transform()?.excluded ?? []).filter(k => k !== ABSOLUTE_SOURCE);
-    return draft.has(ABSOLUTE_SOURCE) ? [...relative, ABSOLUTE_SOURCE] : relative;
   }
 
   protected async copy(text: string) {
@@ -204,5 +189,6 @@ export class Panel {
 }
 
 const CLEARED = '整欄設定已清除';
+const keyText = (idx: ValueIndex, key: string) => sourceText(describeSource(idx, key));
 const text = (v: number | null | undefined) => (v == null ? '' : String(v));
 const number = (s: string) => (s.trim() === '' ? null : Number(s.trim()));

@@ -1,8 +1,12 @@
-import type { Field, LogEntry, MultiplierTransform, ReadyValues, Row, ScriptTransform, Table, Transform, WriteShape } from './api';
+import type {
+  Client, Field, LogEntry, MultiplierTransform, ReadyValues, Row, ScriptTransform, Sources, Table, Transform, TransformArgs, WriteShape,
+} from './api';
 
 const ID_FIELD = 'id';
 /** Source key of every write that is not "self ± …" (FormulaClassifier.AbsoluteSource in the mod). */
 export const ABSOLUTE_SOURCE = 'absolute';
+/** Log source of a game write outside any bind job. */
+const OTHER_SOURCE = 'other';
 
 export type Shape = Exclude<WriteShape, null>;
 
@@ -100,17 +104,50 @@ export function fieldTitle(idx: ValueIndex, key: string): string {
   return tableTitle(t.table) + '.' + fieldTitleOf(t.fields[field] ?? { id: field, title: null });
 }
 
-/** Text for a write-source key: the operator plus the referenced fields, "const", "absolute" or "other". */
-export function sourceText(idx: ValueIndex, src: string | null): string {
-  if (!src) return '';
-  if (src === ABSOLUTE_SOURCE) return '直接設值／重算';
-  if (src === 'other') return '非工作寫入';
-  const op = src[0], tail = src.slice(2);
-  return op + ' ' + (tail === 'const' ? '固定值' : tail.split(',').map(k => fieldTitle(idx, k)).join('、'));
+/**
+ * A write source for each client to word: a "self ± …" write with the fields it adds or subtracts (none = a constant),
+ * any other bind-job write ("absolute"), a game write outside bind jobs, or a `set` and who sent it.
+ */
+export type SourceDescription =
+  | { kind: 'relative'; op: string; refs: { key: string; title: string }[] }
+  | { kind: 'absolute' }
+  | { kind: 'other' }
+  | { kind: 'set'; client: Client | null };
+
+/** A write-source key (FormulaClassifier in the mod): "<op>:const", "<op>:<table>.<field>,…", "absolute" or "other". */
+export function describeSource(idx: ValueIndex, src: string): SourceDescription {
+  if (src === ABSOLUTE_SOURCE) return { kind: 'absolute' };
+  if (src === OTHER_SOURCE) return { kind: 'other' };
+  const tail = src.slice(2);
+  return { kind: 'relative', op: src[0], refs: tail === 'const' ? [] : tail.split(',').map(key => ({ key, title: fieldTitle(idx, key) })) };
 }
 
-/** The source shown for a log entry: writes made through the app's panel have no formula. */
-export const logSourceText = (idx: ValueIndex, e: LogEntry) => (e.origin === 'ui' ? '面板設值' : sourceText(idx, e.source));
+/** A log entry's source; a `set` has no formula. Null when the entry has none. */
+export const describeLogSource = (idx: ValueIndex, e: LogEntry): SourceDescription | null =>
+  e.origin === 'ui' ? { kind: 'set', client: e.client } : e.source ? describeSource(idx, e.source) : null;
+
+/** A transform's effect as edited: a multiplier, or a script's source. */
+export type TransformEdit = { effect: 'multiplier'; inc: number | null; dec: number | null } | { effect: 'script'; source: string };
+
+/** The exclusions an edit starts from: the saved ones, plus "absolute" unless a script is saved, so a new script acts on "self ± …" writes only. */
+export function startingExcluded(saved: Transform | null): Set<string> {
+  const excluded = new Set(saved?.excluded);
+  if (!saved?.script) excluded.add(ABSOLUTE_SOURCE);
+  return excluded;
+}
+
+/**
+ * The `transform` op args for an edit; every client edits through this. Exclusions keep only the field's listed "self ± …"
+ * sources, or without that list the saved ones; "absolute" stays excluded only for a script, as a multiplier never acts on it.
+ */
+export function transformArgs(field: string, edit: TransformEdit, excluded: ReadonlySet<string>, sources: Sources | undefined, saved: Transform | null): TransformArgs {
+  const relative = sources?.relative.length
+    ? sources.relative.map(r => r.key).filter(k => excluded.has(k))
+    : (saved?.excluded ?? []).filter(k => k !== ABSOLUTE_SOURCE);
+  return edit.effect === 'multiplier'
+    ? { field, excluded: relative, multiplier: { inc: edit.inc, dec: edit.dec } }
+    : { field, excluded: excluded.has(ABSOLUTE_SOURCE) ? [...relative, ABSOLUTE_SOURCE] : relative, script: edit.source };
+}
 
 /** A multiplier in one line: both factors, and how many sources it skips. */
 export const ruleSummary = ({ multiplier: m, excluded }: MultiplierTransform) =>

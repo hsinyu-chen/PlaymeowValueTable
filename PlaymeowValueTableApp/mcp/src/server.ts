@@ -2,12 +2,12 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import type { LogReply, ReadyValues, Sources, Values } from '../../shared/api';
-import { ERROR_TEXT } from '../../shared/errors';
 import { NEXT_CONDITIONS, START_CONDITIONS, type ScanSession, scanNext, scanStart } from '../../shared/scan';
 import {
-  buildIndex, cells, fieldKey, fieldTitle, logMatches, logSourceText, pathParts, sourceText, valueMatches,
+  buildIndex, cells, describeLogSource, describeSource, fieldKey, fieldTitle, logMatches, pathParts, valueMatches,
 } from '../../shared/values';
 import { GameError, callGame, listGames } from './pipe';
+import { ERROR_TEXT, sourceText } from './texts';
 
 const SCAN_HITS = 50;
 const LOG_TEXT_MAX = 120;
@@ -134,7 +134,7 @@ server.registerTool(
       field,
       title: fieldTitle(idx, field),
       indexed: s.indexed,
-      relative: s.relative.map(r => ({ key: r.key, source: sourceText(idx, r.key), count: r.count })),
+      relative: s.relative.map(r => ({ key: r.key, source: sourceText(describeSource(idx, r.key)), count: r.count })),
       absolute: s.absolute,
     });
   }),
@@ -159,7 +159,7 @@ server.registerTool(
     const idx = buildIndex(values.ready ? values : null);
     const matched = log.entries.flatMap(e => {
       const p = pathParts(idx, e.path);
-      const source = logSourceText(idx, e);
+      const source = sourceText(describeLogSource(idx, e));
       return logMatches(filter, p, e.path, source) ? [{ e, p, source }] : [];
     });
     return ok({

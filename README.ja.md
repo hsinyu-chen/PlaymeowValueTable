@@ -49,11 +49,11 @@ BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲーム
 
 アプリには 值表（数値テーブル）、掃描（スキャン）、寫入紀錄（書き込みログ）の 3 つのタブがあります。セルを選ぶと、右側のパネルで値の設定、ロック、変換ができます。
 
-変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に保存されます。
+変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に、ピン留めは同じフォルダの `PlaymeowValueTable.pins.json` に保存されます。
 
 ## アンインストール
 
-`BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換とロックの設定も消す場合は `BepInEx\config\PlaymeowValueTable.data.json` も削除します。
+`BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換、ロック、ピン留めの設定も消す場合は `BepInEx\config\PlaymeowValueTable.data.json` と `PlaymeowValueTable.pins.json` も削除します。
 
 `with-BepInEx` パッケージで入れた BepInEx を削除するには、さらにゲームフォルダから `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` を削除します。
 

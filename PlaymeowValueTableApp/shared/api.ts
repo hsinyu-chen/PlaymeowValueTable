@@ -60,6 +60,21 @@ export interface TransformArgs {
   script?: string;
 }
 
+/** Args of the `set` op; `client` is who sends it and shows in the write log. */
+export interface SetArgs {
+  path: string;
+  value: string;
+  client: Client;
+}
+
+export type Client = 'app' | 'mcp';
+
+/** Args of the `pin` op: idempotent; pinning needs an existing cell of any type, unpinning takes any path. */
+export interface PinArgs {
+  path: string;
+  on: boolean;
+}
+
 export interface ReadyValues {
   ready: true;
   epoch: number;
@@ -67,6 +82,8 @@ export interface ReadyValues {
   tables: Table[];
   transforms: Record<string, Transform>;
   locks: Record<string, string>;
+  /** Pinned cell paths in pin order; a pin may name a cell that no longer exists. */
+  pins: string[];
 }
 
 export type Values = { ready: false } | ReadyValues;
@@ -75,13 +92,21 @@ export interface GameState {
   game: string | null;
   ready: boolean;
   epoch: number;
-  /** Bumped by every saved transform or lock change, from any client; a script's run errors do not bump it. */
+  /** Bumped by every saved change to transforms, locks or pins, from any client; a script's run errors do not bump it. */
   revision: number;
   names: boolean;
   namesError: string | null;
   /** Set once the script engine failed to load; scripts are inactive until the game restarts. */
   scriptEngineError: string | null;
+  /** Data files a newer version of the mod wrote: nothing was loaded from them and every change to them fails with data-file-newer. */
+  newerDataFiles: NewerDataFile[];
   logSeq: number;
+}
+
+export interface NewerDataFile {
+  /** File name in the game's BepInEx\config. */
+  file: string;
+  version: number;
 }
 
 export interface LogEntry {
@@ -92,7 +117,10 @@ export interface LogEntry {
   new: string | null;
   final: string | null;
   source: string | null;
+  /** "game", "rule" (a transform's rewrite) or "ui" (a `set`). */
   origin: string | null;
+  /** Who sent a `set`; null for every other origin. */
+  client: Client | null;
 }
 
 export interface LogReply {

@@ -49,11 +49,11 @@ BepInEx를 직접 설치하려면 위 링크의 BepInEx를 게임 폴더에 압�
 
 앱에는 值表(값 테이블), 掃描(스캔), 寫入紀錄(쓰기 로그)의 세 탭이 있습니다. 셀을 선택하면 오른쪽 패널에서 값 설정, 잠금, 변환을 할 수 있습니다.
 
-변환과 잠금은 게임마다 `<게임 폴더>\BepInEx\config\PlaymeowValueTable.data.json`에 저장됩니다.
+변환과 잠금은 게임마다 `<게임 폴더>\BepInEx\config\PlaymeowValueTable.data.json`에, 고정(핀)은 같은 폴더의 `PlaymeowValueTable.pins.json`에 저장됩니다.
 
 ## 제거
 
-`BepInEx\plugins\PlaymeowValueTable\` 폴더를 삭제합니다. 변환과 잠금 설정도 지우려면 `BepInEx\config\PlaymeowValueTable.data.json`도 삭제합니다.
+`BepInEx\plugins\PlaymeowValueTable\` 폴더를 삭제합니다. 변환, 잠금, 고정 설정도 지우려면 `BepInEx\config\PlaymeowValueTable.data.json`과 `PlaymeowValueTable.pins.json`도 삭제합니다.
 
 `with-BepInEx` 패키지로 설치한 BepInEx를 제거하려면 게임 폴더에서 `BepInEx\`, `dotnet\`, `licenses\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`도 삭제합니다.
 

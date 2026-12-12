@@ -4,6 +4,9 @@
   @if (namesMissing()) {
     <span class="pill warn">欄位名稱未取得，顯示原始 key</span>
   }
+  @if (newerFiles(); as files) {
+    <span class="pill no" [title]="files">設定檔由較新版的 mod 寫入，這個版本不會讀取或修改它（{{ files }}）</span>
+  }
   @if (store.state()?.scriptEngineError; as reason) {
     <span class="pill no" [title]="reason">腳本引擎無法載入，腳本不會生效</span>
   }

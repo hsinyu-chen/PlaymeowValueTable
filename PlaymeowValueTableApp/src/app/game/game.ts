@@ -39,6 +39,9 @@ export class Game implements OnInit {
     return !!s && s.ready && !s.names;
   });
 
+  /** Data files a newer mod wrote, by name, or empty when there are none. */
+  protected readonly newerFiles = computed(() => (this.store.state()?.newerDataFiles ?? []).map(f => f.file).join('、'));
+
   ngOnInit() {
     this.store.start(this.game());
   }

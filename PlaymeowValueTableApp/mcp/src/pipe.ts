@@ -1,7 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { connect } from 'node:net';
 import type { ErrorBody, Reply } from '../../shared/api';
-import { ERROR_TEXT } from '../../shared/errors';
+import { errorText } from '../../shared/errors';
+import { ERROR_TEXT } from './texts';
 
 // Must match PipeServer.Prefix in the mod and PIPE_PREFIX in src-tauri/src/main.rs.
 const PIPE_PREFIX = 'PlaymeowValueTable-';
@@ -31,7 +32,7 @@ export async function callGame<T>(game: string, op: string, args: object = {}): 
   if (reply.status !== 200) {
     const body = (reply.body as Partial<ErrorBody> | null) ?? {};
     const code = body.error ?? String(reply.status);
-    const text = ERROR_TEXT[code];
+    const text = errorText(ERROR_TEXT, code);
     throw new GameError(`The game answered ${reply.status} ${code}${text ? ` (${text})` : ''}.${body.message ? ' ' + body.message : ''}`);
   }
   return reply.body as T;
