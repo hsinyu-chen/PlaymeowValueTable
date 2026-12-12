@@ -48,3 +48,19 @@ claude mcp add -s user playmeow -- node <repo>\PlaymeowValueTableApp\mcp\dist\se
 
 Read tools: `list_games` (with each game's mod version and compatibility once a tool has talked to it; it does not contact the games), `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged), `export_names` (the value table translation file, paged). Write tools: `set_transform` (partial update through the shared transform policy; source choices are refused when the game JSON was not indexed), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`, `import_names` (a value table translation file or a plain object, through the shared parser, in batches). Read tools show a translated name as "<translation> (<original>)". Its text is English (`mcp\src\texts.ts`). `mcp\README.md` is the user guide shipped in the MCP zip; keep its tool list in step with `mcp\src\server.ts`.
 
+
+## Release
+
+1. Set the release version: `npm version <version> --no-git-tag-version`, change the release file names in the root READMEs, and write `..\docs\releases\v<version>.md` (the GitHub release notes).
+2. From the repository root, with PowerShell 7.2 or later, .NET SDK, Node.js and Rust as for a build:
+
+   ```
+   pwsh tools\release.ps1 -GameInteropDir <game folder>\BepInEx\interop -BepInExZip <path>\BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793+dbc82f0.zip
+   ```
+
+   Without the parameters, the interop folder comes from the environment variable `GAME_INTEROP_DIR`, and the BepInEx zip is looked up by that name in the folder `BEPINEX_STASH`. The script runs `npm run i18n:check`, builds the mod, the app and the MCP bundle (logs in `release\logs\`), stages the release files in `release\v<version>\` (replacing what is there), writes `SHA256SUMS.txt`, and verifies them: the version in the plugin dll, the exe and the MCP server's `initialize` reply; each zip holding exactly its source files; the with-BepInEx package being the official BepInEx zip unchanged plus exactly the mod and `licenses\bepinex\`; and `SHA256SUMS.txt`. A failed build or staging step stops it; the checks all run, and it fails at the end if any of them failed.
+3. Check against real games by hand, after backing up each game's `BepInEx\config\PlaymeowValueTable.*` and `BepInEx\plugins\PlaymeowValueTable\` (never its saves):
+   - Install the mod zip's contents into each tested game and start it once: the BepInEx log shows `PlaymeowValueTable <version>` loaded with no errors; a `hello` on the pipe answers the new version; `values` reads; the game's transforms and locks are still loaded.
+   - Run the staged exe from `release\v<version>\`: it connects to each game, the header shows the mod version, the language switch works in all three languages, and the WebView console is clean.
+   - Extract the mcp zip into an empty folder: `initialize` and `tools/list` over stdio list every tool, and a read-only tool such as `find_values` works against a running game.
+   - Close the games with a normal window close (WM_CLOSE to the game window), not a forced kill.
