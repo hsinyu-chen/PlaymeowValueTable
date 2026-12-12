@@ -41,8 +41,13 @@ public static class Api
                 "transform" => PutTransform(req.Args),
                 "set" => SetValue(req.Args),
                 "lock" => Lock(req.Args),
+                "pin" => Pin(req.Args),
                 _ => Fail(404, "unknown-op"),
             };
+        }
+        catch (DataFileNewerException e)
+        {
+            return Fail(409, "data-file-newer", e.Message);
         }
         catch (Exception e)
         {
@@ -56,10 +61,11 @@ public static class Api
         game = Application.productName,
         ready = GameState.Ready,
         epoch = GameState.Epoch,
-        revision = Rules.Revision,
+        revision = DataFile.Revision,
         names = GameJson.Captured && GameJson.FieldTitles.Count > 0,
         namesError = GameJson.Error,
         scriptEngineError = ScriptCompiler.Unavailable,
+        newerDataFiles = DataFile.Newer.Select(f => new { file = f.Name, version = f.NewerVersion }),
         logSeq = WriteHooks.LastSeq,
     });
 
@@ -86,7 +92,7 @@ public static class Api
             }),
             rows = t.Rows.Select(r => new { id = r.Id, label = r.Label, cells = r.Cells }),
         });
-        return Ok(new { ready = true, epoch = GameState.Epoch, revision = Rules.Revision, tables, transforms = TransformsView(), locks = Rules.Locks });
+        return Ok(new { ready = true, epoch = GameState.Epoch, revision = DataFile.Revision, tables, transforms = TransformsView(), locks = Rules.Locks, pins = Pins.All });
     }
 
     // Exactly one of multiplier / script is non-null. script.inactive = why it does not run (null when it does);
@@ -133,6 +139,7 @@ public static class Api
             final = e.Final,
             source = e.Source,
             origin = e.Origin,
+            client = e.Client,
         });
         return Ok(new { last = WriteHooks.LastSeq, entries });
     }
@@ -198,6 +205,8 @@ public static class Api
 
     static ApiResponse SetValue(JsonElement args)
     {
+        var client = Str(args, "client");
+        if (client is not ("app" or "mcp")) return Fail(400, "bad-client", "\"client\" must be \"app\" or \"mcp\".");
         var path = Str(args, "path");
         var error = ValidateCell(path, out var info);
         if (error != null) return Fail(400, error);
@@ -211,7 +220,7 @@ public static class Api
         }
         else value = v.ToString("0.###############", CultureInfo.InvariantCulture);
         Rules.ClearCarry(path);
-        WriteHooks.ModWrite(path, value, "ui");
+        WriteHooks.ModWrite(path, value, "ui", client);
         var stored = GameState.Get(path);
         if (Rules.TryGetLock(path, out _)) Rules.SetLock(path, stored);
         return Ok(new { path, value = stored, locks = Rules.Locks });
@@ -225,6 +234,21 @@ public static class Api
         var on = args.ValueKind == JsonValueKind.Object && args.TryGetProperty("on", out var o) && o.ValueKind == JsonValueKind.True;
         Rules.SetLock(path, on ? GameState.Get(path) : null);
         return Ok(new { locks = Rules.Locks });
+    }
+
+    // Pinning needs an existing cell of any type; unpinning takes any path, so a pin whose cell is gone can be removed.
+    static ApiResponse Pin(JsonElement args)
+    {
+        var path = Str(args, "path");
+        var on = args.ValueKind == JsonValueKind.Object && args.TryGetProperty("on", out var o) && o.ValueKind == JsonValueKind.True;
+        if (path == null) return Fail(400, "bad-path");
+        if (on)
+        {
+            if (!GameState.Ready) return Fail(400, "not-ready");
+            if (FormulaClassifier.FieldKey(path) == null || GameState.Get(path) == null) return Fail(400, "bad-path");
+        }
+        Pins.Set(path, on);
+        return Ok(new { pins = Pins.All });
     }
 
     // Only existing numeric cells of game tables may be written: never sys.* or arbitrary paths.

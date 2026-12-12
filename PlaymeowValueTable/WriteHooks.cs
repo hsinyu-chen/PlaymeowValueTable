@@ -12,6 +12,8 @@ public sealed class LogEntry
     public long Seq;
     public DateTime Time;
     public string Path, Old, New, Final, Source, Origin;
+    // Who sent a panel write ("app" or "mcp"); null for every other origin.
+    public string Client;
 }
 
 // Bind jobs (Db.RunJob) carry the formula, so transforms are applied there; Db.Set only enforces
@@ -25,7 +27,7 @@ public static class WriteHooks
     static string _currentSource;
     // Last log seq before the current RunJob: only entries after it belong to the job.
     static long _jobSeq;
-    static string _modOrigin;
+    static string _modOrigin, _modClient;
 
     sealed class PendingWrite
     {
@@ -81,11 +83,12 @@ public static class WriteHooks
         if (target != null && target != current) ModWrite(w.Path, target, "rule");
     }
 
-    public static void ModWrite(string path, string value, string origin)
+    public static void ModWrite(string path, string value, string origin, string client = null)
     {
         _modOrigin = origin;
+        _modClient = client;
         try { Db.Set(path, new JValue(value), false); }
-        finally { _modOrigin = null; }
+        finally { _modOrigin = _modClient = null; }
     }
 
     [HarmonyPatch(typeof(Db), nameof(Db.Set))]
@@ -134,6 +137,7 @@ public static class WriteHooks
             // A rule rewrite logged on its own (the game's write changed nothing) keeps the job's source.
             Source = _modOrigin == null ? _currentSource ?? "other" : _currentSource,
             Origin = _modOrigin ?? "game",
+            Client = _modClient,
         });
         if (Log.Count > LogCapacity) Log.RemoveFirst();
     }

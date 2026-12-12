@@ -6,6 +6,7 @@ A generic BepInEx 6 IL2CPP plugin for Playmeow-engine games (runtime `StreamingA
 - **Write log**: a live log of db writes.
 - **Per-field transforms**: one per field, an effect behind a source filter. The effect is a multiplier (increase ×a / decrease ×b, applied to the change) or a script (a C# expression whose value is written); the filter lists the write sources it skips.
 - **Locks and direct set**.
+- **Pins**: cells marked for quick access, shared by every client.
 
 Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女, which runs the same runtime build.
 
@@ -15,10 +16,12 @@ Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女,
 - App: `npm install` then `npm run build` in `..\PlaymeowValueTableApp` (Angular build, MCP bundle, then `cargo build --release --manifest-path src-tauri/Cargo.toml`). Run `src-tauri\target\release\playmeow-value-table.exe`; it lists running games by pipe name.
 - MCP: `..\PlaymeowValueTableApp\mcp\dist\server.mjs`, read-only tools over the same pipe; `..\PlaymeowValueTableApp\README.md` has the registration command.
 - Pipe: `\\.\pipe\PlaymeowValueTable-<ProcessName>-<pid>`, printed in the BepInEx console.
-- Transforms and locks: stored in `BepInEx\config\PlaymeowValueTable.data.json`, so each game keeps its own.
-  - Shape: `{"transforms": {"<table>.<field>": {"excluded": [...], "multiplier": {"inc", "dec"}} | {"excluded": [...], "script": "<source>"}}, "locks": {"<path>": "<value>"}}`. A missing or null `transforms`, `locks` or `excluded` is empty.
+- Data files: in `BepInEx\config`, so each game install keeps its own. One mechanism (`DataFile<T>` in `DataFile.cs`) loads and saves all of them; each store adds its own checks.
+  - `PlaymeowValueTable.data.json`, transforms and locks: `{"version": 1, "transforms": {"<table>.<field>": {"excluded": [...], "multiplier": {"inc", "dec"}} | {"excluded": [...], "script": "<source>"}}, "locks": {"<path>": "<value>"}}`. A missing or null `transforms`, `locks` or `excluded` is empty.
+  - `PlaymeowValueTable.pins.json`, pins: `{"version": 1, "pins": ["<cell path>", ...]}` in pin order. A missing or null `pins` is empty; a null or repeated path is unreadable.
+  - Versioning: top-level `version` is the file's format, currently 1; a file without it is format 1. The loader reads `version` before the strict read. A file whose version is above what this build reads is left alone: nothing is loaded from it, it is never renamed or overwritten, the load is logged as an error, `state.newerDataFiles` lists it, and every op that would change it fails with 409 `data-file-newer`. Every save writes `version`.
   - Written atomically (temp file, flush, move) before memory changes; a failed save leaves the old state.
-  - A missing file is empty. A file that does not parse, or holds anything this version does not read (an unknown key at any level, `rules` and `scripts` included; an entry with no effect or both; a blank script; a null entry, `excluded` item or lock value), is renamed to `.bad-<timestamp>`, logged as an error, and the plugin starts empty. STJ 6 ignores unknown members, so every level collects them through `[JsonExtensionData]` and the loader rejects any.
+  - A missing file is empty. A file that does not parse, or holds anything this version does not read (a `version` that is not a positive integer; an unknown key at any level, `rules` and `scripts` included; an entry with no effect or both; a blank script; a null entry, `excluded` item or lock value), is renamed to `.bad-<timestamp>`, logged as an error, and that store starts empty. STJ 6 ignores unknown members, so every level collects them through `[JsonExtensionData]` and the loader rejects any.
 - Saves: back up before testing. Any value written through the plugin lands in the save 0.3–3 s later.
 
 ## Design (decided 2026-12-12)
@@ -47,8 +50,11 @@ Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女,
   - DynamicExpresso is loaded lazily, only by `ScriptCompiler` in `Transforms.cs`; no other type has DE types in its fields, signatures or catch clauses. If it fails to load, `state.scriptEngineError` says why, scripts are inactive, and everything else keeps working.
 - **Source key.** The operator plus the referenced `table.field`s, or `const`. The same function serves the load-time index and the runtime hook.
 - **Locks and write log.** Both live in `Db.Set` hooks and cover `db.*` only. Locks don't apply to the plugin's own writes or during CG playback. A transform's rewrite folds into the game's log entry as its final value; when the game's write changed nothing, it is logged on its own with the job's source.
+  - Log entry `origin`: `game`, `rule` (a transform's rewrite) or `ui` (a `set`). `client` is who sent a `set`, `app` or `mcp`, and null for the other origins.
+- **Direct set.** `set {path, value, client}`: `client` is required, `"app"` or `"mcp"` (`bad-client` otherwise). Setting a locked cell also moves its lock to the new value.
+- **Pins.** `pin {path, on}` is idempotent; a change saves the pins file and bumps the revision, a request that changes nothing does neither. Pinning needs an existing `db.*` cell of any type (`not-ready`, `bad-path`); unpinning takes any path, so a pin whose cell no longer exists can be removed. `values.pins` lists them in pin order; a `values` that is not ready has none.
 - **Lifecycle.** `Db.LoadByApp` (load and CG replay) and `Db.Install` (new game) mark the data ready and bump the epoch; `LocalDb.Init` (clear-all) marks it not ready. `LoadByApp` also runs while the title screen loads, so ready means "db readable", not "a save is loaded"; the app labels it 遊戲資料已就緒. `values` carries the epoch, so a client's scan becomes stale when it changes.
-- **Revision.** Every saved transform or lock change bumps `Rules.Revision`, whichever client made it; a failed save or removing a transform that is not there does not, while every `lock` request saves and bumps it, even one that changes nothing. A script's run status (`errors`, `lastError`) is not a setting and does not bump it. `state` and `values` both carry it, `values` reading its own copy, so the app reloads `values` when the two differ and a snapshot taken mid-change converges on the next poll.
+- **Revision.** `DataFile.Revision` is bumped by every saved change to any data file (transforms, locks, pins), whichever client made it; a failed or refused save, removing a transform that is not there, or a `pin` that changes nothing does not, while every `lock` request saves and bumps it, even one that changes nothing. A script's run status (`errors`, `lastError`) is not a setting and does not bump it. `state` and `values` both carry it, `values` reading its own copy, so the app reloads `values` when the two differ and a snapshot taken mid-change converges on the next poll.
 - **Reads.** `Db.GetDao("db", table).Get()` returns live engine objects. Copy them to strings only; never mutate them.
 - **Transform granularity.** Transforms apply per `table.field`, across all rows.
 

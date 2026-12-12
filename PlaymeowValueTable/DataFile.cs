@@ -9,12 +9,18 @@ using System.Text.Json.Serialization;
 
 namespace PlaymeowValueTable;
 
-// The file's shape. STJ ignores unknown members, so each level collects them in Unknown and Load rejects any.
-public sealed class SavedData
+// Every data file's top level. STJ ignores unknown members, so each level collects them in Unknown and Load rejects any.
+public abstract class SavedFile
+{
+    [JsonPropertyOrder(-1)] public int? Version { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement> Unknown { get; set; }
+}
+
+// Transforms and locks.
+public sealed class SavedData : SavedFile
 {
     public Dictionary<string, SavedTransform> Transforms { get; set; }
     public Dictionary<string, string> Locks { get; set; }
-    [JsonExtensionData] public Dictionary<string, JsonElement> Unknown { get; set; }
 }
 
 // Exactly one of Multiplier and Script is set; STJ 6 has no polymorphism, so the entry is flat.
@@ -33,8 +39,58 @@ public sealed class SavedMultiplier
     [JsonExtensionData] public Dictionary<string, JsonElement> Unknown { get; set; }
 }
 
-// One game's transforms and locks as JSON in BepInEx\config.
-public static class DataFile
+// Pinned cell paths in pin order.
+public sealed class SavedPins : SavedFile
+{
+    public List<string> Pins { get; set; }
+}
+
+// A change to a data file that a newer version of the mod wrote; Api answers it with 409 data-file-newer.
+public sealed class DataFileNewerException : Exception
+{
+    public DataFileNewerException(string message) : base(message) { }
+}
+
+// One of the game's data files in BepInEx\config, plus what all of them share: the format version and the revision.
+// Main thread only.
+public abstract class DataFile
+{
+    // The format this version reads and writes; a file without "version" is format 1.
+    public const int FormatVersion = 1;
+
+    static readonly List<DataFile> Files = new();
+
+    // Bumped by every saved change to any data file, from any client.
+    public static int Revision { get; private set; }
+
+    // Files a newer version of the mod wrote: nothing was loaded from them and every change to them is refused.
+    public static IEnumerable<DataFile> Newer => Files.Where(f => f.NewerVersion != null);
+
+    protected DataFile(string path)
+    {
+        Path = path;
+        Files.Add(this);
+    }
+
+    public string Path { get; }
+    public string Name => System.IO.Path.GetFileName(Path);
+    public int? NewerVersion { get; protected set; }
+
+    public void CheckWritable()
+    {
+        if (NewerVersion != null)
+            throw new DataFileNewerException($"{Name} was written by a newer version of the mod (format {NewerVersion}; this version reads {FormatVersion}), so this version does not change it.");
+    }
+
+    protected static void Saved() => Revision++;
+
+    public static void RejectUnknown(Dictionary<string, JsonElement> unknown, string at)
+    {
+        if (unknown?.Count > 0) throw new JsonException($"{at} has keys this version does not read: {string.Join(", ", unknown.Keys)}.");
+    }
+}
+
+public sealed class DataFile<T> : DataFile where T : SavedFile, new()
 {
     static readonly JsonSerializerOptions Json = new()
     {
@@ -44,70 +100,68 @@ public static class DataFile
         WriteIndented = true,
     };
 
-    // A missing file is empty. A file that does not parse or holds anything this version does not understand
-    // is moved aside and the plugin starts empty.
-    public static SavedData Load(string path)
+    // Checks what the serializer cannot and fills in empty members; throws JsonException for anything this version does not read.
+    readonly Func<T, T> _validate;
+
+    public DataFile(string path, Func<T, T> validate) : base(path) => _validate = validate;
+
+    // A missing file is empty. A newer file is left alone and loads as empty. A file that does not parse or holds anything
+    // this version does not understand is moved aside and loads as empty.
+    public T Load()
     {
-        if (!File.Exists(path)) return Empty();
-        var text = File.ReadAllText(path);
+        if (!File.Exists(Path)) return Empty();
+        var text = File.ReadAllText(Path);
         try
         {
-            return Validated(JsonSerializer.Deserialize<SavedData>(text, Json) ?? throw new JsonException("the file holds null"));
+            if (NewerFormat(text) is { } newer)
+            {
+                NewerVersion = newer;
+                Plugin.Log.LogError($"{Path} was written by a newer version of the mod (format {newer}; this version reads {FormatVersion}). Nothing is loaded from it, it is left as it is, and changes to it are refused.");
+                return Empty();
+            }
+            var data = JsonSerializer.Deserialize<T>(text, Json) ?? throw new JsonException("the file holds null");
+            RejectUnknown(data.Unknown, "the file");
+            if (data.Version is not (null or FormatVersion)) throw new JsonException($"\"version\" {data.Version} is not a format version.");
+            return _validate(data);
         }
         catch (JsonException e)
         {
-            var bad = path + ".bad-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            var bad = Path + ".bad-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             try
             {
-                File.Move(path, bad);
-                Plugin.Log.LogError($"{path} could not be read ({e.Message}); moved it to {bad} and starting empty.");
+                File.Move(Path, bad);
+                Plugin.Log.LogError($"{Path} could not be read ({e.Message}); moved it to {bad} and starting empty.");
             }
             catch (Exception move)
             {
-                Plugin.Log.LogError($"{path} could not be read ({e.Message}) and could not be moved aside ({move.Message}); starting empty, the next change overwrites it.");
+                Plugin.Log.LogError($"{Path} could not be read ({e.Message}) and could not be moved aside ({move.Message}); starting empty, the next change overwrites it.");
             }
             return Empty();
         }
     }
 
-    static SavedData Empty() => new() { Transforms = new(), Locks = new() };
+    T Empty() => _validate(new T());
 
-    static SavedData Validated(SavedData d)
+    // The top-level "version" when it is an integer above FormatVersion; anything else is left to the strict read.
+    static int? NewerFormat(string text)
     {
-        RejectUnknown(d.Unknown, "the file");
-        var transforms = new Dictionary<string, SavedTransform>();
-        foreach (var (field, t) in d.Transforms ?? new())
-        {
-            var at = $"transforms.{field}";
-            if (t == null) throw new JsonException($"{at} is null.");
-            RejectUnknown(t.Unknown, at);
-            if (t.Multiplier != null) RejectUnknown(t.Multiplier.Unknown, at + ".multiplier");
-            if ((t.Multiplier != null) == (t.Script != null))
-                throw new JsonException($"{at} must have exactly one of \"multiplier\" and \"script\".");
-            if (t.Script != null && string.IsNullOrWhiteSpace(t.Script)) throw new JsonException($"{at}.script is blank.");
-            if (t.Excluded?.Contains(null) == true) throw new JsonException($"{at}.excluded holds null.");
-            transforms[field] = new SavedTransform { Excluded = t.Excluded ?? new(), Multiplier = t.Multiplier, Script = t.Script?.Trim() };
-        }
-        var locks = d.Locks ?? new();
-        foreach (var (path, value) in locks)
-            if (value == null) throw new JsonException($"locks.{path} is null.");
-        return new SavedData { Transforms = transforms, Locks = locks };
-    }
-
-    static void RejectUnknown(Dictionary<string, JsonElement> unknown, string at)
-    {
-        if (unknown?.Count > 0) throw new JsonException($"{at} has keys this version does not read: {string.Join(", ", unknown.Keys)}.");
+        using var doc = JsonDocument.Parse(text);
+        return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("version", out var v)
+            && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) && n > FormatVersion ? n : null;
     }
 
     // Written to a temp file, flushed to disk, then moved over the target, so a crash leaves the old or the new file.
-    public static void Save(string path, SavedData data)
+    public void Save(T data)
     {
-        var tmp = path + ".tmp";
+        CheckWritable();
+        data.Version = FormatVersion;
+        var tmp = Path + ".tmp";
         using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
             JsonSerializer.Serialize(stream, data, Json);
             stream.Flush(true);
         }
-        File.Move(tmp, path, true);
+        File.Move(tmp, Path, true);
+        Saved();
     }
 }
