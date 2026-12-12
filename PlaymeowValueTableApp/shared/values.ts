@@ -1,4 +1,4 @@
-import type { Field, LogEntry, ReadyValues, Row, Rule, Script, Table, WriteShape } from './api';
+import type { Field, LogEntry, MultiplierTransform, ReadyValues, Row, ScriptTransform, Table, Transform, WriteShape } from './api';
 
 const ID_FIELD = 'id';
 /** Source key of every write that is not "self ± …" (FormulaClassifier.AbsoluteSource in the mod). */
@@ -113,14 +113,25 @@ export function sourceText(idx: ValueIndex, src: string | null): string {
 export const logSourceText = (idx: ValueIndex, e: LogEntry) => (e.origin === 'ui' ? '面板設值' : sourceText(idx, e.source));
 
 /** A multiplier in one line: both factors, and how many sources it skips. */
-export const ruleSummary = (r: Rule) =>
-  `增加 ×${r.inc ?? '不變'}、減少 ×${r.dec ?? '不變'}` + (r.excluded.length ? `、排除 ${r.excluded.length} 個來源` : '');
+export const ruleSummary = ({ multiplier: m, excluded }: MultiplierTransform) =>
+  `增加 ×${m.inc ?? '不變'}、減少 ×${m.dec ?? '不變'}` + (excluded.length ? `、排除 ${excluded.length} 個來源` : '');
+
+/** Why a transform acts on no write, or null when it does. */
+export const transformInactive = (t: Transform) => t.script?.inactive ?? (t.appliesToNone ? '沒有套用到任何寫入來源' : null);
 
 /** A script's state in a word or two; "bad" when it is not doing its job. */
-export const scriptStatus = (s: Script) => ({
-  text: s.inactive ? '未生效' : s.errors ? `出錯 ${s.errors} 次` : '生效中',
-  bad: !!s.inactive || s.errors > 0,
-});
+export const scriptStatus = (t: ScriptTransform) => {
+  const inactive = transformInactive(t), errors = t.script.errors;
+  return { text: inactive ? '未生效' : errors ? `出錯 ${errors} 次` : '生效中', bad: !!inactive || errors > 0 };
+};
+
+/** A transform's one-line state for the 已設定 strip and the panel header; title is why it is bad, if it is. */
+export function transformStatus(t: Transform) {
+  const inactive = transformInactive(t);
+  return t.script
+    ? { kind: 'script' as const, ...scriptStatus(t), title: inactive ?? t.script.lastError ?? '' }
+    : { kind: 'multiplier' as const, text: ruleSummary(t) + (inactive ? '、未生效' : ''), bad: !!inactive, title: inactive ?? '' };
+}
 
 /** Every cell of every field except "id", row by row. */
 export function* cells(values: ReadyValues): Generator<Cell> {

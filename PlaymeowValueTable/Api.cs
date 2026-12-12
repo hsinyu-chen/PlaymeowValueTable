@@ -38,8 +38,7 @@ public static class Api
                 "values" => Values(),
                 "log" => LogSince(req.Args),
                 "sources" => Sources(req.Args),
-                "rule" => PutRule(req.Args),
-                "script" => PutScript(req.Args),
+                "transform" => PutTransform(req.Args),
                 "set" => SetValue(req.Args),
                 "lock" => Lock(req.Args),
                 _ => Fail(404, "unknown-op"),
@@ -86,17 +85,29 @@ public static class Api
             }),
             rows = t.Rows.Select(r => new { id = r.Id, label = r.Label, cells = r.Cells }),
         });
-        return Ok(new { ready = true, epoch = GameState.Epoch, tables, rules = Rules.All, scripts = ScriptsView(), locks = Rules.Locks });
+        return Ok(new { ready = true, epoch = GameState.Epoch, tables, transforms = TransformsView(), locks = Rules.Locks });
     }
 
-    // inactive = why the script does not run (null when it does); errors / lastError = failed runs since it was saved or loaded.
-    static Dictionary<string, object> ScriptsView() => Rules.Scripts.ToDictionary(kv => kv.Key, kv => (object)new
+    // Exactly one of multiplier / script is non-null. script.inactive = why it does not run (null when it does);
+    // errors / lastError = failed runs since it was saved or loaded.
+    static Dictionary<string, object> TransformsView() => Rules.All.ToDictionary(kv => kv.Key, kv =>
     {
-        source = kv.Value.Source,
-        inactive = kv.Value.Inactive,
-        errors = kv.Value.Errors,
-        lastError = kv.Value.LastError,
+        var t = kv.Value;
+        var m = t.Effect as Multiplier;
+        var s = t.Effect as Script;
+        return (object)new
+        {
+            excluded = t.Excluded,
+            appliesToNone = AppliesToNone(kv.Key, t),
+            multiplier = m == null ? null : new { inc = m.Inc, dec = m.Dec },
+            script = s == null ? null : new { source = s.Source, inactive = s.Inactive, errors = s.Errors, lastError = s.LastError },
+        };
     });
+
+    // The field has indexed write sources and the transform acts on none of them; false when the game JSON was not indexed.
+    static bool AppliesToNone(string fieldKey, Transform t) =>
+        GameJson.Sources.TryGetValue(fieldKey, out var s) && (s.Relative.Count > 0 || s.Absolute > 0)
+        && !s.Relative.Keys.Any(t.Applies) && !(s.Absolute > 0 && t.Applies(FormulaClassifier.AbsoluteSource));
 
     // "relative" = only ±self writes, "mixed" = ±self plus resets/recomputes, "absolute" = never ±self,
     // "none" = no bind job writes it, null = the game JSON was not indexed.
@@ -138,44 +149,46 @@ public static class Api
         return Ok(new { indexed = true, relative, absolute = s.Absolute });
     }
 
-    static ApiResponse PutRule(JsonElement args)
+    // {field, excluded?, multiplier?: {inc, dec}} or {field, excluded?, script?: string}; a request with no effect,
+    // an empty multiplier or a blank script removes the field's transform. A script is compiled here, so a saved one always compiled.
+    static ApiResponse PutTransform(JsonElement args)
     {
         var field = Str(args, "field");
         if (!EditableField(field)) return Fail(400, "bad-field");
-        double? inc = Num(args, "inc"), dec = Num(args, "dec");
-        if (HasNonNumber(args, "inc") || HasNonNumber(args, "dec") || Math.Abs(inc ?? 0) > MaxModifier || Math.Abs(dec ?? 0) > MaxModifier)
-            return Fail(400, "bad-modifier");
+        var multiplier = Prop(args, "multiplier");
+        var script = Prop(args, "script");
+        if (multiplier != null && script != null) return Fail(400, "bad-request", "Give \"multiplier\" or \"script\", not both.");
+        IEffect effect = null;
+        if (multiplier is { } factors)
+        {
+            if (factors.ValueKind != JsonValueKind.Object) return Fail(400, "bad-request", "\"multiplier\" must be an object {inc, dec}.");
+            double? inc = Num(factors, "inc"), dec = Num(factors, "dec");
+            if (HasNonNumber(factors, "inc") || HasNonNumber(factors, "dec") || Math.Abs(inc ?? 0) > MaxModifier || Math.Abs(dec ?? 0) > MaxModifier)
+                return Fail(400, "bad-modifier");
+            var m = new Multiplier(inc, dec);
+            if (!m.IsEmpty) effect = m;
+        }
+        else if (script is { } text)
+        {
+            if (text.ValueKind != JsonValueKind.String) return Fail(400, "bad-request", "\"script\" must be a string.");
+            var source = text.GetString().Trim();
+            if (source.Length > 0)
+            {
+                var compiled = ScriptCompiler.Compile(source);
+                if (compiled.Status == CompileStatus.EngineUnavailable) return Fail(503, "no-script-engine", compiled.Message);
+                if (compiled.Status == CompileStatus.BadScript) return Fail(400, "bad-script", compiled.Message);
+                effect = new Script(field, source, compiled);
+            }
+        }
         var excluded = new HashSet<string>();
-        if (args.ValueKind == JsonValueKind.Object && args.TryGetProperty("excluded", out var ex) && ex.ValueKind == JsonValueKind.Array)
+        if (Prop(args, "excluded") is { ValueKind: JsonValueKind.Array } ex)
             foreach (var e in ex.EnumerateArray())
                 if (e.ValueKind == JsonValueKind.String) excluded.Add(e.GetString());
-        var rule = new Rule { Inc = inc, Dec = dec, Excluded = excluded };
-        if (!rule.IsEmpty && Rules.Scripts.ContainsKey(field)) return Fail(409, "has-script");
-        Rules.Put(field, rule);
-        return Ok(new { rules = Rules.All });
+        Rules.Put(field, effect == null ? null : new Transform(excluded, effect));
+        return Ok(new { transforms = TransformsView() });
     }
 
-    // "script" is trimmed; "" removes the field's script. It is compiled here, so a saved script always compiled.
-    static ApiResponse PutScript(JsonElement args)
-    {
-        var field = Str(args, "field");
-        if (!EditableField(field)) return Fail(400, "bad-field");
-        var source = Str(args, "script")?.Trim();
-        if (source == null) return Fail(400, "bad-request", "\"script\" must be a string; \"\" removes the script.");
-        if (source.Length == 0)
-        {
-            if (Rules.Scripts.ContainsKey(field)) Rules.PutScript(field, null);
-            return Ok(new { scripts = ScriptsView() });
-        }
-        if (Rules.All.ContainsKey(field)) return Fail(409, "has-rule");
-        var compiled = ScriptCompiler.Compile(source);
-        if (compiled.Status == CompileStatus.EngineUnavailable) return Fail(503, "no-script-engine", compiled.Message);
-        if (compiled.Status == CompileStatus.BadScript) return Fail(400, "bad-script", compiled.Message);
-        Rules.PutScript(field, new Script(field, source, compiled));
-        return Ok(new { scripts = ScriptsView() });
-    }
-
-    // Multipliers and scripts go on numeric game fields only, never on "id".
+    // Transforms go on numeric game fields only, never on "id".
     static bool EditableField(string field)
     {
         var info = field == null ? null : GameState.Field(field);
@@ -225,6 +238,10 @@ public static class Api
         if (!int.TryParse(row, NumberStyles.None, CultureInfo.InvariantCulture, out _) || GameState.Get(path) == null) return "bad-path";
         return null;
     }
+
+    // The member, or null when it is missing or JSON null.
+    static JsonElement? Prop(JsonElement args, string name) =>
+        args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var p) && p.ValueKind != JsonValueKind.Null ? p : null;
 
     static string Str(JsonElement args, string name) =>
         args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;

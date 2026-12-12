@@ -11,14 +11,58 @@ namespace PlaymeowValueTable;
 // One RunJob write of a field: its value before the job and the value the job committed.
 public readonly record struct TransformInput(string Path, double Old, double Next, string Source);
 
-// A per-field rewrite of the game's RunJob writes: a multiplier (Rule) or a Script. Main thread only.
-public interface ITransform
+// A field's rewrite of the game's RunJob writes: one effect behind one source filter. Main thread only.
+public sealed class Transform
 {
-    // RunJob prefix: whether this transform acts on a write with this source key.
+    readonly HashSet<string> _excluded;
+
+    public Transform(IEnumerable<string> excluded, IEffect effect)
+    {
+        _excluded = new HashSet<string>(excluded ?? Array.Empty<string>());
+        Effect = effect ?? throw new ArgumentNullException(nameof(effect));
+    }
+
+    // Source keys (FormulaClassifier) the effect skips.
+    public IReadOnlySet<string> Excluded => _excluded;
+    public IEffect Effect { get; }
+
+    // RunJob prefix: whether the effect acts on a write with this source key.
+    public bool Applies(string source) => !_excluded.Contains(source) && Effect.Applies(source);
+}
+
+// What a transform does to a write: a Multiplier or a Script.
+public interface IEffect
+{
+    // Sources the effect itself can act on, before the transform's exclusions.
     bool Applies(string source);
 
     // RunJob postfix: the value to write; returning Next keeps the game's value.
     double Compute(in TransformInput w);
+}
+
+// Scales the change of "=${self} ± …" writes.
+public sealed class Multiplier : IEffect
+{
+    public Multiplier(double? inc, double? dec)
+    {
+        Inc = inc;
+        Dec = dec;
+    }
+
+    // null = leave that direction untouched.
+    public double? Inc { get; }
+    public double? Dec { get; }
+
+    public bool IsEmpty => Inc == null && Dec == null;
+
+    public bool Applies(string source) => source != FormulaClassifier.AbsoluteSource && !IsEmpty;
+
+    public double Compute(in TransformInput w)
+    {
+        var delta = w.Next - w.Old;
+        var modifier = delta > 0 ? Inc : delta < 0 ? Dec : null;
+        return modifier == null ? w.Next : w.Old + delta * modifier.Value;
+    }
 }
 
 public static class Transforms
@@ -49,7 +93,7 @@ public readonly record struct CompileResult(CompileStatus Status, ScriptFn Fn, s
 
 // A field's script. The source is kept apart from the compiled delegate, so a script that does not compile
 // at load (engine missing, engine version change) stays saved, inactive, with the reason.
-public sealed class Script : ITransform
+public sealed class Script : IEffect
 {
     const int MaxLogged = 200;
     static readonly HashSet<string> Logged = new();

@@ -79,7 +79,7 @@ server.registerTool(
     description:
       `${SCOPE} Searches numeric db cells by table, row or field title/id or path (case-insensitive). ` +
       'Returns the path db.<table>.<field>.<row>, titles, current value, how the game writes the field, ' +
-      'and whether a multiplier rule, a script or a lock applies.',
+      'and whether the field has a multiplier or a script and whether the cell is locked.',
     inputSchema: z.object({
       game,
       query: z.string().min(1).describe('Text to look for in table/row/field titles, ids or the path.'),
@@ -95,7 +95,7 @@ server.registerTool(
     for (const c of cells(values)) {
       if (!c.field.numeric || !valueMatches(query, c)) continue;
       if (++total > limit) continue;
-      const p = pathParts(idx, c.path);
+      const p = pathParts(idx, c.path), t = values.transforms[fieldKey(c.path)];
       rows.push({
         path: c.path,
         table: p.tableTitle,
@@ -103,8 +103,8 @@ server.registerTool(
         field: p.fieldTitle,
         value: c.value,
         writes: c.field.writes,
-        rule: !!values.rules[fieldKey(c.path)],
-        script: !!values.scripts[fieldKey(c.path)],
+        multiplier: !!t?.multiplier,
+        script: !!t?.script,
         lock: values.locks[c.path] !== undefined,
       });
     }

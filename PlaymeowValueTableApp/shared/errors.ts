@@ -10,8 +10,6 @@ export const ERROR_TEXT: Record<string, string> = {
   'bad-modifier': '倍率要是數字，絕對值不超過 1,000,000',
   'bad-request': '請求格式不對',
   'bad-script': '腳本有誤',
-  'has-rule': '這個欄位已設倍率，請先清除倍率再設腳本',
-  'has-script': '這個欄位已有腳本，請先清除腳本再設倍率',
   'no-script-engine': '腳本引擎無法載入，無法儲存腳本',
   'game-busy': '遊戲忙碌中（可能在載入），請稍後再試',
   'bad-condition': '條件不適用',

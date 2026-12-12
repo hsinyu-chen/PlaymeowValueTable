@@ -35,7 +35,7 @@ export class ValuesTab {
   protected readonly shapes = SHAPES;
   protected readonly hiddenShapes = signal<ReadonlySet<Shape>>(new Set());
   protected readonly legendOpen = signal(false);
-  protected readonly legend = (['mixed', 'absolute', 'none', 'rule', 'script', 'lock'] as const).map(kind => ({ kind, text: TAGS[kind].legend }));
+  protected readonly legend = (['mixed', 'absolute', 'none', 'multiplier', 'script', 'lock'] as const).map(kind => ({ kind, text: TAGS[kind].legend }));
 
   private readonly filters = computed<FieldFilters>(() => ({ onlyNumeric: this.onlyNumeric(), hiddenShapes: this.hiddenShapes() }));
 

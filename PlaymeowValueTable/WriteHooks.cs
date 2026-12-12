@@ -14,7 +14,7 @@ public sealed class LogEntry
     public string Path, Old, New, Final, Source, Origin;
 }
 
-// Bind jobs (Db.RunJob) carry the formula, so multipliers and scripts are applied there; Db.Set only enforces
+// Bind jobs (Db.RunJob) carry the formula, so transforms are applied there; Db.Set only enforces
 // locks and records the write log. All hooks run on the main thread.
 public static class WriteHooks
 {
@@ -31,7 +31,7 @@ public static class WriteHooks
     {
         public string Path, FieldKey, Source;
         public double Old;
-        public ITransform Transform;
+        public Transform Transform;
     }
 
     [HarmonyPatch(typeof(Db), nameof(Db.RunJob))]
@@ -76,7 +76,7 @@ public static class WriteHooks
     {
         var current = GameState.Get(w.Path);
         if (!GameState.TryNumber(current, out var next)) return;
-        var result = w.Transform.Compute(new TransformInput(w.Path, w.Old, next, w.Source));
+        var result = w.Transform.Effect.Compute(new TransformInput(w.Path, w.Old, next, w.Source));
         var target = Transforms.WriteText(w.Path, GameState.Field(w.FieldKey), w.Old, next, result);
         if (target != null && target != current) ModWrite(w.Path, target, "rule");
     }

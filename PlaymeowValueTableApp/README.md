@@ -5,6 +5,7 @@ Desktop UI (Tauri 2 + Angular) and a read-only MCP server for the PlaymeowValueT
 - `src\` — Angular app; `src-tauri\` — Rust shell (lists the mod's pipes and passes request lines through).
 - `shared\` — pure TypeScript used by both the app and the MCP server (titles, filters, scan engine).
 - `mcp\` — MCP server over stdio, bundled into `mcp\dist\server.mjs`.
+- The mod's pipe ops and their shapes are typed in `shared\api.ts`. Writes are `set`, `lock` and `transform`: one multiplier or script per field behind one source filter, listed in `values.transforms` (details in `..\PlaymeowValueTable\NOTES.md`).
 
 ## Build
 

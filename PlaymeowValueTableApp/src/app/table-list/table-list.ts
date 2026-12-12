@@ -21,8 +21,9 @@ export class TableList {
 
   protected readonly entries = computed(() => {
     const values = this.store.values(), matches = this.matches();
-    const ruled = new Set(Object.keys(values?.rules ?? {}).map(key => key.split('.')[0]));
-    const scripted = new Set(Object.keys(values?.scripts ?? {}).map(key => key.split('.')[0]));
+    const transforms = Object.entries(values?.transforms ?? {});
+    const multiplied = new Set(transforms.filter(([, t]) => t.multiplier).map(([key]) => key.split('.')[0]));
+    const scripted = new Set(transforms.filter(([, t]) => t.script).map(([key]) => key.split('.')[0]));
     const locked = new Set(Object.keys(values?.locks ?? {}).map(tableOfPath));
     const pinned = new Set(this.store.pins().map(tableOfPath));
     return this.tables().flatMap(t => {
@@ -33,7 +34,7 @@ export class TableList {
         title: tableTitle(table),
         size: tableSize(t),
         match,
-        rule: ruled.has(table.id),
+        multiplier: multiplied.has(table.id),
         script: scripted.has(table.id),
         lock: locked.has(table.id),
         pin: pinned.has(table.id),

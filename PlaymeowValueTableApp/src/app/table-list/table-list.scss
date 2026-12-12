@@ -33,7 +33,7 @@
   flex: none;
   font-size: 0.8125rem;
 
-  &.rule { color: var(--accent); }
+  &.multiplier { color: var(--accent); }
   &.script { color: var(--script); }
   &.lock, &.pin { color: var(--warn); }
 }

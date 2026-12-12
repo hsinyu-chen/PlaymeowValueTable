@@ -1,16 +1,16 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
-import type { Rule, Sources } from '../../../shared/api';
-import { ABSOLUTE_SOURCE, fieldKey, pathParts, ruleSummary, scriptStatus, sourceText } from '../../../shared/values';
+import type { Sources, TransformArgs } from '../../../shared/api';
+import { ABSOLUTE_SOURCE, fieldKey, pathParts, sourceText, transformInactive, transformStatus } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { TAGS } from '../tag/tag';
 import { ToastService } from '../toast';
 
-const NO_RULE: Rule = { inc: null, dec: null, excluded: [] };
+type Effect = 'multiplier' | 'script';
 
 /**
- * The selected cell: set value, lock, and the field's multiplier or script.
+ * The selected cell: set value, lock, and the field's one transform (a multiplier or a script behind one source checklist).
  * Inputs are drafts: a refresh never replaces them; they reset when the selection changes,
- * after this panel's own write, or when the saved rule or script itself changes.
- * A field has a multiplier or a script: each section is locked while the other exists, but its clear button never is.
+ * after this panel's own write, or when the saved transform itself changes.
  */
 @Component({
   selector: 'app-panel',
@@ -34,31 +34,29 @@ export class Panel {
     const path = this.path();
     return path ? this.store.values()?.locks[path] : undefined;
   });
-  protected readonly rule = computed(() => {
+  protected readonly transform = computed(() => {
     const field = this.field();
-    return (field && this.store.values()?.rules[field]) || NO_RULE;
+    return (field && this.store.values()?.transforms[field]) || null;
   });
-  protected readonly hasRule = computed(() => this.rule() !== NO_RULE);
-  protected readonly script = computed(() => {
-    const field = this.field();
-    return (field && this.store.values()?.scripts[field]) || null;
+  protected readonly inactive = computed(() => {
+    const t = this.transform();
+    return t && transformInactive(t);
   });
   protected readonly engineError = computed(() => this.store.state()?.scriptEngineError ?? null);
 
-  /** The one-line state on each section's header, readable while the section is closed. */
-  protected readonly ruleStatus = computed(() => {
-    if (this.script()) return '已有腳本';
-    return this.hasRule() ? ruleSummary(this.rule()) : '未設定';
+  /** The section header's state, readable while the section is closed. */
+  protected readonly header = computed(() => {
+    const t = this.transform();
+    if (!t) return { text: '未設定', bad: false };
+    const s = transformStatus(t);
+    return { text: `${TAGS[s.kind].label}：${s.text}`, bad: s.bad };
   });
-  protected readonly scriptHeader = computed(() => {
-    const s = this.script();
-    if (s) return scriptStatus(s);
-    return { text: this.hasRule() ? '已設倍率' : '未設定', bad: false };
+  /** The section starts open when the field has a transform; the user's toggle lasts until the selection or the effect changes. */
+  private readonly sectionKey = computed(() => {
+    const t = this.transform();
+    return `${this.field()}|${t ? (t.script ? 'script' : 'multiplier') : ''}`;
   });
-  /** A section starts open when it holds a setting; the user's toggle lasts until the selection or the setting changes. */
-  private readonly sectionKey = computed(() => `${this.field()}|${this.hasRule()}|${!!this.script()}`);
-  protected readonly ruleOpen = linkedSignal({ source: this.sectionKey, computation: () => untracked(() => this.hasRule()) });
-  protected readonly scriptOpen = linkedSignal({ source: this.sectionKey, computation: () => untracked(() => !!this.script()) });
+  protected readonly open = linkedSignal({ source: this.sectionKey, computation: () => untracked(() => !!this.transform()) });
   protected readonly pinned = computed(() => {
     const path = this.path();
     return !!path && this.store.pins().includes(path);
@@ -67,39 +65,62 @@ export class Panel {
   /** Bumped after this panel's own successful write, to reset the drafts. */
   private readonly written = signal(0);
   private readonly cellKey = computed(() => `${this.path()}|${this.written()}`);
-  private readonly ruleKey = computed(() => `${this.cellKey()}|${JSON.stringify(this.rule())}`);
+  /** The saved setting without the script's run counters, so a failing script does not reset what is being typed. */
+  private readonly savedKey = computed(() => {
+    const t = this.transform();
+    return `${this.cellKey()}|${JSON.stringify(t && [t.excluded, t.multiplier, t.script?.source])}`;
+  });
 
   protected readonly valueDraft = linkedSignal({
     source: this.cellKey,
     computation: () => untracked(() => this.parts()?.value ?? ''),
   });
-  protected readonly incDraft = linkedSignal({ source: this.ruleKey, computation: () => untracked(() => text(this.rule().inc)) });
-  protected readonly decDraft = linkedSignal({ source: this.ruleKey, computation: () => untracked(() => text(this.rule().dec)) });
-  protected readonly excludedDraft = linkedSignal({
-    source: this.ruleKey,
-    computation: () => new Set(untracked(() => this.rule().excluded)),
+  protected readonly effectDraft = linkedSignal<string, Effect>({
+    source: this.savedKey,
+    computation: () => untracked(() => (this.transform()?.script ? 'script' : 'multiplier')),
   });
-  private readonly scriptKey = computed(() => `${this.cellKey()}|${this.script()?.source ?? ''}`);
-  protected readonly scriptDraft = linkedSignal({ source: this.scriptKey, computation: () => untracked(() => this.script()?.source ?? '') });
+  protected readonly incDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => text(this.transform()?.multiplier?.inc)) });
+  protected readonly decDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => text(this.transform()?.multiplier?.dec)) });
+  protected readonly scriptDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => this.transform()?.script?.source ?? '') });
+  /** Without a saved script, "absolute" starts excluded: a new script acts on relative writes only, and a multiplier never acts on "absolute". */
+  protected readonly excludedDraft = linkedSignal({
+    source: this.savedKey,
+    computation: () => untracked(() => {
+      const t = this.transform();
+      const set = new Set(t?.excluded);
+      if (!t?.script) set.add(ABSOLUTE_SOURCE);
+      return set;
+    }),
+  });
 
   protected readonly sources = resource({
     params: () => (this.parts()?.fieldInfo?.numeric ? this.field() ?? undefined : undefined),
     loader: async ({ params: field }) => ({ field, ...(await this.store.api<Sources>('sources', { field })) }),
   });
-
-  protected readonly sourceRows = computed(() => {
+  /** The selected field's source list, once loaded. */
+  protected readonly loadedSources = computed(() => {
     const s = this.sources.hasValue() ? this.sources.value() : undefined;
-    const idx = this.store.index();
-    return s?.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key), count: r.count })) ?? [];
+    return s?.field === this.field() ? s : undefined;
   });
-  protected readonly appliedCount = computed(() => this.sourceRows().filter(r => !this.excludedDraft().has(r.key)).length);
 
-  /** Every source key a script on this field can see, including "absolute" for resets and recomputations. */
+  /** The checklist: the relative sources, plus "absolute" for a script, which also acts on resets and recomputations. */
+  protected readonly checkRows = computed(() => {
+    const s = this.loadedSources();
+    if (!s) return [];
+    const idx = this.store.index();
+    const rows: { key: string; text: string; count: number | null }[] = s.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key), count: r.count }));
+    if (this.effectDraft() === 'script')
+      rows.push({ key: ABSOLUTE_SOURCE, text: sourceText(idx, ABSOLUTE_SOURCE), count: s.indexed ? s.absolute : null });
+    return rows;
+  });
+  protected readonly appliedCount = computed(() => this.checkRows().filter(r => !this.excludedDraft().has(r.key)).length);
+
+  /** Every source key a script on this field can see, for copying into `source == "…"`. */
   protected readonly scriptSources = computed(() => {
-    const s = this.sources.hasValue() ? this.sources.value() : undefined;
-    const rows = this.sourceRows();
-    const absolute = { key: ABSOLUTE_SOURCE, text: sourceText(this.store.index(), ABSOLUTE_SOURCE), count: s?.absolute ?? 0 };
-    return absolute.count ? [...rows, absolute] : rows;
+    const s = this.loadedSources();
+    const idx = this.store.index();
+    const rows = s?.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key) })) ?? [];
+    return s?.absolute ? [...rows, { key: ABSOLUTE_SOURCE, text: sourceText(idx, ABSOLUTE_SOURCE) }] : rows;
   });
 
   protected togglePin() {
@@ -129,35 +150,39 @@ export class Panel {
     });
   }
 
-  protected saveRule() {
+  protected save() {
     const field = this.field();
     if (!field) return;
-    const inc = number(this.incDraft()), dec = number(this.decDraft());
-    if ([inc, dec].some(v => v !== null && !Number.isFinite(v))) {
-      this.toast.error('倍率要是數字');
-      return;
+    const excluded = this.excludedToSave();
+    let args: TransformArgs, done: string;
+    if (this.effectDraft() === 'multiplier') {
+      const inc = number(this.incDraft()), dec = number(this.decDraft());
+      if ([inc, dec].some(v => v !== null && !Number.isFinite(v))) {
+        this.toast.error('倍率要是數字');
+        return;
+      }
+      args = { field, excluded: excluded.filter(k => k !== ABSOLUTE_SOURCE), multiplier: { inc, dec } };
+      done = inc === null && dec === null ? CLEARED : '倍率已儲存';
+    } else {
+      const script = this.scriptDraft().trim();
+      args = { field, excluded, script };
+      done = script ? '腳本已儲存' : CLEARED;
     }
-    const s = this.sources.hasValue() ? this.sources.value() : undefined;
-    // Without this field's source list on screen, keep whatever exclusions the rule already has.
-    const excluded = s?.field === field && s.relative.length
-      ? s.relative.map(r => r.key).filter(k => this.excludedDraft().has(k))
-      : this.rule().excluded;
-    void this.write(() => this.store.api('rule', { field, inc, dec, excluded }), '倍率已儲存');
+    void this.write(() => this.store.api('transform', args), done);
   }
 
-  protected clearRule() {
+  protected clear() {
     const field = this.field();
-    if (field) void this.write(() => this.store.api('rule', { field, inc: null, dec: null, excluded: [] }), '倍率已清除');
+    if (field) void this.write(() => this.store.api('transform', { field } satisfies TransformArgs), CLEARED);
   }
 
-  protected saveScript() {
-    const field = this.field(), script = this.scriptDraft().trim();
-    if (field) void this.write(() => this.store.api('script', { field, script }), script ? '腳本已儲存' : '腳本已清除');
-  }
-
-  protected clearScript() {
-    const field = this.field();
-    if (field) void this.write(() => this.store.api('script', { field, script: '' }), '腳本已清除');
+  /** The draft's exclusions over the listed sources; without this field's relative list the saved relative exclusions stay. */
+  private excludedToSave(): string[] {
+    const s = this.loadedSources(), draft = this.excludedDraft();
+    const relative = s?.relative.length
+      ? s.relative.map(r => r.key).filter(k => draft.has(k))
+      : (this.transform()?.excluded ?? []).filter(k => k !== ABSOLUTE_SOURCE);
+    return draft.has(ABSOLUTE_SOURCE) ? [...relative, ABSOLUTE_SOURCE] : relative;
   }
 
   protected async copy(text: string) {
@@ -178,5 +203,6 @@ export class Panel {
   }
 }
 
-const text = (v: number | null) => (v === null ? '' : String(v));
+const CLEARED = '整欄設定已清除';
+const text = (v: number | null | undefined) => (v == null ? '' : String(v));
 const number = (s: string) => (s.trim() === '' ? null : Number(s.trim()));

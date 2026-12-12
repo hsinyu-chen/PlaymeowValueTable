@@ -25,27 +25,46 @@ export interface Table {
   rows: Row[];
 }
 
-export interface Rule {
+/** Scales the change of "self ± …" writes; null leaves that direction untouched. */
+export interface Multiplier {
   inc: number | null;
   dec: number | null;
-  excluded: string[];
 }
 
 export interface Script {
   source: string;
-  /** Why the script does not run (engine unavailable, no longer compiles, field also has a multiplier); null when it runs. */
+  /** Why the script does not run (engine unavailable, no longer compiles); null when it runs. */
   inactive: string | null;
   /** Failed runs since the script was saved or loaded; each kept the game's value. */
   errors: number;
   lastError: string | null;
 }
 
+interface TransformBase {
+  /** Source keys the effect skips; "absolute" is one of them only for scripts. */
+  excluded: string[];
+  /** The transform acts on none of the field's indexed write sources (all excluded, out of the effect's reach, or the script is inactive); false when the game JSON was not indexed. */
+  appliesToNone: boolean;
+}
+
+export type MultiplierTransform = TransformBase & { multiplier: Multiplier; script: null };
+export type ScriptTransform = TransformBase & { multiplier: null; script: Script };
+/** A field's one effect behind one source filter. */
+export type Transform = MultiplierTransform | ScriptTransform;
+
+/** Args of the `transform` op: one effect sets the field's transform (both is a bad-request); none, an empty multiplier or a blank script removes it. */
+export interface TransformArgs {
+  field: string;
+  excluded?: string[];
+  multiplier?: Multiplier;
+  script?: string;
+}
+
 export interface ReadyValues {
   ready: true;
   epoch: number;
   tables: Table[];
-  rules: Record<string, Rule>;
-  scripts: Record<string, Script>;
+  transforms: Record<string, Transform>;
   locks: Record<string, string>;
 }
 

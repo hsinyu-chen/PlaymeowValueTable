@@ -7,10 +7,7 @@
         <td>{{ e.p.tableTitle }}</td>
         <td>所有列</td>
         <td [title]="info.id">{{ e.p.fieldTitle }}</td>
-        <td colspan="2">
-          @if (e.rule) {<span class="item"><app-tag kind="rule" /> {{ e.rule }}</span>}
-          @if (e.script; as s) {<span class="item" [class.bad]="s.bad" [title]="s.title"><app-tag kind="script" /> {{ s.text }}</span>}
-        </td>
+        <td colspan="2"><span class="item" [class.bad]="e.status.bad" [title]="e.status.title"><app-tag [kind]="e.status.kind" /> {{ e.status.text }}</span></td>
       </tr>
     } @else {
       <tr><td></td><td colspan="5" class="dim small">{{ e.key }}（目前沒有這一格）</td></tr>

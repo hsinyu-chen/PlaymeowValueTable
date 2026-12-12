@@ -30,18 +30,9 @@ h3 {
 
 .sources { margin-top: 6px; }
 .bar.actions { margin-top: 8px; }
+.bar.effect { margin-bottom: 6px; }
 .note { margin-top: 4px; }
 
-fieldset {
-  border: none;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-
-  &:disabled { opacity: 0.5; }
-}
-
-.hint { color: var(--warn); margin-bottom: 6px; }
 .bad { color: var(--bad); margin-bottom: 6px; word-break: break-word; }
 .last-error { margin: -4px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -54,8 +45,6 @@ textarea {
   border-radius: 4px;
   padding: 6px;
   resize: vertical;
-
-  &:disabled { opacity: 0.5; }
 }
 
 details {

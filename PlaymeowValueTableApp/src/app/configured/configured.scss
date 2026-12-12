@@ -1,6 +1,5 @@
 .item {
   app-tag { margin-left: 0; }
 
-  & + .item { margin-left: 1em; }
   &.bad { color: var(--bad); }
 }

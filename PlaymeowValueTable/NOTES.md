@@ -4,7 +4,7 @@ A generic BepInEx 6 IL2CPP plugin for Playmeow-engine games (runtime `StreamingA
 - **Value table**: every game db value, with titles.
 - **Scan**: Cheat Engine-style narrowing. Each client (app, MCP) owns its scan and compares its own `values` snapshots; the mod keeps no scan state.
 - **Write log**: a live log of db writes.
-- **Per-field rules**: a multiplier (increase ×a / decrease ×b, applied to the change) or a script (a C# expression whose value is written). A field has one or the other.
+- **Per-field transforms**: one per field, an effect behind a source filter. The effect is a multiplier (increase ×a / decrease ×b, applied to the change) or a script (a C# expression whose value is written); the filter lists the write sources it skips.
 - **Locks and direct set**.
 
 Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女, which runs the same runtime build but is untested.
@@ -15,10 +15,10 @@ Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女,
 - App: `npm install` then `npm run build` in `..\PlaymeowValueTableApp` (Angular build, MCP bundle, then `cargo build --release --manifest-path src-tauri/Cargo.toml`). Run `src-tauri\target\release\playmeow-value-table.exe`; it lists running games by pipe name.
 - MCP: `..\PlaymeowValueTableApp\mcp\dist\server.mjs`, read-only tools over the same pipe; `..\PlaymeowValueTableApp\README.md` has the registration command.
 - Pipe: `\\.\pipe\PlaymeowValueTable-<ProcessName>-<pid>`, printed in the BepInEx console.
-- Multipliers, scripts and locks: stored in `BepInEx\config\PlaymeowValueTable.data.json`, so each game keeps its own.
+- Transforms and locks: stored in `BepInEx\config\PlaymeowValueTable.data.json`, so each game keeps its own.
+  - Shape: `{"transforms": {"<table>.<field>": {"excluded": [...], "multiplier": {"inc", "dec"}} | {"excluded": [...], "script": "<source>"}}, "locks": {"<path>": "<value>"}}`. A missing or null `transforms`, `locks` or `excluded` is empty.
   - Written atomically (temp file, flush, move) before memory changes; a failed save leaves the old state.
-  - A missing file is empty. A file that does not parse is renamed to `.bad-<timestamp>` and the plugin starts empty.
-  - A field saved with both a multiplier and a script keeps the multiplier; the script stays saved but inactive.
+  - A missing file is empty. A file that does not parse, or holds anything this version does not read (an unknown key at any level, `rules` and `scripts` included; an entry with no effect or both; a blank script; a null entry, `excluded` item or lock value), is renamed to `.bad-<timestamp>`, logged as an error, and the plugin starts empty. STJ 6 ignores unknown members, so every level collects them through `[JsonExtensionData]` and the loader rejects any.
 - Saves: back up before testing. Any value written through the plugin lands in the save 0.3–3 s later.
 
 ## Design (decided 2026-12-12)
@@ -32,13 +32,16 @@ Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女,
   - a single streaming pass over every bind job, grouped per field by `FormulaClassifier`.
 
   If capture fails, the UI shows raw keys with a banner.
-- **Transforms.** A field's multiplier (`Rule`) or script (`Script`) implements `ITransform`. A `Db.RunJob` prefix classifies `job.from.from` and asks the transform whether it applies; the postfix reads the value the engine committed (`next`), asks the transform for the target, and re-sets it through `Db.Set`.
+- **Transforms.** A field's `Transform` holds one source filter (`Excluded`) and one effect, a `Multiplier` or a `Script` (`IEffect`). A `Db.RunJob` prefix classifies `job.from.from` and asks the transform whether it applies: the source is not excluded and the effect can act on it. The postfix reads the value the engine committed (`next`), asks the effect for the target, and re-sets it through `Db.Set`.
+  - API: the `transform` op takes `{field, excluded?, multiplier?: {inc, dec}}` or `{field, excluded?, script?}`. Both effects is `bad-request`; no effect, an empty multiplier or a blank script removes the field's transform. A script compiles on save (`bad-script` 400 with the message, `no-script-engine` 503). `values.transforms` maps each field to `{excluded, appliesToNone, multiplier, script}`, exactly one effect non-null.
+  - `appliesToNone`: the field has indexed write sources and the transform applies to none of them (all excluded, a multiplier on a field that is only ever set outright, or an inactive script). It is computed in the mod because only the mod has every field's source index and the filter itself; false when the game JSON was not indexed.
+  - Panel writes (`set`) go through `Db.Set` only, so no transform touches them.
   - Shared tail: a target equal to `next` writes nothing and leaves the carry alone. Otherwise the change from `old` is capped at ±1e15, integer fields take the whole part and carry the fraction per path, the result is clamped to int range and written as a plain string (`Db.Set` keeps only the leading digits of an integer string). `Db.Set` itself clamps every write to the schema min/max.
-  - The carry resets on load, new game, clear-all, absolute writes and whenever the field's multiplier or script changes.
+  - The carry resets on load, new game, clear-all, absolute writes and whenever the field's transform changes.
   - `RunDbOperation` writes are never modified; neither are locked cells or CG playback.
-- **Multipliers.** Only `=${self} ± …` writes count, with self appearing exactly once at the head. Everything else passes through: resets, recomputations, `*`, copies between rows. The target is `old + delta × modifier`; direction comes from the actual sign of the delta, and a blank modifier leaves the value untouched.
-- **Scripts.** One DynamicExpresso C# expression per field, compiled when saved (`script` op); a compile error or a non-numeric result type is rejected with the message.
-  - Runs on every RunJob write of the field, including resets and recomputations, and also when `delta` is 0.
+- **Multipliers.** Only `=${self} ± …` writes count, with self appearing exactly once at the head: a multiplier never acts on `absolute`, excluded or not. Everything else passes through: resets, recomputations, `*`, copies between rows. The target is `old + delta × modifier`; direction comes from the actual sign of the delta, and a blank modifier leaves the value untouched.
+- **Scripts.** One DynamicExpresso C# expression per field, compiled when saved (`transform` op); a compile error or a non-numeric result type is rejected with the message.
+  - Runs on every RunJob write of the field whose source is not excluded, `absolute` (resets and recomputations) included unless excluded, and also when `delta` is 0. The app starts a new script with `absolute` excluded; the mod stores the filter it is sent.
   - Variables `old`, `next`, `delta`, `source` (source key; `absolute` for non-relative writes), `row` (row id string). Functions `get("db.<table>.<field>.<row>")` (cell paths only; the cell being written reads as `next`), `field("<field>")` (same row), `Math.*`. Assignment, `System.*`, `Convert`, `Enumerable` and reflection are unavailable.
   - An exception, a missing or non-numeric cell, or a non-finite result keeps the game's value, counts an error on the script and logs each distinct message once.
   - DynamicExpresso is loaded lazily, only by `ScriptCompiler` in `Transforms.cs`; no other type has DE types in its fields, signatures or catch clauses. If it fails to load, `state.scriptEngineError` says why, scripts are inactive, and everything else keeps working.
@@ -46,7 +49,7 @@ Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女,
 - **Locks and write log.** Both live in `Db.Set` hooks and cover `db.*` only. Locks don't apply to the plugin's own writes or during CG playback. A transform's rewrite folds into the game's log entry as its final value; when the game's write changed nothing, it is logged on its own with the job's source.
 - **Lifecycle.** `Db.LoadByApp` (load and CG replay) and `Db.Install` (new game) mark the data ready and bump the epoch; `LocalDb.Init` (clear-all) marks it not ready. `LoadByApp` also runs while the title screen loads, so ready means "db readable", not "a save is loaded"; the app labels it 遊戲資料已就緒. `values` carries the epoch, so a client's scan becomes stale when it changes.
 - **Reads.** `Db.GetDao("db", table).Get()` returns live engine objects. Copy them to strings only; never mutate them.
-- **Rule granularity.** Multipliers and scripts apply per `table.field`, across all rows.
+- **Transform granularity.** Transforms apply per `table.field`, across all rows.
 
 ## Known limits
 - Any other runtime version needs its own check: hook signatures and the game JSON shape can differ.
