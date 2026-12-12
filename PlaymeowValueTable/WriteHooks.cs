@@ -23,6 +23,8 @@ public static class WriteHooks
     static readonly LinkedList<LogEntry> Log = new();
     static long _seq;
     static string _currentSource;
+    // Last log seq before the current RunJob: only entries after it belong to the job.
+    static long _jobSeq;
     static string _modOrigin;
 
     sealed class PendingWrite
@@ -38,6 +40,7 @@ public static class WriteHooks
         static void Prefix(Job job, bool isCgPlaying, out PendingWrite __state)
         {
             _currentSource = null;
+            _jobSeq = _seq;
             __state = Guard.Run("RunJob prefix", () => Classify(job, isCgPlaying), null);
         }
 
@@ -113,8 +116,9 @@ public static class WriteHooks
         var now = GameState.Get(path) ?? "";
         if (now == old) return;
         var last = Log.Last?.Value;
-        // A rule rewrite follows its game write within the same RunJob, so it folds into that entry.
-        if (_modOrigin == "rule" && last != null && last.Path == path && last.Origin == "game" && last.Final == null)
+        // A rule rewrite folds into its own job's game write; when that write changed nothing it has no entry,
+        // and an older entry of the same cell must not absorb the rewrite.
+        if (_modOrigin == "rule" && last != null && last.Seq > _jobSeq && last.Path == path && last.Origin == "game" && last.Final == null)
         {
             last.Final = now;
             last.Origin = _modOrigin;

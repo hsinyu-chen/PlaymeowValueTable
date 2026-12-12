@@ -48,7 +48,7 @@ public static class Rules
         foreach (var (field, source) in data.Scripts)
         {
             var compiled = data.Rules.ContainsKey(field)
-                ? new CompileResult(CompileStatus.BadScript, null, "This field also has a multiplier, which is used instead; clear one of them.")
+                ? new CompileResult(CompileStatus.BadScript, null, "This field also had a multiplier when the plugin loaded, which is used instead. To use the script, clear the multiplier and save the script again.")
                 : ScriptCompiler.Compile(source);
             if (compiled.Status != CompileStatus.Ok) Plugin.Log.LogError($"Script for {field} is inactive: {compiled.Message}");
             scripts[field] = new Script(field, source, compiled);
