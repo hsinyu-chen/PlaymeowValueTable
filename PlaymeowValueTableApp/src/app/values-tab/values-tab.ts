@@ -48,7 +48,7 @@ export class ValuesTab {
     });
   });
 
-  /** Follows the selected cell's table; picking a table in the list overrides it until the selection changes. */
+  /** Follows the selected cell's table; picking a table in the list overrides it until the next selection. */
   private readonly picked = linkedSignal<string | null>(() => this.store.selected()?.split('.')[1] ?? null);
   protected readonly current = computed(() => {
     const tables = this.tables(), id = this.picked();

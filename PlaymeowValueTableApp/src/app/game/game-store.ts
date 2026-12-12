@@ -20,7 +20,8 @@ export class GameStore {
   readonly stateError = signal<string | null>(null);
   readonly values = signal<ReadyValues | null>(null);
   readonly index = computed(() => buildIndex(this.values()));
-  readonly selected = signal<string | null>(null);
+  /** Selecting the same cell again notifies again, so views that follow the selection (the grid's table) return to it. */
+  readonly selected = signal<string | null>(null, { equal: () => false });
   /** Pinned cell paths in pin order, kept across app restarts. */
   readonly pins = signal<readonly string[]>([]);
 
