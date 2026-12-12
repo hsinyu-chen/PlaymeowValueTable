@@ -1,6 +1,6 @@
 # Third-party notices
 
-PlaymeowValueTable is MIT-licensed (see [LICENSE](LICENSE)). Its release files contain the third-party components listed here.
+PlaymeowValueTable is MIT-licensed (see [LICENSE](https://github.com/hsinyu-chen/PlaymeowValueTable/blob/master/LICENSE)). Its release files contain the third-party components listed here.
 
 ## How this list was made
 
@@ -41,7 +41,7 @@ SOFTWARE.
 
 ### BepInEx
 
-BepInEx 6 (LGPL-2.1) loads the mod. The mod-only zip does not contain it. The `with-BepInEx` package contains the official, unmodified BepInEx 6.0.0-be.793 IL2CPP win-x64 build; its components, their licenses and their sources are listed in [licenses/bepinex/NOTICE.md](licenses/bepinex/NOTICE.md), which that package carries as `licenses\bepinex\` in the game folder.
+BepInEx 6 (LGPL-2.1) loads the mod. The mod-only zip does not contain it. The `with-BepInEx` package contains the official, unmodified BepInEx 6.0.0-be.793 IL2CPP win-x64 build; its components, their licenses and their sources are listed in [licenses/bepinex/NOTICE.md](https://github.com/hsinyu-chen/PlaymeowValueTable/blob/master/licenses/bepinex/NOTICE.md), which that package carries as `licenses\bepinex\` in the game folder.
 
 ## Desktop app (`PlaymeowValueTable-<version>-app-win-x64.exe`)
 

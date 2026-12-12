@@ -1,4 +1,4 @@
-[English](README.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md)
+[English](README.md) | [繁體中文](README.zh-TW.md) | **日本語**
 
 # Playmeow Value Table
 
@@ -6,12 +6,13 @@ Playmeow エンジン（Unity IL2CPP）製のゲーム向けの BepInEx 6 MOD �
 
 ![アプリの値表タブ](docs/screenshot.png)
 
-アプリの画面は日本語・英語・繁体字中国語に対応しています。システムの言語に合わせて表示され（それ以外の言語では英語）、右上で切り替えられます。
+アプリの画面は日本語・英語・繁体字中国語に対応しています。システムの言語に合わせて表示され（中国語はすべて繁体字中国語、この 3 つ以外の言語では英語）、右上で選んだ言語は記憶されます。
 
 ## 機能
 
 - **数値テーブル**：ゲームのデータベースにあるすべてのテーブルを、ゲーム自身のテーブル名・フィールド名つきでリアルタイムに閲覧できます。
 - **値の設定とロック**：セルに任意の値を設定したり、ロックしてゲームから変更されないようにしたりできます。
+- **ピン留め**：星印でセルをピン留めすると、テーブルの上のピン留め一覧にまとめて表示されます。
 - **フィールド単位の変換**：ゲームがフィールドに書き込む方法を変えます。そのフィールドの全行に適用されます。
   - **倍率**：増加時・減少時それぞれの倍率（例：お金が増えるたびに ×10）。倍率がかかるのは「現在値 ± 何か」という増減だけで、値の直接設定・再計算・乗算による書き込みには影響しません。
   - または **スクリプト**：C# の式を 1 つ書くと、その結果が代わりに書き込まれます。例：`old + delta * 2`、`Math.Max(next, old)`。`old`、`next`、`delta`、`source`、`row`、ほかのセルの値、`Math.*` が使えます。
@@ -46,17 +47,29 @@ BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲーム
 
 1. ゲームを起動します。
 2. `PlaymeowValueTable-v0.1.0-app-win-x64.exe` を実行します。インストール不要の実行ファイルです。
-3. 上部のドロップダウンからゲームを選びます。数値が読み取れるようになると、状態表示が「ゲームデータ準備完了」になります。タイトル画面の時点でこの状態になります。
+3. 上部のドロップダウンからゲームを選びます。数値が読み取れるようになると、状態表示が「ゲームデータ準備完了」になります。タイトル画面の時点でこの状態になります。その横に MOD のバージョンが表示されます。
 
-アプリには「数値テーブル」「スキャン」「書き込みログ」の 3 つのタブがあります。セルを選ぶと、右側のパネルで値の設定、ロック、変換ができます。
+アプリには「数値テーブル」「スキャン」「書き込みログ」の 3 つのタブがあります。セルを選ぶと、右側のパネルで値の設定、ロック、ピン留め、変換ができます。
 
-変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に、ピン留めは同じフォルダの `PlaymeowValueTable.pins.json` に、数値テーブル名の翻訳は `PlaymeowValueTable.names.json` に保存されます。
+数値テーブルの名前を翻訳するには、上部の「数値テーブル名の翻訳」を開きます。「クリップボードにコピー」で名前が JSON ファイルとしてコピーされます。`names` の各項目は `"<原文>": "<翻訳>"` で、翻訳が空なら未翻訳です。初期設定では、数値フィールドと、数値を持つテーブル・行の名前のうち未翻訳のものだけが入ります。ボタンの横のオプションで範囲を広げられます。右側だけを翻訳し、原文はどれもそのままにして、ファイルを入力欄に貼り付けて「インポート」を押します。空の翻訳で既存の翻訳が消えることはありません。翻訳を削除するには右側を `null`（引用符なし）にします。「翻訳後の名前を表示」で翻訳と原文を切り替えられます。
+
+## 設定の保存場所
+
+すべてゲームのインストールごとに `<ゲームフォルダ>\BepInEx\config\` に保存されます。
+
+- `PlaymeowValueTable.data.json`：変換とロック
+- `PlaymeowValueTable.pins.json`：ピン留め
+- `PlaymeowValueTable.names.json`：数値テーブル名の翻訳
+
+## バージョンと互換性
+
+アプリ、MOD、MCP サーバーは別々にダウンロードします。すべて同じリリースのファイルを使ってください。組み合わせが合わない場合、アプリはゲームの数値の代わりにメッセージを表示し、MCP サーバーのツールはエラーを返します。どちらも、何を更新すればよいかと、読み取れたバージョンを示します。
 
 ## アンインストール
 
 `BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換、ロック、ピン留め、数値テーブル名の翻訳も消す場合は `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json`、`PlaymeowValueTable.names.json` も削除します。
 
-`with-BepInEx` パッケージで入れた BepInEx を削除するには、さらにゲームフォルダから `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` を削除します。
+`with-BepInEx` パッケージで入れた BepInEx を削除するには、さらにゲームフォルダから `BepInEx\`、`dotnet\`、`licenses\bepinex\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` を削除します。
 
 ## 動作確認済みのゲーム
 
@@ -65,7 +78,7 @@ BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲーム
 | Cao Cao's Ambition--A Harem of MILFs | [3436160](https://store.steampowered.com/app/3436160/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
 | 紅衣少女 ― 山中に潜む怪異の伝説 ― | [2564100](https://store.steampowered.com/app/2564100/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
 
-runtime 0.14.19 のほかの Playmeow ゲームでもおそらく動きますが、未確認です。ほかの runtime バージョンは未確認です。MOD はエンジンのメソッドをフックしており、バージョンによってメソッドのシグネチャやゲームデータの構造が異なる可能性があります。
+対応しているのは Playmeow runtime 0.14.19 だけです。同じ runtime のほかの Playmeow ゲームでもおそらく動きますが、未確認です。ほかの runtime バージョンは未確認です。MOD はエンジンのメソッドをフックしており、バージョンによってメソッドのシグネチャやゲームデータの構造が異なる可能性があります。
 
 ゲームの runtime バージョンは `<ゲームフォルダ>\<Game>_Data\StreamingAssets\version.txt` の `BuildVersion` 行で確認できます。
 
@@ -97,7 +110,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <パス>\server.mjs
 ```
 
-Claude Desktop での設定方法は zip 内の README にあります。読み取りツール：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_names`。書き込みツール：`set_transform`、`set_value`、`set_lock`、`pin`、`import_names`。MOD を入れたゲームが起動している必要があります。
+Claude Desktop での設定方法と各ツールの説明は zip 内の README にあります。読み取りツール：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_names`。書き込みツール：`set_transform`、`set_value`、`set_lock`、`pin`、`import_names`。MOD を入れたゲームが起動している必要があります。AI に数値テーブルの名前を翻訳させるには、たとえば「このゲームの数値テーブルを英語に翻訳して」と頼みます。
 
 ## ソースからのビルド
 

@@ -1,17 +1,18 @@
-[English](README.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
+[English](README.md) | **繁體中文** | [日本語](README.ja.md)
 
-# Playmeow 數值表
+# Playmeow Value Table
 
 給 Playmeow 引擎遊戲（Unity IL2CPP）用的 BepInEx 6 mod，加上一個 Windows 桌面 app。遊戲執行時，mod 把遊戲的數值表開放給 app，你可以在 app 裡瀏覽、修改。
 
 ![app 的值表分頁](docs/screenshot.png)
 
-app 介面有繁體中文、英文和日文，預設跟隨系統語言（其他語言顯示英文），可以在右上角切換。
+app 介面有繁體中文、英文和日文，預設跟隨系統語言（任何中文都顯示繁體中文，這三種以外的語言顯示英文）；在右上角選的語言會被記住。
 
 ## 功能
 
 - **值表**：即時瀏覽遊戲資料庫的每一張表，顯示遊戲自己的表名與欄位名稱。
 - **設值與鎖定**：把某格設成指定的值，或鎖住它，讓遊戲改不動。
+- **釘選**：用星號把格子釘選起來，集中顯示在表格上方的釘選清單。
 - **整欄設定**：改變遊戲寫入某個欄位的方式，套用到該欄位的每一列：
   - **倍率**：分別設定增加和減少的倍率（例如金錢每次增加都 ×10）。只有「目前值 ± 某數」這類增減會乘上倍率；直接設定、重算或相乘的寫入不受影響。
   - 或 **腳本**：一行 C# 運算式，寫入的是它算出來的值，例如 `old + delta * 2` 或 `Math.Max(next, old)`。可以用 `old`、`next`、`delta`、`source`、`row`、其他格的值和 `Math.*`。
@@ -46,17 +47,29 @@ app 介面有繁體中文、英文和日文，預設跟隨系統語言（其他�
 
 1. 啟動遊戲。
 2. 執行 `PlaymeowValueTable-v0.1.0-app-win-x64.exe`。這是免安裝的執行檔。
-3. 從上方的下拉選單選擇遊戲。數值可以讀取時狀態會顯示「遊戲資料已就緒」，在標題畫面就會是這個狀態。
+3. 從上方的下拉選單選擇遊戲。數值可以讀取時狀態會顯示「遊戲資料已就緒」，在標題畫面就會是這個狀態。旁邊會顯示 mod 的版本。
 
-app 有三個分頁：值表、掃描、寫入紀錄。點選一格後，在右側面板設值、鎖定或做整欄設定。
+app 有三個分頁：值表、掃描、寫入紀錄。點選一格後，在右側面板設值、鎖定、釘選或做整欄設定。
 
-整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`，釘選存在同一個資料夾的 `PlaymeowValueTable.pins.json`，值表名稱翻譯存在 `PlaymeowValueTable.names.json`。
+要翻譯值表的名稱，點上方的「值表名稱翻譯」。「複製到剪貼簿」會把名稱複製成 JSON 檔：`names` 底下每一項是 `"<原文>": "<翻譯>"`，翻譯空白代表還沒翻譯。預設只包含數值欄位、以及含有數值的表和列中還沒翻譯的名稱；按鈕旁的選項可以放寬範圍。只翻譯右邊，每個原文都保持原樣，再把檔案貼進輸入框，按「匯入」。空白的翻譯不會刪掉已有的翻譯；要刪除某個翻譯，把右邊改成 `null`（不加引號）。「顯示翻譯後的名稱」可以在翻譯和原文之間切換。
+
+## 設定存在哪裡
+
+全部依遊戲分別存在 `<遊戲資料夾>\BepInEx\config\`：
+
+- `PlaymeowValueTable.data.json`：整欄設定和鎖定；
+- `PlaymeowValueTable.pins.json`：釘選；
+- `PlaymeowValueTable.names.json`：值表名稱翻譯。
+
+## 版本與相容性
+
+app、mod 和 MCP server 是分開下載的，請全部使用同一個 release 的檔案。它們搭配不起來時，app 會顯示一則提示取代遊戲的數值，MCP server 的工具則會回傳錯誤；兩者都會說明該更新什麼，並列出讀得到的版本。
 
 ## 解除安裝
 
 刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定、鎖定、釘選和值表名稱翻譯，刪除 `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json` 和 `PlaymeowValueTable.names.json`。
 
-如果 BepInEx 是用 `with-BepInEx` 套件裝的，要移除 BepInEx 就再從遊戲資料夾刪除 `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version` 和 `changelog.txt`。
+如果 BepInEx 是用 `with-BepInEx` 套件裝的，要移除 BepInEx 就再從遊戲資料夾刪除 `BepInEx\`、`dotnet\`、`licenses\bepinex\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version` 和 `changelog.txt`。
 
 ## 測試過的遊戲
 
@@ -65,7 +78,7 @@ app 有三個分頁：值表、掃描、寫入紀錄。點選一格後，在右�
 | 曹操的人妻野望 | [3436160](https://store.steampowered.com/app/3436160/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
 | 紅衣少女- 山中鬼魅的傳說 | [2564100](https://store.steampowered.com/app/2564100/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
 
-其他 runtime 0.14.19 的 Playmeow 遊戲應該也能用，但沒有測試過。其他 runtime 版本都沒有測試過：mod 會 hook 引擎的方法，不同版本的方法簽章或遊戲資料結構可能不同。
+只支援 Playmeow runtime 0.14.19。同一個 runtime 的其他 Playmeow 遊戲應該也能用，但沒有測試過。其他 runtime 版本都沒有測試過：mod 會 hook 引擎的方法，不同版本的方法簽章或遊戲資料結構可能不同。
 
 查遊戲的 runtime 版本：打開 `<遊戲資料夾>\<Game>_Data\StreamingAssets\version.txt`，`BuildVersion` 那一行就是 runtime 版本。
 
@@ -97,7 +110,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <路徑>\server.mjs
 ```
 
-zip 裡的 README 也有 Claude Desktop 的設定方式。讀取工具：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_names`；寫入工具：`set_transform`、`set_value`、`set_lock`、`pin`、`import_names`。需要有裝了 mod 的遊戲正在執行。
+zip 裡的 README 也有 Claude Desktop 的設定方式和每個工具的說明。讀取工具：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_names`；寫入工具：`set_transform`、`set_value`、`set_lock`、`pin`、`import_names`。需要有裝了 mod 的遊戲正在執行。要讓 AI 翻譯值表的名稱，直接請它做就好，例如「把這個遊戲的值表翻成英文」。
 
 ## 從原始碼建置
 

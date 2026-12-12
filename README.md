@@ -1,4 +1,4 @@
-**English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
+**English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
 # Playmeow Value Table
 
@@ -6,12 +6,13 @@ A BepInEx 6 mod plus a Windows desktop app for games built on the Playmeow engin
 
 ![The app on the values tab](docs/screenshot.png)
 
-The app's interface is in English, Traditional Chinese and Japanese. It follows the system language (any other language shows English) and can be switched at the top right.
+The app's interface is in English, Traditional Chinese and Japanese. It follows the system language (any Chinese shows Traditional Chinese, a language other than these three shows English); the language picked at the top right is remembered.
 
 ## Features
 
 - **Value tables**: browse every table of the game's database live, with the game's own table and field names.
 - **Set and lock**: set a cell to a value, or lock it so the game cannot change it.
+- **Pins**: star cells to keep them in a pinned list above the tables.
 - **Per-field transforms**: change how the game writes a field, for every row of that field:
   - a **multiplier** on increases and/or decreases (e.g. every money gain ×10). Only "current value ± something" changes are multiplied; writes that set, recompute or multiply the value are left alone;
   - or a **script**: a C# expression whose result is written instead, e.g. `old + delta * 2` or `Math.Max(next, old)`. It can read `old`, `next`, `delta`, `source`, `row`, other cells and `Math.*`.
@@ -46,17 +47,29 @@ Start the game. The first start with BepInEx takes longer while BepInEx generate
 
 1. Start the game.
 2. Run `PlaymeowValueTable-v0.1.0-app-win-x64.exe`. It is a portable exe; there is nothing to install.
-3. Pick the game from the drop-down at the top. The status reads "Game data ready" once the values can be read, which is already the case on the title screen.
+3. Pick the game from the drop-down at the top. The status reads "Game data ready" once the values can be read, which is already the case on the title screen. The mod's version is shown next to it.
 
-The app has three tabs: Values, Scan and Write log. Select a cell to set, lock or transform it in the panel on the right.
+The app has three tabs: Values, Scan and Write log. Select a cell to set, lock, pin or transform it in the panel on the right.
 
-Transforms and locks are stored per game in `<game folder>\BepInEx\config\PlaymeowValueTable.data.json`, pins in `PlaymeowValueTable.pins.json` and value table translations in `PlaymeowValueTable.names.json` next to it.
+To translate the value table's names, open **Value table translation** at the top. **Copy to clipboard** copies the names as a JSON file: under `names`, each entry is `"<original>": "<translation>"`, and an empty translation means untranslated. By default it holds only the untranslated names of numeric fields and of the tables and rows that hold them; the options next to the button widen it. Translate the right-hand sides only, keeping every original exactly as it is, then paste the file into the box and choose **Import**. An empty translation never deletes an existing one; to delete a translation, change its right-hand side to `null` (without quotes). **Show translated names** switches between the translations and the original names.
+
+## Where settings are stored
+
+Everything is stored per game install, in `<game folder>\BepInEx\config\`:
+
+- `PlaymeowValueTable.data.json`: transforms and locks;
+- `PlaymeowValueTable.pins.json`: pins;
+- `PlaymeowValueTable.names.json`: value table translations.
+
+## Versions and compatibility
+
+The app, the mod and the MCP server are separate downloads. Use the files from the same release for all of them. When they do not work together, the app shows a banner instead of the game's values, and the MCP server's tools return an error; both say what to update and show the versions they can read.
 
 ## Uninstall
 
 Delete the `BepInEx\plugins\PlaymeowValueTable\` folder. To also drop your transforms, locks, pins and value table translations, delete `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json` and `PlaymeowValueTable.names.json`.
 
-To remove BepInEx installed by the `with-BepInEx` package, also delete `BepInEx\`, `dotnet\`, `licenses\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` from the game folder.
+To remove BepInEx installed by the `with-BepInEx` package, also delete `BepInEx\`, `dotnet\`, `licenses\bepinex\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` from the game folder.
 
 ## Tested games
 
@@ -65,7 +78,7 @@ To remove BepInEx installed by the `with-BepInEx` package, also delete `BepInEx\
 | Cao Cao's Ambition--A Harem of MILFs | [3436160](https://store.steampowered.com/app/3436160/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
 | Girl in Crimson Dress - Tales of the demons in the mountain | [2564100](https://store.steampowered.com/app/2564100/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
 
-Other Playmeow games on runtime 0.14.19 will probably work, but are untested. Other runtime versions are untested: the mod hooks engine methods, and their signatures or the game data's shape can differ between versions.
+Only Playmeow runtime 0.14.19 is supported. Other Playmeow games on that runtime will probably work, but are untested. Other runtime versions are untested: the mod hooks engine methods, and their signatures or the game data's shape can differ between versions.
 
 To check a game's runtime version, open `<game folder>\<Game>_Data\StreamingAssets\version.txt`; the `BuildVersion` line is the runtime version.
 
@@ -97,7 +110,7 @@ Extract `PlaymeowValueTable-v0.1.0-mcp.zip` anywhere and register its `server.mj
 claude mcp add -s user playmeow -- node <path>\server.mjs
 ```
 
-The zip's README also shows the Claude Desktop setup. Read tools: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan` and `export_names`. Write tools: `set_transform`, `set_value`, `set_lock`, `pin` and `import_names`. They need a running game with the mod.
+The zip's README also shows the Claude Desktop setup and what each tool does. Read tools: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan` and `export_names`. Write tools: `set_transform`, `set_value`, `set_lock`, `pin` and `import_names`. They need a running game with the mod. To have the AI translate the value table's names, ask it, for example, to "translate this game's value table into English".
 
 ## Building from source
 

@@ -46,10 +46,5 @@ The bundle needs only Node 22 or later (its esbuild target), no `node_modules`. 
 claude mcp add -s user playmeow -- node <repo>\PlaymeowValueTableApp\mcp\dist\server.mjs
 ```
 
-Read tools: `list_games` (with each game's mod version and compatibility once a tool has talked to it; it does not contact the games), `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged), `export_names` (the value table translation file, paged). Write tools: `set_transform` (partial update through the shared transform policy; source choices are refused when the game JSON was not indexed), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`, `import_names` (a value table translation file or a plain object, through the shared parser, in batches). Read tools show a translated name as "<translation> (<original>)". Its text is English (`mcp\src\texts.ts`).
+Read tools: `list_games` (with each game's mod version and compatibility once a tool has talked to it; it does not contact the games), `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged), `export_names` (the value table translation file, paged). Write tools: `set_transform` (partial update through the shared transform policy; source choices are refused when the game JSON was not indexed), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`, `import_names` (a value table translation file or a plain object, through the shared parser, in batches). Read tools show a translated name as "<translation> (<original>)". Its text is English (`mcp\src\texts.ts`). `mcp\README.md` is the user guide shipped in the MCP zip; keep its tool list in step with `mcp\src\server.ts`.
 
-## Testing with CDP
-
-- Set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` before starting the exe to drive the WebView over CDP.
-- A synthetic `element.click()` carries no user activation, so `navigator.clipboard.writeText` raises a WebView2 permission prompt, and an Allow is saved in the app's WebView2 profile. Stub `navigator.clipboard.writeText` in the page and assert its argument instead. (`navigator.permissions.query` reports `clipboard-write: granted`, so real clicks need no prompt.)
-- Against a running game, send read-only ops only (`hello`, `state`, `values`, `log`, `sources`); exercise writes against a fake pipe server.
