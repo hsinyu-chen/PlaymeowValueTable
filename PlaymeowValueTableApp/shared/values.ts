@@ -84,6 +84,12 @@ export function pathParts(idx: ValueIndex, path: string): PathParts {
   };
 }
 
+/** Where selecting a whole field lands: the first row that has the cell, since a field's rule covers every row. */
+export function firstCellPath(table: Table, field: string): string | undefined {
+  const row = table.rows.find(r => r.cells[field] !== undefined);
+  return row && cellPath(table.id, field, row.id);
+}
+
 /** "<table>.<field>" → "<table title>.<field title>", falling back to raw keys. */
 export function fieldTitle(idx: ValueIndex, key: string): string {
   const [table = '', field = ''] = key.split('.');

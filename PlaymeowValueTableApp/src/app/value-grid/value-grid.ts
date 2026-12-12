@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import type { Field, Row } from '../../../shared/api';
-import { type VisibleTable, cellPath, fieldTitleOf, rowLabel } from '../../../shared/values';
+import { type VisibleTable, cellPath, fieldTitleOf, firstCellPath, rowLabel } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { Tag, fieldTags } from '../tag/tag';
 
@@ -42,9 +42,8 @@ export class ValueGrid {
     return this.store.values()?.locks[path] !== undefined;
   }
 
-  /** A field's rule covers every row; selecting the field opens its first row. */
   protected selectField(field: Field) {
-    const first = this.rows()[0];
-    if (first) this.store.select(this.path(first, field));
+    const path = firstCellPath(this.table().table, field.id);
+    if (path) this.store.select(path);
   }
 }

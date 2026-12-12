@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { cellPath, pathParts } from '../../../shared/values';
+import { cellPath, firstCellPath, pathParts } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 
 @Component({
@@ -14,13 +14,11 @@ export class RulesTab {
     const values = this.store.values(), idx = this.store.index();
     return Object.entries(values?.rules ?? {}).map(([key, rule]) => {
       const [table = '', field = ''] = key.split('.');
-      // A rule covers every row; selecting it opens the first one.
-      const firstRow = idx[table]?.table.rows[0];
-      const path = cellPath(table, field, firstRow?.id ?? '');
-      const p = pathParts(idx, path);
+      const t = idx[table];
+      const p = pathParts(idx, cellPath(table, field, ''));
       return {
         key,
-        path: firstRow ? path : '',
+        path: (t && firstCellPath(t.table, field)) ?? '',
         tableTitle: p.tableTitle,
         fieldTitle: p.fieldTitle,
         inc: rule.inc ?? '—',
