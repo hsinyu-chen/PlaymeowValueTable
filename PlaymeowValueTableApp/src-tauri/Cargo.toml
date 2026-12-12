@@ -1,6 +1,5 @@
 [package]
 name = "playmeow-value-table"
-version = "0.1.0"
 edition = "2021"
 
 [build-dependencies]

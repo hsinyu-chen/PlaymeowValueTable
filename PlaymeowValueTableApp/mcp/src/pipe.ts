@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { connect } from 'node:net';
 import type { ErrorBody, Reply } from '../../shared/api';
-import { type Compatibility, checkHello } from '../../shared/compat';
+import { HelloGate } from '../../shared/compat';
 import { errorText } from '../../shared/errors';
 import { ERROR_TEXT, compatibilityText } from './texts';
 
@@ -14,44 +14,26 @@ const TIMEOUT_MS = 10_000;
 /** A failed call to a game; tools report its message as an error result. */
 export class GameError extends Error {}
 
-/** Each game's answer to `hello`, by game id; a pid is not reused while its game runs, so an id keeps its mod. */
-const checked = new Map<string, Compatibility>();
-/** The `hello` in flight per game id, shared by concurrent calls. */
-const checking = new Map<string, Promise<void>>();
+/** Each game's `hello` gate, by game id; a pid is not reused while its game runs, so an id keeps its mod. */
+const gates = new Map<string, HelloGate>();
 
 /** Running games, as the pipe-name suffix "<ProcessName>-<pid>"; forgets the checks of games that stopped. */
 export function listGames(): string[] {
   const running = readdirSync(PIPE_DIR).filter(n => n.startsWith(PIPE_PREFIX)).map(n => n.slice(PIPE_PREFIX.length)).sort();
-  for (const g of checked.keys()) if (!running.includes(g)) checked.delete(g);
+  for (const g of gates.keys()) if (!running.includes(g)) gates.delete(g);
   return running;
 }
 
 /** The game's answer to `hello`, or undefined while no call has checked it. */
-export const knownCompatibility = (game: string) => checked.get(game);
+export const knownCompatibility = (game: string) => gates.get(game)?.known;
 
 /** One op on a game, once the game's mod is known to serve this client; returns the reply body. */
 export async function callGame<T>(game: string, op: string, args: object = {}): Promise<T> {
-  await ensureCompatible(game);
+  let gate = gates.get(game);
+  if (!gate) gates.set(game, (gate = new HelloGate(() => request(game, 'hello', {}), replyBody<never>)));
+  const c = await gate.check();
+  if (!c.ok) throw new GameError(compatibilityText(c));
   return replyBody<T>(await request(game, op, args));
-}
-
-/** Sends `hello` once per game: an incompatible mod gets nothing else; a busy or unreachable game is asked again next time. */
-function ensureCompatible(game: string): Promise<void> {
-  const known = checked.get(game);
-  if (known) return known.ok ? Promise.resolve() : Promise.reject(new GameError(compatibilityText(known)));
-  let pending = checking.get(game);
-  if (!pending) {
-    pending = (async () => {
-      const line = await request(game, 'hello', {});
-      const c = checkHello(line);
-      // An error status such as game-busy: replyBody throws it as for any op, and the next call asks again.
-      if (!c) return void replyBody(line);
-      checked.set(game, c);
-      if (!c.ok) throw new GameError(compatibilityText(c));
-    })().finally(() => checking.delete(game));
-    checking.set(game, pending);
-  }
-  return pending;
 }
 
 /** One request per connection: writes one JSON line and returns the reply line. */

@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { ErrorBody, GameState, PinArgs, ReadyValues, Reply, Values } from '../../../shared/api';
-import { type Compatibility, checkHello } from '../../../shared/compat';
+import { type Compatibility, HelloGate } from '../../../shared/compat';
 import { errorText } from '../../../shared/errors';
 import { translateValues } from '../../../shared/titles';
 import { buildIndex, pathParts, settingEntries } from '../../../shared/values';
@@ -21,8 +21,7 @@ export class GameStore {
   private valuesSeq = 0;
   private stateInFlight = false;
   private pinsMoveDue = false;
-  /** The `hello` in flight, shared by every request that waits for it. */
-  private checking: Promise<void> | null = null;
+  private readonly hello = new HelloGate(() => this.send('hello'), replyBody<never>);
 
   /** The mod's answer to `hello`; null until it gave one. Nothing but `hello` is sent until it says ok. */
   readonly compatibility = signal<Compatibility | null>(null);
@@ -93,22 +92,10 @@ export class GameStore {
 
   /** One op on the game, once its mod is known to serve this app; resolves to the reply body. */
   async api<T>(op: string, args?: object): Promise<T> {
-    await this.ensureCompatible();
+    const c = await this.hello.check();
+    this.compatibility.set(c);
+    if (!c.ok) throw new Error(compatibilityText(c));
     return replyBody<T>(await this.send(op, args));
-  }
-
-  /** Sends `hello` once per game: an incompatible mod gets nothing else; a busy or unreachable game is asked again next time. */
-  private ensureCompatible(): Promise<void> {
-    const known = this.compatibility();
-    if (known) return known.ok ? Promise.resolve() : Promise.reject(new Error(compatibilityText(known)));
-    return (this.checking ??= (async () => {
-      const line = await this.send('hello');
-      const c = checkHello(line);
-      // An error status such as game-busy: replyBody throws it as for any op, and the next request asks again.
-      if (!c) return void replyBody(line);
-      this.compatibility.set(c);
-      if (!c.ok) throw new Error(compatibilityText(c));
-    })().finally(() => (this.checking = null)));
   }
 
   private async send(op: string, args?: object): Promise<string> {

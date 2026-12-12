@@ -37,3 +37,30 @@ export function checkHello(line: string): Compatibility | undefined {
   if (minClient > CLIENT_API) return { ok: false, error: 'client-too-old', mod };
   return { ok: true, mod };
 }
+
+/**
+ * One game's `hello`, asked once: the classification is kept, and concurrent checks share the request in flight. Nothing
+ * else is kept, so the next check asks again: a send error propagates as it is, and a reply with an error status goes to
+ * `fail`, which throws the client's own error for it.
+ */
+export class HelloGate {
+  private answer: Compatibility | undefined;
+  private pending: Promise<Compatibility> | null = null;
+
+  constructor(
+    private readonly send: () => Promise<string>,
+    private readonly fail: (line: string) => never,
+  ) {}
+
+  /** The kept classification, or undefined while no check got one. */
+  get known() {
+    return this.answer;
+  }
+
+  check(): Promise<Compatibility> {
+    if (this.answer) return Promise.resolve(this.answer);
+    return (this.pending ??= this.send()
+      .then(line => (this.answer = checkHello(line) ?? this.fail(line)))
+      .finally(() => (this.pending = null)));
+  }
+}
