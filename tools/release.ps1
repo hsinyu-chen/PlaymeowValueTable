@@ -12,14 +12,14 @@ docs\releases\v<version>.md. Build output goes to release\logs\. The checks agai
 PlaymeowValueTableApp\README.md, "Release".
 
 .PARAMETER GameInteropDir
-<game folder>\BepInEx\interop of any game on the supported Playmeow runtime. Default: $env:GAME_INTEROP_DIR.
+<game folder>\BepInEx\interop of any game on the supported Playmeow runtime.
 
 .PARAMETER BepInExZip
 The official BepInEx build the with-BepInEx package carries, as downloaded (see $BepInExZipName). Default: that file in
 the folder $env:BEPINEX_STASH, the local stash of BepInEx downloads.
 #>
 param(
-  [string]$GameInteropDir = $env:GAME_INTEROP_DIR,
+  [Parameter(Mandatory)][string]$GameInteropDir,
   [string]$BepInExZip
 )
 $ErrorActionPreference = 'Stop'
@@ -40,7 +40,6 @@ $out = Join-Path $repo "release\$v"
 $logs = Join-Path $repo 'release\logs'
 $notes = Join-Path $repo "docs\releases\$v.md"
 
-if (-not $GameInteropDir) { throw 'Pass -GameInteropDir <game folder>\BepInEx\interop or set GAME_INTEROP_DIR.' }
 if (-not (Get-ChildItem -Path $GameInteropDir -Filter *.dll -ErrorAction SilentlyContinue)) { throw "GameInteropDir '$GameInteropDir' holds no .dll files; BepInEx generates it on the game's first run." }
 if (-not $BepInExZip) { throw "Pass -BepInExZip <path to $BepInExZipName>, or set BEPINEX_STASH to the folder that holds it." }
 if (-not (Test-Path -LiteralPath $BepInExZip -PathType Leaf)) { throw "BepInEx zip '$BepInExZip' does not exist." }

@@ -12,7 +12,7 @@ The app's interface is in English, Traditional Chinese and Japanese. It follows 
 
 - **Value tables**: browse every table of the game's database live, with the game's own table and field names.
 - **Set and lock**: set a cell to a value, or lock it so the game cannot change it.
-- **Pins**: star cells to keep them in a pinned list above the tables.
+- **Pins**: star cells to keep them in a pinned list below the filter row, above the table list.
 - **Per-field transforms**: change how the game writes a field, for every row of that field:
   - a **multiplier** on increases and/or decreases (e.g. every money gain ×10). Only "current value ± something" changes are multiplied; writes that set, recompute or multiply the value are left alone;
   - or a **script**: a C# expression whose result is written instead, e.g. `old + delta * 2` or `Math.Max(next, old)`. It can read `old`, `next`, `delta`, `source`, `row`, other cells and `Math.*`.

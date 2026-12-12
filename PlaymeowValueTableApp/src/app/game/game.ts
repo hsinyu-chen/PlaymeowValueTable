@@ -41,7 +41,7 @@ export class Game implements OnInit {
     if (error) return { text: error, kind: 'no' };
     if (!s) return { text: $localize`連線中…`, kind: '' };
     // ready is set by Db.LoadByApp, which also runs at the title screen, so it does not mean a save is loaded.
-    return s.ready ? { text: $localize`遊戲資料已就緒`, kind: 'ok' } : { text: $localize`等待讀檔或開新局`, kind: 'warn' };
+    return s.ready ? { text: $localize`遊戲資料已就緒`, kind: 'ok' } : { text: $localize`遊戲資料載入中`, kind: 'warn' };
   });
   protected readonly namesMissing = computed(() => {
     const s = this.store.state();

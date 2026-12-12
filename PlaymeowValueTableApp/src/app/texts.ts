@@ -6,7 +6,7 @@ import { type Inactive, type SourceDescription, type VisibleTable, transformInac
 
 /** The app's wording of the error codes of the mod's API, the pipe client and the scan engine. */
 export const ERROR_TEXT: ErrorTexts = {
-  'not-ready': $localize`遊戲尚未讀檔或開新局`,
+  'not-ready': $localize`遊戲仍在載入資料`,
   'stale': $localize`存檔已變更，請重新開始掃描`,
   'no-scan': $localize`請先按「新掃描」`,
   'need-value': $localize`這個條件需要輸入數值`,

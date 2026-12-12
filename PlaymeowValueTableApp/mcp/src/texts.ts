@@ -5,7 +5,7 @@ import type { SourceDescription } from '../../shared/values';
 
 /** The MCP server's wording of the error codes of the mod's API, the pipe client and the scan engine. */
 export const ERROR_TEXT: ErrorTexts = {
-  'not-ready': 'the game has not loaded a save or started a new game',
+  'not-ready': 'the game is still loading its data',
   'stale': 'a save was loaded since the scan started; start a new scan',
   'no-scan': 'no scan is running; start one first',
   'need-value': 'this condition needs a value',
@@ -20,7 +20,7 @@ export const ERROR_TEXT: ErrorTexts = {
   'data-file-newer': 'a newer version of the mod wrote this data file, so this version does not change it',
   'unknown-op': 'the mod does not know this op (it may be older than this client)',
   'mod-too-old': 'the mod is too old for this MCP server; update the mod',
-  'client-too-old': 'this MCP server is too old for the mod; update the app release, which ships this server',
+  'client-too-old': 'this MCP server is too old for the mod; update the MCP server, using the same release for the mod, the app and the MCP server',
   'bad-hello': 'the mod\'s answer to the version check cannot be read; install the mod and the MCP server from the same release',
   'game-busy': 'the game is busy (possibly loading); try again shortly',
   'bad-condition': 'this condition does not apply here',
@@ -51,7 +51,7 @@ export function titleFileErrorText(e: TitleFileError): string {
       return `Not a value table translation file: it needs "format": "${TITLE_FILE_FORMAT}", an integer "version" and a "names" object, as export_names returns in "document". ` +
         'A plain {"<original>": "<translation>"} object goes in "names" instead.';
     case 'newer-title-file':
-      return `The value table translation file is version ${e.version}; this MCP server reads up to version ${e.supported}. Update the app (its release ships this server).`;
+      return `The value table translation file is version ${e.version}; this MCP server reads up to version ${e.supported}. Update the MCP server, using the same release for the mod, the app and the MCP server.`;
     case 'bad-title-entry':
       switch (e.reason) {
         case 'empty-original': return 'An entry has an empty original name.';
