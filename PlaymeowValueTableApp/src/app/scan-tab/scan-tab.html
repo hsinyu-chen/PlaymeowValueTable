@@ -1,0 +1,29 @@
+<div class="bar">
+  <select #c (change)="condition.set(c.value)">
+    @for (o of conditions(); track o[0]) {
+      <option [value]="o[0]" [selected]="o[0] === condition()">{{ o[1] }}</option>
+    }
+  </select>
+  <input #sx class="num" placeholder="數值" [value]="x()" (input)="x.set(sx.value)">
+  <button class="b primary" [disabled]="busy()" (click)="start()">新掃描</button>
+  <button class="b" [disabled]="busy()" (click)="next()">再次掃描</button>
+  <button class="b" [disabled]="busy()" (click)="clear()">清除</button>
+  <span class="dim small">{{ view()?.count }}</span>
+</div>
+<p class="dim small">新掃描會記下所有數值（或只留等於某值的）。在遊戲裡做點事後，用「再次掃描」配合條件一步步縮小範圍。讀檔或開新局後要重新開始。</p>
+<div class="scroll">
+  <table>
+    <thead><tr><th>表</th><th>列</th><th>欄位</th><th>先前</th><th>目前</th></tr></thead>
+    <tbody>
+      @for (h of view()?.shown; track h.path) {
+        <tr class="row" [class.sel]="store.selected() === h.path" (click)="store.select(h.path)">
+          <td>{{ h.p.tableTitle }}</td>
+          <td>{{ h.p.rowLabel }}</td>
+          <td>{{ h.p.fieldTitle }}</td>
+          <td class="v">{{ h.previous }}</td>
+          <td class="v" [class]="h.trend">{{ h.current }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

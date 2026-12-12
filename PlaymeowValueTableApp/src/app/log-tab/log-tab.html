@@ -1,0 +1,23 @@
+<div class="bar">
+  <input #q placeholder="篩選" size="24" [value]="query()" (input)="query.set(q.value)">
+  <label><input #pz type="checkbox" [checked]="paused()" (change)="paused.set(pz.checked)"> 暫停</label>
+  <button class="b" (click)="clear()">清空畫面</button>
+  <span class="dim small">只記錄遊戲資料表（db.*）的寫入；「來源」是算式裡加減的對象。</span>
+</div>
+<div class="scroll">
+  <table>
+    <thead><tr><th>時間</th><th>表</th><th>列</th><th>欄位</th><th>變化</th><th>來源</th></tr></thead>
+    <tbody>
+      @for (r of view(); track r.e) {
+        <tr class="row" [class.sel]="store.selected() === r.e.path" (click)="store.select(r.e.path)">
+          <td class="dim">{{ r.e.time }}</td>
+          <td>{{ r.p.tableTitle }}</td>
+          <td>{{ r.p.rowLabel }}</td>
+          <td>{{ r.p.fieldTitle }}</td>
+          <td [class]="r.trend">{{ r.e.old }} → {{ r.e.new }}@if (r.e.final != null) { → <b>{{ r.e.final }}</b> <app-tag kind="applied" />}</td>
+          <td class="small">{{ r.source }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

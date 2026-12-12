@@ -1,0 +1,99 @@
+import type { Field, LogEntry, ReadyValues, Row, Table } from './api';
+
+export interface TableIndex {
+  table: Table;
+  fields: Record<string, Field>;
+  rows: Record<string, Row>;
+}
+
+export type ValueIndex = Record<string, TableIndex>;
+
+export interface PathParts {
+  tableTitle: string;
+  fieldTitle: string;
+  rowLabel: string;
+  fieldInfo: Field | undefined;
+  value: string | undefined;
+}
+
+export interface Cell {
+  table: Table;
+  row: Row;
+  field: Field;
+  path: string;
+  value: string;
+}
+
+export function buildIndex(values: ReadyValues | null): ValueIndex {
+  const idx: ValueIndex = {};
+  for (const table of values?.tables ?? []) {
+    const fields: Record<string, Field> = {};
+    const rows: Record<string, Row> = {};
+    for (const f of table.fields) fields[f.id] = f;
+    for (const r of table.rows) rows[r.id] = r;
+    idx[table.id] = { table, fields, rows };
+  }
+  return idx;
+}
+
+export const cellPath = (table: string, field: string, row: string) => `db.${table}.${field}.${row}`;
+
+/** "db.<table>.<field>.<row>" → "<table>.<field>". */
+export const fieldKey = (path: string) => path.split('.').slice(1, 3).join('.');
+
+export function pathParts(idx: ValueIndex, path: string): PathParts {
+  const [, table = '', field = '', row = ''] = path.split('.');
+  const t = idx[table];
+  const f = t?.fields[field];
+  const r = t?.rows[row];
+  return {
+    tableTitle: t?.table.title || table,
+    fieldTitle: f?.title || field,
+    rowLabel: r?.label || '#' + row,
+    fieldInfo: f,
+    value: r?.cells[field],
+  };
+}
+
+/** "<table>.<field>" → "<table title>.<field title>", falling back to raw keys. */
+export function fieldTitle(idx: ValueIndex, key: string): string {
+  const [table = '', field = ''] = key.split('.');
+  const t = idx[table];
+  if (!t) return key;
+  return (t.table.title || table) + '.' + (t.fields[field]?.title || field);
+}
+
+/** Text for a write-source key: the operator plus the referenced fields, "const", "absolute" or "other". */
+export function sourceText(idx: ValueIndex, src: string | null): string {
+  if (!src) return '';
+  if (src === 'absolute') return '直接設值／重算';
+  if (src === 'other') return '資料表操作';
+  const op = src[0], tail = src.slice(2);
+  return op + ' ' + (tail === 'const' ? '固定值' : tail.split(',').map(k => fieldTitle(idx, k)).join('、'));
+}
+
+/** The source shown for a log entry: writes made through the app's panel have no formula. */
+export const logSourceText = (idx: ValueIndex, e: LogEntry) => (e.origin === 'ui' ? '面板設值' : sourceText(idx, e.source));
+
+/** Every cell of every field except "id", row by row. */
+export function* cells(values: ReadyValues): Generator<Cell> {
+  for (const table of values.tables) for (const row of table.rows) for (const field of table.fields) {
+    if (field.id === 'id') continue;
+    const value = row.cells[field.id];
+    if (value === undefined) continue;
+    yield { table, row, field, path: cellPath(table.id, field.id, row.id), value };
+  }
+}
+
+const includes = (query: string, items: (string | null | undefined)[]) => {
+  const q = query.trim().toLowerCase();
+  return !q || items.some(x => !!x && x.toLowerCase().includes(q));
+};
+
+/** Value search: table title/id, row label, field title/id and path, case-insensitive; an empty query matches all. */
+export const valueMatches = (query: string, c: Cell) =>
+  includes(query, [c.table.title, c.table.id, c.row.label, c.field.title, c.field.id, c.path]);
+
+/** Log filter: table, row and field titles, path and source text, case-insensitive; an empty query matches all. */
+export const logMatches = (query: string, p: PathParts, path: string, source: string) =>
+  includes(query, [p.tableTitle, p.rowLabel, p.fieldTitle, path, source]);

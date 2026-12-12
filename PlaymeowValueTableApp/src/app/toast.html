@@ -1,0 +1,3 @@
+@if (toast.message(); as m) {
+  <div class="toast" [class.ok]="m.ok">{{ m.text }}</div>
+}

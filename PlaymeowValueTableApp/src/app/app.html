@@ -1,0 +1,8 @@
+@for (g of connected(); track g) {
+  <app-game [game]="g" />
+} @empty {
+  <app-header>
+    <span class="pill warn">{{ anyRunning() ? '請選擇遊戲' : '等待遊戲啟動（需裝好 mod）' }}</span>
+  </app-header>
+}
+<app-toast />

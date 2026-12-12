@@ -1,0 +1,61 @@
+@if (parts(); as p) {
+  <h3>{{ p.tableTitle }} / {{ p.rowLabel }} / {{ p.fieldTitle }}</h3>
+  <div class="k">{{ path() }}</div>
+  <div class="grp">
+    目前值 <b>{{ p.value }}</b>
+    @if (p.fieldInfo?.min || p.fieldInfo?.max) {
+      <span class="dim small">（範圍 {{ p.fieldInfo?.min ?? '' }} ~ {{ p.fieldInfo?.max ?? '' }}）</span>
+    }
+  </div>
+  @if (!p.fieldInfo?.numeric) {
+    <p class="dim">非數值欄位，只能檢視。</p>
+  } @else {
+    <div class="grp">
+      <div class="bar">
+        <input #pv class="num" [value]="valueDraft()" (input)="valueDraft.set(pv.value)">
+        <button class="b" (click)="setValue()">設值</button>
+        <label>
+          <input #lk type="checkbox" [checked]="lockedValue() !== undefined" (change)="setLock(lk)">
+          鎖定@if (lockedValue() !== undefined) {（{{ lockedValue() }}）}
+        </label>
+      </div>
+      <div class="dim small">鎖定後，遊戲每次寫入這一格都會被換回鎖定值。</div>
+    </div>
+    <div class="grp">
+      <h3>倍率（整個欄位、所有列）</h3>
+      <div class="bar">
+        增加時 × <input #inc class="num" placeholder="不變" [value]="incDraft()" (input)="incDraft.set(inc.value)">
+        減少時 × <input #dec class="num" placeholder="不變" [value]="decDraft()" (input)="decDraft.set(dec.value)">
+      </div>
+      <div class="dim small">套在變化量上；空白＝不動。只作用在算式為「自己 ± …」的寫入，直接設值與重算不受影響。</div>
+      <div class="sources small dim">
+        @if (sources.error(); as e) {
+          {{ e.message }}
+        } @else if (!sources.hasValue() || sources.isLoading()) {
+          讀取來源中…
+        } @else if (!sources.value()?.indexed) {
+          來源清單需要遊戲 JSON，這次沒有取得；倍率仍會作用在所有加減寫入。
+        } @else if (!sourceRows().length) {
+          這個欄位沒有「自己 ± …」的寫入（{{ sources.value()?.absolute }} 處都是直接設值或重算），倍率不會作用。
+        } @else {
+          <div>套用到這些來源（遊戲 JSON 裡的寫入處數）：</div>
+          @for (s of sourceRows(); track s.key) {
+            <label class="src">
+              <input #box type="checkbox" [checked]="!excludedDraft().has(s.key)" (change)="toggleSource(s.key, box.checked)">
+              <span>{{ s.text }} <span class="dim">×{{ s.count }}</span></span>
+            </label>
+          }
+          @if (sources.value()?.absolute) {
+            <div class="note">另有 {{ sources.value()?.absolute }} 處直接設值或重算，不套倍率。</div>
+          }
+        }
+      </div>
+      <div class="bar actions">
+        <button class="b primary" (click)="saveRule()">儲存倍率</button>
+        <button class="b" (click)="clearRule()">清除倍率</button>
+      </div>
+    </div>
+  }
+} @else {
+  <p class="dim">點選任一列來設值、鎖定或設定倍率。</p>
+}

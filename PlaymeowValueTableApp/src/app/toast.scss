@@ -1,0 +1,12 @@
+.toast {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #4a2a2e;
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 6px;
+
+  &.ok { background: #24452a; }
+}

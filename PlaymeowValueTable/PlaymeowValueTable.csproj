@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>PlaymeowValueTable</AssemblyName>
+    <Product>PlaymeowValueTable</Product>
+    <Version>0.1.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RestoreAdditionalProjectSources>
+      https://api.nuget.org/v3/index.json;
+      https://nuget.bepinex.dev/v3/index.json;
+      https://nuget.samboy.dev/v3/index.json
+    </RestoreAdditionalProjectSources>
+    <RootNamespace>PlaymeowValueTable</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
+    <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
+  </ItemGroup>
+
+  <!-- Built against s17's interop; any game on the same Playmeow runtime build binds to the same members. -->
+  <PropertyGroup>
+    <GameInteropDir>&lt;game folder&gt;\BepInEx\interop</GameInteropDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(GameInteropDir)\*.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

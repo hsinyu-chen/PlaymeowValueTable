@@ -1,0 +1,19 @@
+<app-header>
+  <span class="dim">{{ store.state()?.game }}</span>
+  <span class="pill" [class]="status().kind">{{ status().text }}</span>
+  @if (namesMissing()) {
+    <span class="pill warn">欄位名稱未取得，顯示原始 key</span>
+  }
+</app-header>
+<nav>
+  @for (t of tabs; track t.id) {
+    <button [class.on]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+  }
+</nav>
+<main>
+  <app-values-tab class="tab" [class.on]="tab() === 'values'" />
+  <app-scan-tab class="tab" [class.on]="tab() === 'scan'" />
+  <app-log-tab class="tab" [class.on]="tab() === 'log'" />
+  <app-rules-tab class="tab" [class.on]="tab() === 'rules'" />
+  <app-panel />
+</main>

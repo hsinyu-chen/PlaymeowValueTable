@@ -1,0 +1,14 @@
+<header>
+  <h1>Playmeow 數值表</h1>
+  <select title="執行中的遊戲" (change)="pick($event)">
+    @if (!games.games().length) {
+      <option value="">（沒有偵測到遊戲）</option>
+    } @else if (!games.game()) {
+      <option value="" selected>（請選擇遊戲）</option>
+    }
+    @for (g of games.games(); track g) {
+      <option [value]="g" [selected]="g === games.game()">{{ gameLabel(g) }}</option>
+    }
+  </select>
+  <ng-content />
+</header>

@@ -1,0 +1,12 @@
+# Build output
+bin/
+obj/
+*.log
+.vs/
+
+# App
+node_modules/
+.angular/
+dist/
+**/src-tauri/target/
+**/src-tauri/gen/schemas/

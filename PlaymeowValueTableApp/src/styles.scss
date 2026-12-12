@@ -1,0 +1,94 @@
+:root {
+  --bg: #16181d;
+  --panel: #1f232b;
+  --line: #2e3440;
+  --text: #e6e9ef;
+  --dim: #8b93a3;
+  --accent: #5aa9e6;
+  --good: #6cc070;
+  --bad: #e06c75;
+  --warn: #e5c07b;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  font: 14px/1.45 "Segoe UI", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* The window never scrolls; each tab's .scroll area takes the height that is left. */
+app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+input, select, button.b {
+  font: inherit;
+  background: #12141a;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+input[type=checkbox] { padding: 0; }
+
+button.b {
+  cursor: pointer;
+
+  &:hover { border-color: var(--accent); }
+  &.primary { background: #1d3a52; border-color: var(--accent); }
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+
+.pill {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: var(--line);
+
+  &.ok { background: #24452a; color: var(--good); }
+  &.no { background: #4a2a2e; color: var(--bad); }
+  &.warn { background: #4a4028; color: var(--warn); }
+}
+
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+th, td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+th { color: var(--dim); font-weight: normal; font-size: 12px; }
+td.v { font-variant-numeric: tabular-nums; text-align: right; }
+
+tr.row {
+  cursor: pointer;
+
+  &:hover { background: #262b35; }
+  &.sel { background: #22364a; }
+}
+
+.dim { color: var(--dim); }
+.small { font-size: 12px; }
+.up { color: var(--good); }
+.down { color: var(--bad); }
+.scroll { flex: 1; min-height: 0; overflow: auto; }
+.num { width: 80px; }
