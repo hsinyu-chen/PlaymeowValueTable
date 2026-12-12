@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace PlaymeowValueTable;
 
-// Shared by the load-time source index and the runtime RunJob hook so both group writes identically.
+// Shared by the load-time source index and the runtime write hooks so both group writes identically.
 public static class FormulaClassifier
 {
     // Source key of every write that is not "=${self} ± …".

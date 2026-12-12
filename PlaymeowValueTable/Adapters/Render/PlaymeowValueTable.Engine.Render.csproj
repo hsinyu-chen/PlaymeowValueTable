@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Engine family "Render": Render.* in Render.dll, Db.Set(path, value), no Db.LoadByApp (loads go through Db.Load). -->
+  <PropertyGroup>
+    <AssemblyName>PlaymeowValueTable.Engine.Render</AssemblyName>
+    <FamilyInteropProperty>RenderInteropDir</FamilyInteropProperty>
+    <FamilyInteropDir>$(RenderInteropDir)</FamilyInteropDir>
+    <FamilyAssembly>Render</FamilyAssembly>
+  </PropertyGroup>
+
+  <Import Project="..\Adapter.props" />
+</Project>

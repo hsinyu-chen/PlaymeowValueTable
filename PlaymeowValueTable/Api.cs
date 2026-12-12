@@ -18,7 +18,7 @@ public static class Api
 {
     const double MaxModifier = 1_000_000;
     // NOTES.md, "Protocol version": bumped on any op or shape change a client may rely on, additions included.
-    const int ProtocolVersion = 1;
+    const int ProtocolVersion = 2;
     // The oldest client protocol this mod still serves correctly; raised only on an incompatible change.
     const int MinClientProtocol = 1;
 
@@ -39,6 +39,8 @@ public static class Api
 
     public static ApiResponse Handle(ApiRequest req)
     {
+        // An unsupported game is not patched, so only state may read anything.
+        if (EngineHost.Engine == null && req.Op != "state") return Fail(501, "engine-unsupported", EngineHost.Status.Text);
         try
         {
             return req.Op switch
@@ -77,6 +79,7 @@ public static class Api
         scriptEngineError = ScriptCompiler.Unavailable,
         newerDataFiles = DataFile.Newer.Select(f => new { file = f.Name, version = f.NewerVersion }),
         logSeq = WriteHooks.LastSeq,
+        engine = new { supported = EngineHost.Status.Supported, family = EngineHost.Status.Family, reason = EngineHost.Status.Reason, missing = EngineHost.Status.Missing },
     });
 
     static ApiResponse Values()

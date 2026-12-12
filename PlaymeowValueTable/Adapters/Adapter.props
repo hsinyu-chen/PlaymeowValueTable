@@ -1,0 +1,35 @@
+<Project>
+  <!-- Shared by the engine adapters. Each adapter project sets FamilyInteropProperty (the name of its interop folder
+       property), FamilyInteropDir (that property's value) and FamilyAssembly (the interop dll that holds Render.Models.Db
+       in its family), then imports this file. -->
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>PlaymeowValueTable.Engine</RootNamespace>
+    <RestoreAdditionalProjectSources>
+      https://api.nuget.org/v3/index.json;
+      https://nuget.bepinex.dev/v3/index.json;
+      https://nuget.samboy.dev/v3/index.json
+    </RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\**\*.cs" LinkBase="Shared" />
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
+    <!-- The plugin loads the adapter next to itself, so the adapter's output holds only the adapter. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\PlaymeowValueTable.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(FamilyInteropDir)' != ''">
+    <Reference Include="$(FamilyInteropDir)\*.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckFamilyInteropDir" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(FamilyInteropDir)' == '' Or !Exists('$(FamilyInteropDir)\$(FamilyAssembly).dll')"
+           Text="$(FamilyInteropProperty) is not set or holds no $(FamilyAssembly).dll ($(FamilyInteropProperty)='$(FamilyInteropDir)'). Pass -p:$(FamilyInteropProperty)=&lt;game&gt;\BepInEx\interop of a game in this adapter's engine family; BepInEx generates that folder on the game's first run." />
+  </Target>
+</Project>

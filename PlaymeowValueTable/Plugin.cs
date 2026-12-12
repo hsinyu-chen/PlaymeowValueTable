@@ -18,7 +18,9 @@ public class Plugin : BasePlugin
         Pins.Init(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".pins.json"));
         Titles.Init(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".names.json"));
 
-        Harmony.CreateAndPatchAll(typeof(Plugin).Assembly, MyPluginInfo.PLUGIN_GUID);
+        var engine = EngineHost.Start(new Harmony(MyPluginInfo.PLUGIN_GUID), Path.GetDirectoryName(typeof(Plugin).Assembly.Location), new[] { GameJson.Hook });
+        if (engine.Supported) Log.LogMessage($"Engine family {engine.Family}: every hook is patched.");
+        else Log.LogError($"This game's engine is not supported, so nothing is patched. Family: {engine.Family ?? "none"}. {engine.Text}");
         AddComponent<MainThreadPump>();
 
         Log.LogMessage($"Value table pipe: {PipeServer.Start()}");

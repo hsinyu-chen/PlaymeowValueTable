@@ -1,8 +1,5 @@
 using System.Collections.Generic;
 using System.Globalization;
-using HarmonyLib;
-using Render.Database;
-using Render.Models;
 
 namespace PlaymeowValueTable;
 
@@ -18,7 +15,7 @@ public sealed record RowValues(string Id, string Label, Dictionary<string, strin
 public sealed record TableValues(string Table, List<FieldInfo> Fields, List<RowValues> Rows);
 
 // Live game data is owned by the engine's DAO layer; this only reads it, on the main thread,
-// and tracks the load / new-game / clear-all lifecycle that bypasses Db.Set.
+// and tracks the schema install / load / clear-all lifecycle that bypasses Db.Set.
 public static class GameState
 {
     public const string DbName = "db";
@@ -30,54 +27,38 @@ public static class GameState
 
     public static FieldInfo Field(string fieldKey) => _fields.TryGetValue(fieldKey, out var f) ? f : null;
 
-    static void OnLoaded()
+    // The engine installed the db schema (title screen, new game) or loaded data into it; `by` names the hook.
+    public static void OnLoaded(string by)
     {
         LoadSchema();
         Ready = _tables.Count > 0;
         Epoch++;
         Rules.ResetCarry();
+        Plugin.Log.LogInfo($"{by}: {_tables.Count} db tables, ready={Ready}, epoch {Epoch}");
     }
 
-    static void OnCleared()
+    public static void OnCleared(string by)
     {
         Ready = false;
         Epoch++;
         Rules.ResetCarry();
+        Plugin.Log.LogInfo($"{by}: db cleared, epoch {Epoch}");
     }
-
-    [HarmonyPatch(typeof(Db), nameof(Db.LoadByApp))]
-    static class LoadByAppPatch { static void Postfix() => Guard.Run("LoadByApp postfix", OnLoaded); }
-
-    [HarmonyPatch(typeof(Db), nameof(Db.Install))]
-    static class InstallPatch { static void Postfix() => Guard.Run("Install postfix", OnLoaded); }
-
-    [HarmonyPatch(typeof(LocalDb), nameof(LocalDb.Init))]
-    static class LocalDbInitPatch { static void Prefix() => Guard.Run("LocalDb.Init prefix", OnCleared); }
 
     static void LoadSchema()
     {
         var fields = new Dictionary<string, FieldInfo>();
         var tables = new List<string>();
-        var config = Db._dbConfig;
-        if (config != null)
+        foreach (var t in EngineHost.Engine.Schema())
         {
-            foreach (var kv in config)
-            {
-                tables.Add(kv.Key);
-                var props = kv.Value.items.properties;
-                if (props == null) continue;
-                foreach (var p in props)
-                {
-                    var f = new FieldInfo(kv.Key, p.Key, p.Value.type, p.Value.minimum?.ToString(), p.Value.maximum?.ToString());
-                    fields[f.Key] = f;
-                }
-            }
+            tables.Add(t.Table);
+            foreach (var f in t.Fields) fields[f.Key] = f;
         }
         _fields = fields;
         _tables = tables;
     }
 
-    public static string Get(string path) => Db.Get(path, false)?.ToString();
+    public static string Get(string path) => EngineHost.Engine.Get(path);
 
     // Snapshot of every row; values are copied to strings, the engine's live objects are never kept.
     public static List<TableValues> ReadAll()
@@ -91,18 +72,14 @@ public static class GameState
             var seen = new HashSet<string>();
             foreach (var f in _fields.Values)
                 if (f.Table == table && seen.Add(f.Field)) fields.Add(f);
-            var list = Db.GetDao(DbName, table)?.Get();
+            var list = EngineHost.Engine.Rows(table);
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)
                 {
-                    var row = list[i];
-                    var cells = new Dictionary<string, string>();
-                    foreach (var cell in row)
-                    {
-                        cells[cell.Key] = cell.Value?.ToString();
-                        if (seen.Add(cell.Key)) fields.Add(new FieldInfo(table, cell.Key, null, null, null));
-                    }
+                    var cells = list[i];
+                    foreach (var key in cells.Keys)
+                        if (seen.Add(key)) fields.Add(new FieldInfo(table, key, null, null, null));
                     var id = cells.GetValueOrDefault("id") ?? i.ToString(CultureInfo.InvariantCulture);
                     var label = cells.GetValueOrDefault("title");
                     if (string.IsNullOrWhiteSpace(label)) label = cells.GetValueOrDefault("memo");

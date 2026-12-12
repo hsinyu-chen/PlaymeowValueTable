@@ -20,6 +20,8 @@
     <!-- DynamicExpresso.Core.dll ships next to the plugin dll; its satellite resource folders are not needed. -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- The engine adapters are projects of their own (Adapters\*\*.csproj). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Adapters\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,9 +31,10 @@
     <PackageReference Include="DynamicExpresso.Core" Version="2.19.6" />
   </ItemGroup>
 
-  <!-- Any game on the same Playmeow runtime build binds to the same members, so one game's interop serves all of them. -->
+  <!-- Core uses only what every Playmeow game shares (Unity, Il2Cpp corlib), so any game's interop serves. The engine's own
+       Render.* assemblies are left out: only the adapters (Adapters\) bind to them. -->
   <ItemGroup Condition="'$(GameInteropDir)' != ''">
-    <Reference Include="$(GameInteropDir)\*.dll">
+    <Reference Include="$(GameInteropDir)\*.dll" Exclude="$(GameInteropDir)\Assembly-CSharp.dll;$(GameInteropDir)\Render.dll">
       <Private>false</Private>
     </Reference>
   </ItemGroup>

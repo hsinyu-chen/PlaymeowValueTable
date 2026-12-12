@@ -8,10 +8,10 @@ using DynamicExpresso.Exceptions;
 
 namespace PlaymeowValueTable;
 
-// One RunJob write of a field: its value before the job and the value the job committed.
+// One bind job's write of a field: its value before the job and the value the job committed.
 public readonly record struct TransformInput(string Path, double Old, double Next, string Source);
 
-// A field's rewrite of the game's RunJob writes: one effect behind one source filter. Main thread only.
+// A field's rewrite of the game's bind-job writes: one effect behind one source filter. Main thread only.
 public sealed class Transform
 {
     readonly HashSet<string> _excluded;
@@ -26,7 +26,7 @@ public sealed class Transform
     public IReadOnlySet<string> Excluded => _excluded;
     public IEffect Effect { get; }
 
-    // RunJob prefix: whether the effect acts on a write with this source key.
+    // Db.Set prefix of a job's write: whether the effect acts on a write with this source key.
     public bool Applies(string source) => !_excluded.Contains(source) && Effect.Applies(source);
 }
 
@@ -36,7 +36,7 @@ public interface IEffect
     // Sources the effect itself can act on, before the transform's exclusions.
     bool Applies(string source);
 
-    // RunJob postfix: the value to write; returning Next keeps the game's value.
+    // Db.Set postfix of a job's write: the value to write; returning Next keeps the game's value.
     double Compute(in TransformInput w);
 }
 

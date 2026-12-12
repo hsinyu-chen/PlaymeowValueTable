@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.Json;
-using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
@@ -29,7 +28,8 @@ public static class GameJson
 
     // TextAsset.DecodeString has its own native body; the compiler-generated RunApp lambdas share
     // folded code with unrelated methods, so they must not be detoured.
-    [HarmonyPatch(typeof(TextAsset), "DecodeString")]
+    public static readonly GameHook Hook = new(new GameMethod(typeof(TextAsset), "DecodeString", typeof(Il2CppStructArray<byte>)), typeof(DecodeStringPatch));
+
     static class DecodeStringPatch
     {
         static void Prefix(Il2CppStructArray<byte> bytes)
