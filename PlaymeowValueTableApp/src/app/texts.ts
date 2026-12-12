@@ -1,3 +1,4 @@
+import { CLIENT_API, CLIENT_VERSION, type Incompatible } from '../../shared/compat';
 import type { ErrorTexts } from '../../shared/errors';
 import { TITLE_MAX_LENGTH, type TitleFileError } from '../../shared/titles';
 import type { SourceDescription } from '../../shared/values';
@@ -17,10 +18,20 @@ export const ERROR_TEXT: ErrorTexts = {
   'bad-client': '請求沒有標明來源',
   'no-script-engine': '腳本引擎無法載入，無法儲存腳本',
   'data-file-newer': '設定檔是較新版的 mod 寫的，這個版本不會修改它',
+  'unknown-op': 'mod 不認得這個操作（mod 可能比 app 舊）',
+  'mod-too-old': 'mod 版本太舊，這個 app 無法使用，請更新 mod',
+  'client-too-old': 'app 版本太舊，無法搭配這個 mod，請更新 app',
+  'bad-hello': 'mod 對版本檢查的回應無法辨識，請把 mod 和 app 更新到同一版',
   'game-busy': '遊戲忙碌中（可能在載入），請稍後再試',
   'bad-condition': '條件不適用',
   'timeout': '遊戲沒有回應',
 };
+
+/** Why the app and the game's mod cannot work together, naming both versions. */
+export function compatibilityText(c: Incompatible): string {
+  const mod = c.mod ? `${c.mod.version}（協定 ${c.mod.api}）` : c.error === 'mod-too-old' ? '早於版本檢查的版本' : '無法辨識';
+  return `${ERROR_TEXT[c.error]}。mod：${mod}；app：${CLIENT_VERSION}（協定 ${CLIENT_API}）`;
+}
 
 /** A write source in a few words: the operator plus the fields it adds or subtracts, or what kind of write it is. */
 export function sourceText(d: SourceDescription | null): string {

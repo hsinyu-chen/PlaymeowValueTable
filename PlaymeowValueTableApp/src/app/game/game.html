@@ -1,6 +1,11 @@
 <app-header>
-  <app-titles-dialog />
+  @if (!incompatible()) {
+    <app-titles-dialog />
+  }
   <span class="dim">{{ store.state()?.game }}</span>
+  @if (store.compatibility()?.mod; as mod) {
+    <span class="dim small" title="遊戲裡的 mod 版本">mod {{ mod.version }}</span>
+  }
   <span class="pill" [class]="status().kind">{{ status().text }}</span>
   @if (namesMissing()) {
     <span class="pill warn">欄位名稱未取得，顯示原始 key</span>
@@ -12,14 +17,18 @@
     <span class="pill no" [title]="reason">腳本引擎無法載入，腳本不會生效</span>
   }
 </app-header>
-<nav>
-  @for (t of tabs; track t.id) {
-    <button [class.on]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
-  }
-</nav>
-<main>
-  <app-values-tab class="tab" [class.on]="tab() === 'values'" />
-  <app-scan-tab class="tab" [class.on]="tab() === 'scan'" />
-  <app-log-tab class="tab" [class.on]="tab() === 'log'" />
-  <app-panel />
-</main>
+@if (incompatible(); as text) {
+  <p class="blocked" role="alert">{{ text }}</p>
+} @else {
+  <nav>
+    @for (t of tabs; track t.id) {
+      <button [class.on]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+    }
+  </nav>
+  <main>
+    <app-values-tab class="tab" [class.on]="tab() === 'values'" />
+    <app-scan-tab class="tab" [class.on]="tab() === 'scan'" />
+    <app-log-tab class="tab" [class.on]="tab() === 'log'" />
+    <app-panel />
+  </main>
+}

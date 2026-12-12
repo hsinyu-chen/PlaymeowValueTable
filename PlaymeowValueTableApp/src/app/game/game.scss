@@ -49,3 +49,14 @@ main {
 
   &.on { display: flex; flex-direction: column; }
 }
+
+.blocked {
+  margin: 2rem auto;
+  max-width: 40rem;
+  padding: 1em 1.25em;
+  background: #4a2a2e;
+  color: var(--bad);
+  border: 1px solid var(--bad);
+  border-radius: 6px;
+  line-height: 1.6;
+}

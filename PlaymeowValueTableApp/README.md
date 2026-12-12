@@ -6,6 +6,7 @@ Desktop UI (Tauri 2 + Angular) and an MCP server for the PlaymeowValueTable BepI
 - `shared\` — pure TypeScript used by both the app and the MCP server (titles and their translations, the title interchange file, filters, scan engine, the transform editing policy). It returns codes and structured data; each client words them in its own text table (`src\app\texts.ts`, `mcp\src\texts.ts`).
 - `mcp\` — MCP server over stdio, bundled into `mcp\dist\server.mjs`.
 - The mod's pipe ops and their shapes are typed in `shared\api.ts`. Writes are `set`, `lock`, `pin`, `titles` (title translations, `values.titles`) and `transform`: one multiplier or script per field behind one source filter, listed in `values.transforms` (details in `..\PlaymeowValueTable\NOTES.md`). Pins live in the mod (`values.pins`); pins an older app kept in localStorage move there on the first connection.
+- Version check: the mod, the app and the MCP server are separate downloads. Before any other op each client sends `hello` once per game and checks it with `shared\compat.ts` against `CLIENT_API`, the protocol version this tree is built for (bump it with the mod's `api`; rules in `..\PlaymeowValueTable\NOTES.md`, "Protocol version"). A mod that is too old, one that needs a newer client, or an unreadable reply stops the client with a message naming both versions and the side to update; a busy or unreachable game is asked again.
 
 ## Build
 
@@ -34,10 +35,10 @@ The bundle needs only Node 22 or later (its esbuild target), no `node_modules`. 
 claude mcp add -s user playmeow -- node <repo>\PlaymeowValueTableApp\mcp\dist\server.mjs
 ```
 
-Read tools: `list_games`, `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged), `export_titles` (the title file, paged). Write tools: `set_transform` (partial update through the shared transform policy; source choices are refused when the game JSON was not indexed), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`, `import_titles` (a title file or a plain object, through the shared parser, in batches). Read tools show a translated title as "<translation> (<original>)". Its text is English (`mcp\src\texts.ts`).
+Read tools: `list_games` (with each game's mod version and compatibility once a tool has talked to it; it does not contact the games), `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged), `export_titles` (the title file, paged). Write tools: `set_transform` (partial update through the shared transform policy; source choices are refused when the game JSON was not indexed), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`, `import_titles` (a title file or a plain object, through the shared parser, in batches). Read tools show a translated title as "<translation> (<original>)". Its text is English (`mcp\src\texts.ts`).
 
 ## Testing with CDP
 
 - Set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` before starting the exe to drive the WebView over CDP.
 - A synthetic `element.click()` carries no user activation, so `navigator.clipboard.writeText` raises a WebView2 permission prompt, and an Allow is saved in the app's WebView2 profile. Stub `navigator.clipboard.writeText` in the page and assert its argument instead. (`navigator.permissions.query` reports `clipboard-write: granted`, so real clicks need no prompt.)
-- Against a running game, send read-only ops only (`state`, `values`, `log`, `sources`); exercise writes against a fake pipe server.
+- Against a running game, send read-only ops only (`hello`, `state`, `values`, `log`, `sources`); exercise writes against a fake pipe server.

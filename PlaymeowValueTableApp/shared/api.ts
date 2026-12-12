@@ -1,5 +1,15 @@
 // Shapes of the PlaymeowValueTable mod's pipe API (see Api.cs in the mod).
 
+/** Reply of the `hello` op; its keys and their types never change (the mod's NOTES.md, "Protocol version"). */
+export interface Hello {
+  /** The mod's protocol version. */
+  api: number;
+  /** The oldest client protocol version the mod still serves. */
+  minClient: number;
+  /** The mod's release version. */
+  version: string;
+}
+
 export type WriteShape = 'relative' | 'mixed' | 'absolute' | 'none' | null;
 
 export interface Field {

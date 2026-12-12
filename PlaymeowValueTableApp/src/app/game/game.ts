@@ -4,6 +4,7 @@ import { LogTab } from '../log-tab/log-tab';
 import { Panel } from '../panel/panel';
 import { ScanTab } from '../scan-tab/scan-tab';
 import { TitlesDialog } from '../titles-dialog/titles-dialog';
+import { compatibilityText } from '../texts';
 import { ValuesTab } from '../values-tab/values-tab';
 import { GameStore } from './game-store';
 
@@ -28,7 +29,14 @@ export class Game implements OnInit {
   ];
   protected readonly tab = signal<TabId>('values');
 
+  /** Why the app and the game's mod cannot work together; null while they can or the mod has not answered yet. */
+  protected readonly incompatible = computed(() => {
+    const c = this.store.compatibility();
+    return c && !c.ok ? compatibilityText(c) : null;
+  });
+
   protected readonly status = computed(() => {
+    if (this.incompatible()) return { text: '版本不相容', kind: 'no' };
     const error = this.store.stateError(), s = this.store.state();
     if (error) return { text: error, kind: 'no' };
     if (!s) return { text: '連線中…', kind: '' };

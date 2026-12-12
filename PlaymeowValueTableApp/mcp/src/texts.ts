@@ -1,3 +1,4 @@
+import { CLIENT_API, CLIENT_VERSION, type Incompatible } from '../../shared/compat';
 import type { ErrorTexts } from '../../shared/errors';
 import { TITLE_MAX_LENGTH, type TitleFileError } from '../../shared/titles';
 import type { SourceDescription } from '../../shared/values';
@@ -17,10 +18,20 @@ export const ERROR_TEXT: ErrorTexts = {
   'bad-client': 'the request does not name its client',
   'no-script-engine': 'the script engine could not be loaded, so scripts cannot be saved',
   'data-file-newer': 'a newer version of the mod wrote this data file, so this version does not change it',
+  'unknown-op': 'the mod does not know this op (it may be older than this client)',
+  'mod-too-old': 'the mod is too old for this MCP server; update the mod',
+  'client-too-old': 'this MCP server is too old for the mod; update the app release, which ships this server',
+  'bad-hello': 'the mod\'s answer to the version check cannot be read; install the mod and the MCP server from the same release',
   'game-busy': 'the game is busy (possibly loading); try again shortly',
   'bad-condition': 'this condition does not apply here',
   'timeout': 'the game did not answer',
 };
+
+/** Why this server and the game's mod cannot work together, naming both versions. */
+export function compatibilityText(c: Incompatible): string {
+  const mod = c.mod ? `${c.mod.version} (protocol ${c.mod.api})` : c.error === 'mod-too-old' ? 'a version from before the version check' : 'unreadable';
+  return `The game's mod does not work with this MCP server: ${ERROR_TEXT[c.error]}. Mod: ${mod}; MCP server: ${CLIENT_VERSION} (protocol ${CLIENT_API}).`;
+}
 
 /** A write source in a few words: what the write adds or subtracts, or what kind of write it is. */
 export function sourceText(d: SourceDescription | null): string {

@@ -1,10 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
-import { version } from '../../package.json';
 import type {
   GameState, LogReply, PinArgs, ReadyValues, SetArgs, Sources, TitlesArgs, Transform, TransformArgs, Values,
 } from '../../shared/api';
+import { CLIENT_VERSION } from '../../shared/compat';
 import { NEXT_CONDITIONS, START_CONDITIONS, type ScanHit, type ScanSession, scanNext, scanStart } from '../../shared/scan';
 import {
   TITLE_FILE_FORMAT, TITLE_FILE_VERSION, buildTitleFile, gameTitles, parseTitleFile, titleBatches, translateValues,
@@ -13,7 +13,7 @@ import {
   ABSOLUTE_SOURCE, type PathParts, type TransformEdit, type ValueIndex, buildIndex, cellPath, cells, describeLogSource, describeSource,
   fieldKey, logMatches, pathParts, startingExcluded, transformArgs, valueMatches,
 } from '../../shared/values';
-import { GameError, callGame, listGames } from './pipe';
+import { GameError, callGame, knownCompatibility, listGames } from './pipe';
 import { ERROR_TEXT, sourceText, titleFileErrorText } from './texts';
 
 const LOG_TEXT_MAX = 120;
@@ -21,7 +21,7 @@ const LOG_TEXT_MAX = 120;
 const SCOPE = 'Only for Playmeow-engine games running the PlaymeowValueTable BepInEx mod.';
 
 const server = new McpServer(
-  { name: 'playmeow', version },
+  { name: 'playmeow', version: CLIENT_VERSION },
   {
     instructions: [
       `${SCOPE} Use these tools only when the user asks to inspect or change in-game values of such a game; not for anything else.`,
@@ -132,11 +132,19 @@ function transformView(t: Transform | undefined) {
 server.registerTool(
   'list_games',
   {
-    description: `${SCOPE} Lists the running games as ids "<ProcessName>-<pid>".`,
+    description:
+      `${SCOPE} Lists the running games: id "<ProcessName>-<pid>", and the mod's release version and whether it works with this server ` +
+      'once a tool has talked to that game ("unchecked" until then; listing does not contact the games). ' +
+      'Every other tool checks the mod first and fails with an explanation when it does not work with this server.',
     inputSchema: z.object({}),
     annotations: READ_ONLY,
   },
-  async () => ok({ games: listGames() }),
+  async () => ok({
+    games: listGames().map(id => {
+      const c = knownCompatibility(id);
+      return { id, modVersion: c?.mod?.version ?? null, compatibility: c === undefined ? 'unchecked' : c.ok ? 'compatible' : c.error };
+    }),
+  }),
 );
 
 server.registerTool(
