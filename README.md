@@ -13,14 +13,14 @@ The app's interface is in English, Traditional Chinese and Japanese. It follows 
 - **Value tables**: browse every table of the game's database live, with the game's own table and field names.
 - **Set and lock**: set a cell to a value, or lock it so the game cannot change it.
 - **Pins**: star cells to keep them in a pinned list below the filter row, above the table list.
-- **Per-field transforms**: change how the game writes a field, for every row of that field:
+- **Field and cell transforms**: change how the game writes a value. A **field transform** applies to every row of a field; a **cell transform** applies to one cell only (e.g. one character's affection) and replaces the field transform there. Either one is:
   - a **multiplier** on increases and/or decreases (e.g. every money gain ×10). Only "current value ± something" changes are multiplied; writes that set, recompute or multiply the value are left alone;
   - or a **script**: a C# expression whose result is written instead, e.g. `old + delta * 2` or `Math.Max(next, old)`. It can read `old`, `next`, `delta`, `source`, `row`, other cells and `Math.*`.
   - Each transform applies only to the write sources (the game formulas that write the field) you leave selected.
 - **Value table translation**: the value table's names (tables, fields and rows) are in the game's own language. Copy them out as a JSON file, translate it yourself or with an AI, and paste it back; the app then shows the translated names (switchable back to the original names).
 - **Write log**: a live list of the game's writes, with old → new value and the formula that wrote it.
 - **Scan**: Cheat Engine-style search for the cell behind a number you see in the game: start, change the number in the game, then narrow down (changed, increased, decreased, equal to, …).
-- **MCP server**: an [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, inspect a field, show its write sources, read the write log and scan for a value by its changes, and it can set, lock and pin cells, set a field's multiplier or script, and export and import value table translations (so an AI can translate the value table's names for you).
+- **MCP server**: an [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, inspect a field, show its write sources, read the write log and scan for a value by its changes, and it can set, lock and pin cells, set a multiplier or script for a whole field or a single cell, and export and import value table translations (so an AI can translate the value table's names for you).
 
 ## Requirements
 
@@ -49,7 +49,7 @@ Start the game. The first start with BepInEx takes longer while BepInEx generate
 2. Run `PlaymeowValueTable-v0.1.0-app-win-x64.exe`. It is a portable exe; there is nothing to install.
 3. Pick the game from the drop-down at the top. The status reads "Game data ready" once the values can be read, which is already the case on the title screen. The mod's version is shown next to it.
 
-The app has three tabs: Values, Scan and Write log. Select a cell to set, lock, pin or transform it in the panel on the right.
+The app has three tabs: Values, Scan and Write log. Select a cell to set, lock or pin it or give it a cell transform in the panel on the right; select a field's name for its field transform.
 
 To translate the value table's names, open **Value table translation** at the top. **Copy to clipboard** copies the names as a JSON file: under `names`, each entry is `"<original>": "<translation>"`, and an empty translation means untranslated. By default it holds only the untranslated names of numeric fields and of the tables and rows that hold them; the options next to the button widen it. Translate the right-hand sides only, keeping every original exactly as it is, then paste the file into the box and choose **Import**. An empty translation never deletes an existing one; to delete a translation, change its right-hand side to `null` (without quotes). **Show translated names** switches between the translations and the original names.
 
@@ -92,7 +92,6 @@ To check a game's runtime version, open `<game folder>\<Game>_Data\StreamingAsse
 
 - Exclusive fullscreen with alt-tab to the app is untested; windowed, borderless or a second screen works.
 - A lock takes effect on the next write to the cell, not immediately after a load.
-- A transform applies to a whole field, across all rows.
 
 ## The app exe is unsigned
 
