@@ -1,0 +1,128 @@
+[English](README.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md)
+
+# Playmeow Value Table
+
+Playmeow エンジン（Unity IL2CPP）製のゲーム向けの BepInEx 6 MOD と、Windows 用デスクトップアプリのセットです。ゲームの実行中、MOD がゲームの数値テーブルをアプリに公開し、アプリでそれを閲覧・変更できます。
+
+![アプリの値表タブ](docs/screenshot.png)
+
+アプリの画面は繁体字中国語のみです。
+
+## 機能
+
+- **数値テーブル**：ゲームのデータベースにあるすべてのテーブルを、ゲーム自身のテーブル名・フィールド名つきでリアルタイムに閲覧できます。
+- **値の設定とロック**：セルに任意の値を設定したり、ロックしてゲームから変更されないようにしたりできます。
+- **フィールド単位の変換**：ゲームがフィールドに書き込む方法を変えます。そのフィールドの全行に適用されます。
+  - **倍率**：増加時・減少時それぞれの倍率（例：お金が増えるたびに ×10）。倍率がかかるのは「現在値 ± 何か」という増減だけで、値の直接設定・再計算・乗算による書き込みには影響しません。
+  - または **スクリプト**：C# の式を 1 つ書くと、その結果が代わりに書き込まれます。例：`old + delta * 2`、`Math.Max(next, old)`。`old`、`next`、`delta`、`source`、`row`、ほかのセルの値、`Math.*` が使えます。
+  - 変換は、選択したままにした書き込み元（そのフィールドに書き込むゲームの数式）にだけ適用されます。
+- **書き込みログ**：ゲームの書き込みを、旧値 → 新値と書き込んだ数式つきでリアルタイムに一覧表示します。
+- **スキャン**：Cheat Engine のように、ゲーム内で見える数値がどのセルにあるかを探します。スキャンを開始し、ゲーム内で数値を変化させてから絞り込みます（変化した、増えた、減った、等しい……）。
+- **MCP サーバー**：Claude などの AI アシスタント向けの読み取り専用 [MCP](https://modelcontextprotocol.io) サーバー。起動中のゲームの一覧、数値の検索、フィールドの書き込み元、書き込みログの参照、値の変化によるスキャンができます。変更はできません。
+
+## 動作環境
+
+- Windows x64
+- [BepInEx 6.0.0-be.793、Unity IL2CPP、win-x64](https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip)（[BepInEx bleeding-edge builds](https://builds.bepinex.dev/projects/bepinex_be) より）。`with-BepInEx` パッケージには同梱済みです。
+- Microsoft Edge WebView2 Runtime（Windows 10 / 11 にはプリインストール済み）
+- Node.js 22 以降（MCP サーバーを使う場合のみ）
+
+## インストール
+
+まずセーブデータをバックアップしてください（[安全について](#安全について)を参照）。そのうえでリリースからパッケージを 1 つ選びます。
+
+- **ゲームに BepInEx がまだ入っていない場合**：`PlaymeowValueTable-v0.1.0-with-BepInEx.zip` をゲームフォルダ（ゲームの `.exe` があるフォルダ）に展開します。無改変の公式 BepInEx be.793 と MOD が入っています。
+- **BepInEx 6 be.793 がすでに入っている場合**：`PlaymeowValueTable-v0.1.0-mod.zip` をゲームフォルダに展開します。追加されるのは `BepInEx\plugins\PlaymeowValueTable\` だけです。
+
+> [!WARNING]
+> 既存の BepInEx の上に `with-BepInEx` パッケージを展開しないでください。BepInEx のコアファイルと `doorstop_config.ini` が上書きされます。
+
+BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲームフォルダに展開し、ゲームを一度起動して終了してから、MOD のみのパッケージを使ってください。
+
+ゲームを起動します。BepInEx を入れて最初の起動は、BepInEx が必要なファイルを生成するため時間がかかります。ゲームの横に BepInEx のコンソールウィンドウが開き、MOD が読み込まれると `Value table pipe: …` と表示されます。
+
+## 使い方
+
+1. ゲームを起動します。
+2. `PlaymeowValueTable-v0.1.0-app-win-x64.exe` を実行します。インストール不要の実行ファイルです。
+3. 上部のドロップダウンからゲームを選びます。数値が読み取れるようになると、状態表示が「遊戲資料已就緒」（ゲームデータ準備完了）になります。タイトル画面の時点でこの状態になります。
+
+アプリには 值表（数値テーブル）、掃描（スキャン）、寫入紀錄（書き込みログ）の 3 つのタブがあります。セルを選ぶと、右側のパネルで値の設定、ロック、変換ができます。
+
+変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に保存されます。
+
+## アンインストール
+
+`BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換とロックの設定も消す場合は `BepInEx\config\PlaymeowValueTable.data.json` も削除します。
+
+`with-BepInEx` パッケージで入れた BepInEx を削除するには、さらにゲームフォルダから `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` を削除します。
+
+## 動作確認済みのゲーム
+
+| ゲーム | Steam app id | Playmeow runtime | Unity | BepInEx |
+|---|---|---|---|---|
+| Cao Cao's Ambition--A Harem of MILFs | [3436160](https://store.steampowered.com/app/3436160/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
+| 紅衣少女 ― 山中に潜む怪異の伝説 ― | [2564100](https://store.steampowered.com/app/2564100/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
+
+runtime 0.14.19 のほかの Playmeow ゲームでもおそらく動きますが、未確認です。ほかの runtime バージョンは未確認です。MOD はエンジンのメソッドをフックしており、バージョンによってメソッドのシグネチャやゲームデータの構造が異なる可能性があります。
+
+ゲームの runtime バージョンは `<ゲームフォルダ>\<Game>_Data\StreamingAssets\version.txt` の `BuildVersion` 行で確認できます。
+
+## 安全について
+
+- **始める前にセーブデータをバックアップしてください。**
+- MOD がセーブファイルに書き込むことはありませんが、変更した値（変換によって変わった値も含む）は、ほかの値と同じようにゲームがセーブします。
+- MOD を削除するとすべての効果は止まりますが、すでに変わった値はセーブデータに残ります。
+
+## 既知の制限
+
+- 排他的フルスクリーンで alt-tab してアプリに切り替える使い方は未確認です。ウィンドウ、ボーダーレス、セカンドモニターなら動作します。
+- ロックは、そのセルへの次の書き込みから効きます。ロード直後にすぐ反映されるわけではありません。
+- 変換はフィールド全体（全行）に適用されます。
+
+## アプリの exe は未署名です
+
+初回起動時に Windows SmartScreen の警告が出ることがあります。「詳細情報」を押し、「実行」を選んでください。ダウンロードしたファイルはリリースの `SHA256SUMS.txt` で確認してください。
+
+```powershell
+Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
+```
+
+## MCP サーバー
+
+`PlaymeowValueTable-v0.1.0-mcp.zip` を任意の場所に展開し、中の `server.mjs` を登録します。Claude Code の場合：
+
+```
+claude mcp add -s user playmeow -- node <パス>\server.mjs
+```
+
+Claude Desktop での設定方法は zip 内の README にあります。ツールはすべて読み取り専用です：`list_games`、`find_values`、`field_sources`、`write_log`、`scan`。MOD を入れたゲームが起動している必要があります。
+
+## ソースからのビルド
+
+**MOD**（`PlaymeowValueTable\`）：`global.json` で指定した .NET SDK（7.0.410 またはそれ以降の 7.0 SDK）。
+
+```
+cd PlaymeowValueTable
+dotnet build -c Release -p:GameInteropDir=<ゲームフォルダ>\BepInEx\interop
+```
+
+`interop` フォルダは、BepInEx を入れたゲームの初回起動時に BepInEx が生成します。同じ runtime のゲームならどれでもかまいません。出力は `bin\Release\net6.0\PlaymeowValueTable.dll` と `DynamicExpresso.Core.dll` で、両方を `<ゲームフォルダ>\BepInEx\plugins\PlaymeowValueTable\` にコピーします。
+
+**アプリと MCP サーバー**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ または 26+（Angular の要件）、Rust ツールチェーン（stable、MSVC）と [Tauri の前提条件](https://v2.tauri.app/start/prerequisites/)。
+
+```
+cd PlaymeowValueTableApp
+npm ci
+npm run build
+```
+
+`npm run build` は `build:ui`（Angular）、`build:mcp`（MCP バンドル、`mcp\dist\server.mjs`）、`build:app`（`cargo build --release`、出力は `src-tauri\target\release\playmeow-value-table.exe`）を順に実行します。MCP サーバーだけをビルドするには `npm run build:mcp` を使います。
+
+## 免責事項
+
+このプロジェクトは Playmeow およびいかなるゲームパブリッシャーとも関係ありません。自己責任でご利用ください。
+
+## ライセンス
+
+[MIT](LICENSE)。サードパーティ製コンポーネントとそのライセンスは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) を参照してください。

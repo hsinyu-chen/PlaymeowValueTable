@@ -7,10 +7,10 @@ A generic BepInEx 6 IL2CPP plugin for Playmeow-engine games (runtime `StreamingA
 - **Per-field transforms**: one per field, an effect behind a source filter. The effect is a multiplier (increase ×a / decrease ×b, applied to the change) or a script (a C# expression whose value is written); the filter lists the write sources it skips.
 - **Locks and direct set**.
 
-Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女, which runs the same runtime build but is untested.
+Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女, which runs the same runtime build.
 
 ## Build / deploy
-- Build: `dotnet build -c Release`. It compiles against s17's `BepInEx\interop`.
+- Build: `dotnet build -c Release -p:GameInteropDir=<game>\BepInEx\interop`. BepInEx generates the interop folder on the game's first run; any game on runtime 0.14.19 serves (development uses s17's). Without the property, or with a folder that holds no dlls, the build stops with an error.
 - Deploy: copy `PlaymeowValueTable.dll` and `DynamicExpresso.Core.dll` from `bin\Release\net6.0\` to `<game>\BepInEx\plugins\PlaymeowValueTable\`. Without `DynamicExpresso.Core.dll` the plugin still runs; only scripts are inactive.
 - App: `npm install` then `npm run build` in `..\PlaymeowValueTableApp` (Angular build, MCP bundle, then `cargo build --release --manifest-path src-tauri/Cargo.toml`). Run `src-tauri\target\release\playmeow-value-table.exe`; it lists running games by pipe name.
 - MCP: `..\PlaymeowValueTableApp\mcp\dist\server.mjs`, read-only tools over the same pipe; `..\PlaymeowValueTableApp\README.md` has the registration command.

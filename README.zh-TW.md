@@ -1,0 +1,128 @@
+[English](README.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
+
+# Playmeow 數值表
+
+給 Playmeow 引擎遊戲（Unity IL2CPP）用的 BepInEx 6 mod，加上一個 Windows 桌面 app。遊戲執行時，mod 把遊戲的數值表開放給 app，你可以在 app 裡瀏覽、修改。
+
+![app 的值表分頁](docs/screenshot.png)
+
+app 介面只有繁體中文。
+
+## 功能
+
+- **值表**：即時瀏覽遊戲資料庫的每一張表，顯示遊戲自己的表名與欄位名稱。
+- **設值與鎖定**：把某格設成指定的值，或鎖住它，讓遊戲改不動。
+- **整欄設定**：改變遊戲寫入某個欄位的方式，套用到該欄位的每一列：
+  - **倍率**：分別設定增加和減少的倍率（例如金錢每次增加都 ×10）。只有「目前值 ± 某數」這類增減會乘上倍率；直接設定、重算或相乘的寫入不受影響。
+  - 或 **腳本**：一行 C# 運算式，寫入的是它算出來的值，例如 `old + delta * 2` 或 `Math.Max(next, old)`。可以用 `old`、`next`、`delta`、`source`、`row`、其他格的值和 `Math.*`。
+  - 每個設定只套用到你勾選的寫入來源（會寫這個欄位的遊戲公式）。
+- **寫入紀錄**：即時列出遊戲的寫入，包含舊值 → 新值，以及是哪條公式寫的。
+- **掃描**：類似 Cheat Engine，找出遊戲裡看到的某個數字存在哪一格：開始掃描、在遊戲裡讓數字變動，再逐步篩選（有變、增加、減少、等於……）。
+- **MCP server**：給 Claude 等 AI 助理用的唯讀 [MCP](https://modelcontextprotocol.io) server。可以列出執行中的遊戲、搜尋數值、查某個欄位的寫入來源、讀寫入紀錄，以及依數值的變化掃描。不能改任何東西。
+
+## 需求
+
+- Windows x64。
+- [BepInEx 6.0.0-be.793，Unity IL2CPP，win-x64](https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip)（來自 [BepInEx bleeding-edge builds](https://builds.bepinex.dev/projects/bepinex_be)）。`with-BepInEx` 套件已經內含。
+- Microsoft Edge WebView2 Runtime，Windows 10 / 11 已內建。
+- Node.js 22 以上，只有 MCP server 需要。
+
+## 安裝
+
+先備份存檔（見[安全須知](#安全須知)），再從 release 挑一個套件：
+
+- **遊戲還沒裝 BepInEx**：把 `PlaymeowValueTable-v0.1.0-with-BepInEx.zip` 解壓縮到遊戲資料夾（遊戲 `.exe` 所在的資料夾）。裡面是未經修改的官方 BepInEx be.793 加上本 mod。
+- **已經裝好 BepInEx 6 be.793**：把 `PlaymeowValueTable-v0.1.0-mod.zip` 解壓縮到遊戲資料夾。它只會新增 `BepInEx\plugins\PlaymeowValueTable\`。
+
+> [!WARNING]
+> 不要把 `with-BepInEx` 套件解壓縮到已經裝了 BepInEx 的遊戲上：它會覆蓋 BepInEx 的核心檔案和 `doorstop_config.ini`。
+
+想自己裝 BepInEx 的話：把上面連結的 BepInEx 解壓縮到遊戲資料夾，啟動遊戲一次再關掉，然後用只含 mod 的套件。
+
+啟動遊戲。裝了 BepInEx 後第一次啟動會比較久，因為 BepInEx 要產生它需要的檔案；遊戲旁會開一個 BepInEx 主控台視窗，mod 載入後會印出 `Value table pipe: …`。
+
+## 使用
+
+1. 啟動遊戲。
+2. 執行 `PlaymeowValueTable-v0.1.0-app-win-x64.exe`。這是免安裝的執行檔。
+3. 從上方的下拉選單選擇遊戲。數值可以讀取時狀態會顯示「遊戲資料已就緒」，在標題畫面就會是這個狀態。
+
+app 有三個分頁：值表、掃描、寫入紀錄。點選一格後，在右側面板設值、鎖定或做整欄設定。
+
+整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`。
+
+## 解除安裝
+
+刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定和鎖定，刪除 `BepInEx\config\PlaymeowValueTable.data.json`。
+
+如果 BepInEx 是用 `with-BepInEx` 套件裝的，要移除 BepInEx 就再從遊戲資料夾刪除 `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version` 和 `changelog.txt`。
+
+## 測試過的遊戲
+
+| 遊戲 | Steam app id | Playmeow runtime | Unity | BepInEx |
+|---|---|---|---|---|
+| 曹操的人妻野望 | [3436160](https://store.steampowered.com/app/3436160/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
+| 紅衣少女- 山中鬼魅的傳說 | [2564100](https://store.steampowered.com/app/2564100/) | 0.14.19 | 2021.3.45f2c1 | 6.0.0-be.793 |
+
+其他 runtime 0.14.19 的 Playmeow 遊戲應該也能用，但沒有測試過。其他 runtime 版本都沒有測試過：mod 會 hook 引擎的方法，不同版本的方法簽章或遊戲資料結構可能不同。
+
+查遊戲的 runtime 版本：打開 `<遊戲資料夾>\<Game>_Data\StreamingAssets\version.txt`，`BuildVersion` 那一行就是 runtime 版本。
+
+## 安全須知
+
+- **開始之前先備份存檔。**
+- mod 從不寫入存檔，但你改過的數值（以及整欄設定改出來的值）會和其他數值一樣被遊戲存進存檔。
+- 移除 mod 後它的所有效果都會停止，但已經改掉的數值會留在存檔裡。
+
+## 已知限制
+
+- 獨佔全螢幕下 alt-tab 切到 app 沒有測試過；視窗、無邊框視窗或第二個螢幕都可以。
+- 鎖定在該格下一次被寫入時才生效，讀檔後不會立刻套用。
+- 整欄設定套用到整個欄位的所有列。
+
+## app 執行檔沒有簽章
+
+第一次執行時 Windows SmartScreen 可能會跳出警告，點「其他資訊」，再點「仍要執行」。請用 release 裡的 `SHA256SUMS.txt` 核對下載的檔案：
+
+```powershell
+Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
+```
+
+## MCP server
+
+把 `PlaymeowValueTable-v0.1.0-mcp.zip` 解壓縮到任意位置，再註冊其中的 `server.mjs`。Claude Code：
+
+```
+claude mcp add -s user playmeow -- node <路徑>\server.mjs
+```
+
+zip 裡的 README 也有 Claude Desktop 的設定方式。工具都是唯讀的：`list_games`、`find_values`、`field_sources`、`write_log`、`scan`，需要有裝了 mod 的遊戲正在執行。
+
+## 從原始碼建置
+
+**Mod**（`PlaymeowValueTable\`）：`global.json` 指定的 .NET SDK（7.0.410 或更新的 7.0 SDK）。
+
+```
+cd PlaymeowValueTable
+dotnet build -c Release -p:GameInteropDir=<遊戲資料夾>\BepInEx\interop
+```
+
+`interop` 資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的；同一個 runtime 的任何遊戲都可以。產出是 `bin\Release\net6.0\PlaymeowValueTable.dll` 和 `DynamicExpresso.Core.dll`，兩個都複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
+
+**App 和 MCP server**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ 或 26+（Angular 的要求），以及 Rust 工具鏈（stable、MSVC）和 [Tauri 的前置需求](https://v2.tauri.app/start/prerequisites/)。
+
+```
+cd PlaymeowValueTableApp
+npm ci
+npm run build
+```
+
+`npm run build` 依序執行 `build:ui`（Angular）、`build:mcp`（MCP bundle，`mcp\dist\server.mjs`）和 `build:app`（`cargo build --release`，產出 `src-tauri\target\release\playmeow-value-table.exe`）。只要建置 MCP server 時用 `npm run build:mcp`。
+
+## 免責聲明
+
+本專案與 Playmeow 及任何遊戲發行商無關。使用風險自負。
+
+## 授權
+
+[MIT](LICENSE)。第三方元件與其授權見 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

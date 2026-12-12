@@ -27,10 +27,10 @@ Build notes:
 
 ## MCP
 
-The bundle needs only Node 22, no `node_modules`. Register it for Claude Code:
+The bundle needs only Node 22 or later (its esbuild target), no `node_modules`. Register it for Claude Code:
 
 ```
-claude mcp add -s user playmeow -- node H:\ModWorks\Playmeow\PlaymeowValueTableApp\mcp\dist\server.mjs
+claude mcp add -s user playmeow -- node <repo>\PlaymeowValueTableApp\mcp\dist\server.mjs
 ```
 
 Its tools are read-only: `list_games`, `find_values`, `field_sources`, `write_log`, `scan`.

@@ -4,6 +4,9 @@ obj/
 *.log
 .vs/
 
+# Release artifact staging
+release/
+
 # App
 node_modules/
 .angular/
