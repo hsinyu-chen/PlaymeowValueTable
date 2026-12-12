@@ -17,27 +17,27 @@
   <div class="legend small dim">
     <div>加減（沒有標記）：倍率完整作用</div>
     @for (l of legend; track l.kind) {<div><app-tag [kind]="l.kind" /> {{ l.text }}</div>}
-    <div>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入；腳本作用在遊戲工作的每次寫入，包含重設與重算。</div>
+    <div>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入；腳本作用在勾選的寫入來源，「直接設值／重算」要另外勾選。</div>
   </div>
 }
 @if (store.values()) {
+  @if (stripShown()) {
+    <div class="strip">
+      <table>
+        <ng-container *ngTemplateOutlet="headTpl" />
+        <tbody app-configured></tbody>
+        @if (store.pins().length) {
+          <tbody>
+            <tr><th colspan="6" class="group">釘選</th></tr>
+            @for (path of store.pins(); track path) {<tr app-cell-row [path]="path"></tr>}
+          </tbody>
+        }
+      </table>
+    </div>
+  }
   <div class="body">
     <app-table-list [tables]="tables()" [matches]="search()?.matches ?? null" [current]="current()?.table?.id ?? null" (pick)="pick($event)" />
     <div class="main">
-      @if (stripShown()) {
-        <div class="strip">
-          <table>
-            <ng-container *ngTemplateOutlet="headTpl" />
-            <tbody app-configured></tbody>
-            @if (store.pins().length) {
-              <tbody>
-                <tr><th colspan="6" class="group">釘選</th></tr>
-                @for (path of store.pins(); track path) {<tr app-cell-row [path]="path"></tr>}
-              </tbody>
-            }
-          </table>
-        </div>
-      }
       @if (search(); as s) {
         <div class="scroll">
           <table>
