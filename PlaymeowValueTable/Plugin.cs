@@ -3,6 +3,7 @@ using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using UnityEngine;
 
 namespace PlaymeowValueTable;
 
@@ -19,7 +20,12 @@ public class Plugin : BasePlugin
         Titles.Init(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".names.json"));
 
         var engine = EngineHost.Start(new Harmony(MyPluginInfo.PLUGIN_GUID), Path.GetDirectoryName(typeof(Plugin).Assembly.Location), new[] { GameJson.Hook });
-        if (engine.Supported) Log.LogMessage($"Engine family {engine.Family}: every hook is patched.");
+        if (engine.Supported)
+        {
+            Log.LogMessage($"Engine family {engine.Family}: every hook is patched.");
+            // Requests run on the main thread; a game that pauses unfocused could not answer the app it lost the focus to.
+            Application.runInBackground = true;
+        }
         else Log.LogError($"This game's engine is not supported, so nothing is patched. Family: {engine.Family ?? "none"}. {engine.Text}");
         AddComponent<MainThreadPump>();
 

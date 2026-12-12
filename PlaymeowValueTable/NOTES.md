@@ -35,6 +35,7 @@ Games checked: s17 (CaoCaosAmbition, where development happens) and 紅衣少女
   - Protocol: one connection per request. The client sends one JSON line `{op, args}` and gets one line `{status, body}`.
   - Requests over 64 KB are dropped without a reply, because the client is still blocked writing. Reads and writes time out after 5 s.
   - Requests run on the Unity main thread. Work still queued after a 3 s timeout is cancelled and never runs late. `hello` is the exception: it holds only constants, so the pipe thread answers it.
+  - The game keeps running while another window has the focus: once the engine is supported and patched, the plugin sets `Application.runInBackground = true`, so the game keeps its loop running, and with it its audio (not listened to), in the background. Without it some games (measured: 魔界少女與奴隸召喚術) stop their main thread when unfocused, so every op but `hello` answered `game-busy` and a title screen never became ready while the user was in the app. A per-frame check in 魔界少女與奴隸召喚術 and 劉嬋養成計畫 never saw a game turn it back off; an unsupported game is left as it is.
 - **Protocol version.** The mod, the app and the MCP server ship as separate downloads and may be mixed. `hello` replies `{api, minClient, version}`:
   - `api`, an integer: the protocol version, bumped on any op or shape change a client may rely on, additions included.
   - `minClient`, an integer: the oldest client `api` this mod still serves correctly, raised only on an incompatible change (an op or key removed or renamed, a type or a meaning changed).
@@ -100,6 +101,5 @@ Games checked: s17 (CaoCaosAmbition, where development happens) and 紅衣少女
 
 ## Known limits
 - A game whose engine is not one of the families above is left unpatched; supporting it is a new adapter and registry entry, after checking its signatures and the game JSON shape.
-- Requests run on the game's main thread, so a game that pauses in the background answers every op but `hello` with `game-busy` until it is in the foreground again, and loads nothing meanwhile (a title screen stays not ready). Measured with the focus moved to another window: 魔界少女與奴隸召喚術 pauses (its CPU time stops); 紅衣少女, 劉嬋養成計畫, City of Eyes- Cyclops and Dangerous Border keep running. 劉嬋養成計畫 was also seen paused after being left in the background, so treat any game as possibly pausing when testing over the pipe.
 - Exclusive fullscreen plus alt-tab to the app is untested. Windowed or borderless mode, or a second screen, works.
 - Locks take effect on the next write to the cell, not immediately after a load.
