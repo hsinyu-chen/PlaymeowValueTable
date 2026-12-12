@@ -1,0 +1,38 @@
+:host {
+  display: block;
+  width: 200px;
+  flex: none;
+  overflow: auto;
+  padding-right: 8px;
+  border-right: 1px solid var(--line);
+}
+
+.entry {
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover { background: var(--hover); }
+  &.on { background: var(--sel); }
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk {
+  flex: none;
+  font-size: 11px;
+
+  &.rule { color: var(--accent); }
+  &.lock, &.pin { color: var(--warn); }
+}

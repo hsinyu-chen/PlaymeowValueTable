@@ -1,5 +1,8 @@
 @if (parts(); as p) {
-  <h3>{{ p.tableTitle }} / {{ p.rowLabel }} / {{ p.fieldTitle }}</h3>
+  <h3>
+    <button class="pin" [class.on]="pinned()" [title]="pinned() ? '取消釘選' : '釘選'" (click)="togglePin()">{{ pinned() ? '★' : '☆' }}</button>
+    {{ p.tableTitle }} / {{ p.rowLabel }} / {{ p.fieldTitle }}
+  </h3>
   <div class="k">{{ path() }}</div>
   <div class="grp">
     目前值 <b>{{ p.value }}</b>

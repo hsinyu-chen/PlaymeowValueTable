@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import type { Field } from '../../../shared/api';
 
 export type TagKind = 'rule' | 'lock' | 'mixed' | 'absolute' | 'none' | 'applied';
 
@@ -13,6 +14,14 @@ export const TAGS: Record<TagKind, { label: string; legend: string; hint: string
 };
 
 export const isTagKind = (s: string | null): s is TagKind => s !== null && Object.hasOwn(TAGS, s);
+
+/** A field's tags: its multiplier rule, and write shapes a multiplier does not fully act on. */
+export function fieldTags(field: Field, hasRule: boolean): TagKind[] {
+  const tags: TagKind[] = hasRule ? ['rule'] : [];
+  const shape = field.writes;
+  if (field.numeric && shape !== 'relative' && isTagKind(shape)) tags.push(shape);
+  return tags;
+}
 
 @Component({
   selector: 'app-tag',

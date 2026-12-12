@@ -3,7 +3,7 @@
   <label><input #num type="checkbox" [checked]="onlyNumeric()" (change)="onlyNumeric.set(num.checked)"> 只看數值</label>
   <button class="b" (click)="refresh()">重新整理</button>
   <label><input #au type="checkbox" [checked]="auto()" (change)="auto.set(au.checked)"> 每 2 秒更新</label>
-  <span class="dim small">{{ view()?.count }}</span>
+  <span class="dim small">{{ count() }}</span>
 </div>
 <div class="filters small dim">
   寫入類型：
@@ -20,41 +20,58 @@
     <div>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入。</div>
   </div>
 }
-<div class="scroll">
-  <table>
-    <thead><tr><th></th><th>表</th><th>列</th><th>欄位</th><th>值</th><th></th></tr></thead>
-    @if (view()?.pinned?.length) {
-      <tbody class="pinned">
-        @for (pin of view()?.pinned; track pin.path) {
-          @if (pin.row; as r) {
-            <tr class="row" [class.sel]="store.selected() === r.cell.path" (click)="store.select(r.cell.path)">
-              <td><button class="pin on" title="取消釘選" (click)="togglePin($event, r.cell.path)">★</button></td>
-              <ng-container *ngTemplateOutlet="cellsTpl; context: { $implicit: r }" />
-            </tr>
-          } @else {
-            <tr>
-              <td><button class="pin on" title="取消釘選" (click)="togglePin($event, pin.path)">★</button></td>
-              <td colspan="5" class="dim small">{{ pin.path }}（目前沒有這一格）</td>
-            </tr>
-          }
-        }
-      </tbody>
-    }
-    <tbody>
-      @for (r of view()?.rows; track r.cell.path) {
-        <tr class="row" [class.sel]="store.selected() === r.cell.path" (click)="store.select(r.cell.path)">
-          <td><button class="pin" title="釘選到最上面" (click)="togglePin($event, r.cell.path)">☆</button></td>
-          <ng-container *ngTemplateOutlet="cellsTpl; context: { $implicit: r }" />
-        </tr>
+@if (store.values()) {
+  <div class="body">
+    <app-table-list [tables]="tables()" [matches]="search()?.matches ?? null" [current]="current()?.table?.id ?? null" (pick)="pick($event)" />
+    <div class="main">
+      @if (pinned().length) {
+        <div class="pins">
+          <table>
+            <ng-container *ngTemplateOutlet="headTpl" />
+            <tbody>
+              @for (pin of pinned(); track pin.path) {
+                @if (pin.row; as r) {
+                  <ng-container *ngTemplateOutlet="rowTpl; context: { $implicit: r }" />
+                } @else {
+                  <tr>
+                    <td><button class="pin on" title="取消釘選" (click)="togglePin($event, pin.path)">★</button></td>
+                    <td colspan="5" class="dim small">{{ pin.path }}（目前沒有這一格）</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
       }
-    </tbody>
-  </table>
-</div>
+      @if (search(); as s) {
+        <div class="scroll">
+          <table>
+            <ng-container *ngTemplateOutlet="headTpl" />
+            <tbody>
+              @for (r of s.rows; track r.path) {<ng-container *ngTemplateOutlet="rowTpl; context: { $implicit: r }" />}
+            </tbody>
+          </table>
+        </div>
+      } @else if (current(); as t) {
+        <div class="scroll"><app-value-grid [table]="t" /></div>
+      }
+    </div>
+  </div>
+}
 
-<ng-template #cellsTpl let-r>
-  <td>{{ r.p.tableTitle }}</td>
-  <td>{{ r.p.rowLabel }}</td>
-  <td [title]="r.cell.field.id">{{ r.p.fieldTitle }}</td>
-  <td class="v">{{ r.cell.value }}</td>
-  <td>@for (t of r.tags; track t) {<app-tag [kind]="t" />}</td>
+<ng-template #headTpl>
+  <thead><tr><th></th><th>表</th><th>列</th><th>欄位</th><th>值</th><th></th></tr></thead>
+</ng-template>
+
+<ng-template #rowTpl let-r>
+  <tr class="row" [class.sel]="store.selected() === r.path" (click)="store.select(r.path)">
+    <td>
+      <button class="pin" [class.on]="r.pinned" [title]="r.pinned ? '取消釘選' : '釘選'" (click)="togglePin($event, r.path)">{{ r.pinned ? '★' : '☆' }}</button>
+    </td>
+    <td>{{ r.p.tableTitle }}</td>
+    <td>{{ r.p.rowLabel }}</td>
+    <td [title]="r.p.fieldInfo?.id">{{ r.p.fieldTitle }}</td>
+    <td class="v">{{ r.p.value }}</td>
+    <td>@for (t of r.tags; track t) {<app-tag [kind]="t" />}</td>
+  </tr>
 </ng-template>

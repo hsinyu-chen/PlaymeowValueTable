@@ -1,4 +1,19 @@
-import type { Field, LogEntry, ReadyValues, Row, Table } from './api';
+import type { Field, LogEntry, ReadyValues, Row, Table, WriteShape } from './api';
+
+const ID_FIELD = 'id';
+
+export type Shape = Exclude<WriteShape, null>;
+
+export interface FieldFilters {
+  onlyNumeric: boolean;
+  hiddenShapes: ReadonlySet<Shape>;
+}
+
+/** A table with the fields that show under the current filters. */
+export interface VisibleTable {
+  table: Table;
+  fields: Field[];
+}
 
 export interface TableIndex {
   table: Table;
@@ -41,15 +56,29 @@ export const cellPath = (table: string, field: string, row: string) => `db.${tab
 /** "db.<table>.<field>.<row>" → "<table>.<field>". */
 export const fieldKey = (path: string) => path.split('.').slice(1, 3).join('.');
 
+/** "size: <rows> x <visible fields>". */
+export const tableSize = ({ table, fields }: VisibleTable) => `size: ${table.rows.length} x ${fields.length}`;
+
+export const tableTitle =(t: Pick<Table, 'id' | 'title'>) => t.title || t.id;
+export const fieldTitleOf = (f: Pick<Field, 'id' | 'title'>) => f.title || f.id;
+export const rowLabel = (r: Pick<Row, 'id' | 'label'>) => r.label || '#' + r.id;
+
+/** Whether a field shows under the value filters; "id" never does. */
+export function fieldVisible(f: Field, filters: FieldFilters): boolean {
+  if (f.id === ID_FIELD || (filters.onlyNumeric && !f.numeric)) return false;
+  // null = the game JSON was not indexed: nothing to classify, so never hidden.
+  return f.writes === null || !filters.hiddenShapes.has(f.writes);
+}
+
 export function pathParts(idx: ValueIndex, path: string): PathParts {
   const [, table = '', field = '', row = ''] = path.split('.');
   const t = idx[table];
   const f = t?.fields[field];
   const r = t?.rows[row];
   return {
-    tableTitle: t?.table.title || table,
-    fieldTitle: f?.title || field,
-    rowLabel: r?.label || '#' + row,
+    tableTitle: tableTitle(t?.table ?? { id: table, title: null }),
+    fieldTitle: fieldTitleOf(f ?? { id: field, title: null }),
+    rowLabel: rowLabel(r ?? { id: row, label: null }),
     fieldInfo: f,
     value: r?.cells[field],
   };
@@ -60,7 +89,7 @@ export function fieldTitle(idx: ValueIndex, key: string): string {
   const [table = '', field = ''] = key.split('.');
   const t = idx[table];
   if (!t) return key;
-  return (t.table.title || table) + '.' + (t.fields[field]?.title || field);
+  return tableTitle(t.table) + '.' + fieldTitleOf(t.fields[field] ?? { id: field, title: null });
 }
 
 /** Text for a write-source key: the operator plus the referenced fields, "const", "absolute" or "other". */
@@ -78,7 +107,7 @@ export const logSourceText = (idx: ValueIndex, e: LogEntry) => (e.origin === 'ui
 /** Every cell of every field except "id", row by row. */
 export function* cells(values: ReadyValues): Generator<Cell> {
   for (const table of values.tables) for (const row of table.rows) for (const field of table.fields) {
-    if (field.id === 'id') continue;
+    if (field.id === ID_FIELD) continue;
     const value = row.cells[field.id];
     if (value === undefined) continue;
     yield { table, row, field, path: cellPath(table.id, field.id, row.id), value };

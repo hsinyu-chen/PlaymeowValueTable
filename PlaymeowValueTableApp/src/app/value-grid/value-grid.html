@@ -1,0 +1,48 @@
+<table>
+  @if (transposed()) {
+    <thead>
+      <tr>
+        <th>欄位</th>
+        @for (r of rows(); track r.id) {<th [title]="r.id">{{ rowLabel(r) }}</th>}
+      </tr>
+    </thead>
+    <tbody>
+      @for (f of fields(); track f.id) {
+        <tr>
+          <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: f }" />
+          @for (r of rows(); track r.id) {<ng-container *ngTemplateOutlet="cellTpl; context: { $implicit: r, field: f }" />}
+        </tr>
+      }
+    </tbody>
+  } @else {
+    <thead>
+      <tr>
+        <th>列</th>
+        @for (f of fields(); track f.id) {<ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: f }" />}
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.id) {
+        <tr>
+          <th [title]="r.id">{{ rowLabel(r) }}</th>
+          @for (f of fields(); track f.id) {<ng-container *ngTemplateOutlet="cellTpl; context: { $implicit: r, field: f }" />}
+        </tr>
+      }
+    </tbody>
+  }
+</table>
+
+<ng-template #fieldTpl let-f>
+  <th class="field" [title]="f.id" (click)="selectField(f)">{{ fieldTitle(f) }}@for (t of tags().get(f.id); track t) {<app-tag [kind]="t" />}</th>
+</ng-template>
+
+<ng-template #cellTpl let-r let-f="field">
+  @let value = r.cells[f.id];
+  @if (value === undefined) {
+    <td></td>
+  } @else {
+    @let p = path(r, f);
+    <td class="cell" [class.v]="f.numeric" [class.text]="!f.numeric" [class.sel]="store.selected() === p"
+        [attr.title]="f.numeric ? null : value" (click)="store.select(p)"><span class="val">{{ value }}</span>@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" title="已釘選">★</span>}</td>
+  }
+</ng-template>

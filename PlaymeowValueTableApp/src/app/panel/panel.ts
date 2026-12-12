@@ -37,6 +37,10 @@ export class Panel {
     const field = this.field();
     return (field && this.store.values()?.rules[field]) || NO_RULE;
   });
+  protected readonly pinned = computed(() => {
+    const path = this.path();
+    return !!path && this.store.pins().includes(path);
+  });
 
   /** Bumped after this panel's own successful write, to reset the drafts. */
   private readonly written = signal(0);
@@ -64,6 +68,11 @@ export class Panel {
     const idx = this.store.index();
     return s?.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key), count: r.count })) ?? [];
   });
+
+  protected togglePin() {
+    const path = this.path();
+    if (path) this.store.togglePin(path);
+  }
 
   protected setValue() {
     const path = this.path();

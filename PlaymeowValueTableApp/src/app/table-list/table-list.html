@@ -1,0 +1,13 @@
+@for (e of entries(); track e.id) {
+  <div class="entry" [class.on]="e.id === current()" [title]="e.id" (click)="pick.emit(e.id)">
+    <div class="name">
+      <span class="t">{{ e.title }}</span>
+      @if (e.rule) {<span class="mk rule" title="有欄位設了倍率">倍率</span>}
+      @if (e.lock) {<span class="mk lock" title="有鎖定的格子">鎖定</span>}
+      @if (e.pin) {<span class="mk pin" title="有釘選的格子">★</span>}
+    </div>
+    <div class="dim small">{{ e.size }}@if (e.match) { · 符合 {{ e.match }}}</div>
+  </div>
+} @empty {
+  <div class="dim small">沒有符合的表</div>
+}

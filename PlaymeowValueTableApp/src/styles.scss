@@ -8,6 +8,8 @@
   --good: #6cc070;
   --bad: #e06c75;
   --warn: #e5c07b;
+  --hover: #262b35;
+  --sel: #22364a;
 }
 
 * { box-sizing: border-box; }
@@ -82,8 +84,20 @@ td.v { font-variant-numeric: tabular-nums; text-align: right; }
 tr.row {
   cursor: pointer;
 
-  &:hover { background: #262b35; }
-  &.sel { background: #22364a; }
+  &:hover { background: var(--hover); }
+  &.sel { background: var(--sel); }
+}
+
+button.pin {
+  background: none;
+  border: none;
+  padding: 0 2px;
+  font: inherit;
+  color: var(--dim);
+  cursor: pointer;
+
+  &.on { color: var(--warn); }
+  &:hover { color: var(--warn); }
 }
 
 .dim { color: var(--dim); }

@@ -1,0 +1,31 @@
+:host { display: block; }
+
+/* Sticky cells need separate borders: with collapsed borders the header's border scrolls away. */
+table { border-collapse: separate; border-spacing: 0; width: auto; }
+thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+tbody th { position: sticky; left: 0; background: var(--panel); }
+thead th:first-child { left: 0; z-index: 2; }
+
+th.field {
+  cursor: pointer;
+
+  &:hover { color: var(--text); }
+}
+
+td.cell {
+  cursor: pointer;
+
+  &:hover { background: var(--hover); }
+  &.sel { background: var(--sel); }
+}
+
+/* The ellipsis sits on the value alone, so the lock and pin markers after it stay visible. */
+td.text .val {
+  display: inline-block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.star { color: var(--warn); font-size: 10px; margin-left: 2px; }
