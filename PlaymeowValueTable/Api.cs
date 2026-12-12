@@ -42,6 +42,7 @@ public static class Api
                 "set" => SetValue(req.Args),
                 "lock" => Lock(req.Args),
                 "pin" => Pin(req.Args),
+                "titles" => PutTitles(req.Args),
                 _ => Fail(404, "unknown-op"),
             };
         }
@@ -92,7 +93,7 @@ public static class Api
             }),
             rows = t.Rows.Select(r => new { id = r.Id, label = r.Label, cells = r.Cells }),
         });
-        return Ok(new { ready = true, epoch = GameState.Epoch, revision = DataFile.Revision, tables, transforms = TransformsView(), locks = Rules.Locks, pins = Pins.All });
+        return Ok(new { ready = true, epoch = GameState.Epoch, revision = DataFile.Revision, tables, transforms = TransformsView(), locks = Rules.Locks, pins = Pins.All, titles = Titles.All });
     }
 
     // Exactly one of multiplier / script is non-null. script.inactive = why it does not run (null when it does);
@@ -249,6 +250,28 @@ public static class Api
         }
         Pins.Set(path, on);
         return Ok(new { pins = Pins.All });
+    }
+
+    // {entries: {"<original>": "<translation>" | null}}: null or a blank translation deletes the entry. The whole batch
+    // is checked before any of it is applied.
+    static ApiResponse PutTitles(JsonElement args)
+    {
+        if (Prop(args, "entries") is not { ValueKind: JsonValueKind.Object } entries)
+            return Fail(400, "bad-request", "\"entries\" must be an object {\"<original>\": \"<translation>\" | null}.");
+        var batch = new Dictionary<string, string>();
+        foreach (var e in entries.EnumerateObject())
+        {
+            if (e.Name.Length == 0) return Fail(400, "bad-request", "An original title is empty.");
+            string translation = null;
+            if (e.Value.ValueKind == JsonValueKind.String) translation = e.Value.GetString().Trim();
+            else if (e.Value.ValueKind != JsonValueKind.Null)
+                return Fail(400, "bad-request", $"The translation of \"{e.Name}\" must be a string or null.");
+            if (translation?.Length > Titles.MaxLength)
+                return Fail(400, "bad-request", $"The translation of \"{e.Name}\" is longer than {Titles.MaxLength} characters.");
+            batch[e.Name] = translation is { Length: > 0 } ? translation : null;
+        }
+        Titles.Merge(batch);
+        return Ok(new { titles = Titles.All });
     }
 
     // Only existing numeric cells of game tables may be written: never sys.* or arbitrary paths.

@@ -45,6 +45,12 @@ public sealed class SavedPins : SavedFile
     public List<string> Pins { get; set; }
 }
 
+// Title translations: original title → translation.
+public sealed class SavedTitles : SavedFile
+{
+    public Dictionary<string, string> Titles { get; set; }
+}
+
 // A change to a data file that a newer version of the mod wrote; Api answers it with 409 data-file-newer.
 public sealed class DataFileNewerException : Exception
 {

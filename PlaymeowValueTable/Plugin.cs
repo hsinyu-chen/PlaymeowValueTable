@@ -16,6 +16,7 @@ public class Plugin : BasePlugin
         Log = base.Log;
         Rules.Init(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".data.json"));
         Pins.Init(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".pins.json"));
+        Titles.Init(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".titles.json"));
 
         Harmony.CreateAndPatchAll(typeof(Plugin).Assembly, MyPluginInfo.PLUGIN_GUID);
         AddComponent<MainThreadPump>();
