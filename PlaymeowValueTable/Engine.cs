@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 
 namespace PlaymeowValueTable;
 
@@ -8,7 +9,8 @@ namespace PlaymeowValueTable;
 // interop (EngineHost picks it); core never references the engine's Render.* types.
 public interface IEngine
 {
-    // Every game method the adapter calls without patching it.
+    // Every game member the adapter calls without patching it, the Newtonsoft and Il2Cpp corlib ones it reads values
+    // through included: the game's interop holds only what its build kept.
     IEnumerable<GameMethod> Calls { get; }
 
     // Every game method the adapter patches.
@@ -39,10 +41,14 @@ public interface IJobConfig
     string Formula { get; }
 }
 
-// A game method by its exact parameter types; a property getter is its get_<name> method.
+// A game method by its exact parameter types; a property getter is its get_<name> method, a constructor is .ctor.
 public sealed record GameMethod(Type Type, string Name, params Type[] Parameters)
 {
     public static GameMethod Getter(Type type, string property) => new(type, "get_" + property);
+
+    public static GameMethod Constructor(Type type, params Type[] parameters) => new(type, ConstructorInfo.ConstructorName, parameters);
+
+    public bool IsConstructor => Name == ConstructorInfo.ConstructorName;
 
     public override string ToString() => $"{TypeName(Type)}.{Name}({string.Join(", ", Parameters.Select(TypeName))})";
 

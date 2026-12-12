@@ -99,7 +99,8 @@ public static class EngineHost
         return new EngineStatus(true, family, null, Array.Empty<string>());
     }
 
-    static MethodBase Resolve(GameMethod m) => AccessTools.DeclaredMethod(m.Type, m.Name, m.Parameters);
+    static MethodBase Resolve(GameMethod m) =>
+        m.IsConstructor ? AccessTools.DeclaredConstructor(m.Type, m.Parameters) : AccessTools.DeclaredMethod(m.Type, m.Name, m.Parameters);
 
     static MethodInfo Handler(GameHook hook, string name) =>
         hook.Handlers.GetMethod(name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);

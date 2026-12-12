@@ -13,7 +13,7 @@ public sealed record ApiRequest(string Op, JsonElement Args);
 
 public sealed record ApiResponse(int Status, string Json);
 
-// Request handlers; PipeServer runs Handle on the main thread and Hello on the pipe thread.
+// Request handlers; PipeServer runs Handle on the main thread, except for the replies NeedsMainThread rules out.
 public static class Api
 {
     const double MaxModifier = 1_000_000;
@@ -32,14 +32,21 @@ public static class Api
     static ApiResponse Fail(int status, string error, string message = null) =>
         new(status, message == null ? JsonSerializer.Serialize(new { error }, Json) : JsonSerializer.Serialize(new { error, message }, Json));
 
-    public const string HelloOp = "hello";
+    const string HelloOp = "hello";
 
-    // Constants only, so it touches no game state and needs no main thread: a game busy loading still answers it.
-    public static ApiResponse Hello() => Ok(new { api = ProtocolVersion, minClient = MinClientProtocol, version = MyPluginInfo.PLUGIN_VERSION });
+    // Application.productName, read on the main thread before the pipe starts.
+    static string _game;
+
+    public static void Start() => _game = Application.productName;
+
+    // hello holds only constants. With an unsupported engine nothing is patched, so nothing state reports ever changes and
+    // every other op fails the same way. Neither touches the game, so the pipe thread answers them and a game that is busy
+    // loading, or paused while unfocused, still does.
+    public static bool NeedsMainThread(string op) => op != HelloOp && EngineHost.Engine != null;
 
     public static ApiResponse Handle(ApiRequest req)
     {
-        // An unsupported game is not patched, so only state may read anything.
+        if (req.Op == HelloOp) return Ok(new { api = ProtocolVersion, minClient = MinClientProtocol, version = MyPluginInfo.PLUGIN_VERSION });
         if (EngineHost.Engine == null && req.Op != "state") return Fail(501, "engine-unsupported", EngineHost.Status.Text);
         try
         {
@@ -70,7 +77,7 @@ public static class Api
 
     static ApiResponse State() => Ok(new
     {
-        game = Application.productName,
+        game = _game,
         ready = GameState.Ready,
         epoch = GameState.Epoch,
         revision = DataFile.Revision,
@@ -105,24 +112,33 @@ public static class Api
             }),
             rows = t.Rows.Select(r => new { id = r.Id, label = r.Label, cells = r.Cells }),
         });
-        return Ok(new { ready = true, epoch = GameState.Epoch, revision = DataFile.Revision, tables, transforms = TransformsView(), locks = Rules.Locks, pins = Pins.All, titles = Titles.All });
+        var (transforms, cellTransforms) = TransformsView();
+        return Ok(new
+        {
+            ready = true, epoch = GameState.Epoch, revision = DataFile.Revision, tables, transforms, cellTransforms,
+            locks = Rules.Locks, pins = Pins.All, titles = Titles.All,
+        });
     }
 
-    // Exactly one of multiplier / script is non-null. script.inactive = why it does not run (null when it does);
-    // errors / lastError = failed runs since it was saved or loaded.
-    static Dictionary<string, object> TransformsView() => Rules.All.ToDictionary(kv => kv.Key, kv =>
+    // The field transforms and the cell transforms. Exactly one of multiplier / script is non-null. script.inactive = why
+    // it does not run (null when it does); errors / lastError = failed runs since it was saved or loaded.
+    static (Dictionary<string, object> Fields, Dictionary<string, object> Cells) TransformsView()
     {
-        var t = kv.Value;
-        var m = t.Effect as Multiplier;
-        var s = t.Effect as Script;
-        return (object)new
+        var (fields, cells) = (new Dictionary<string, object>(), new Dictionary<string, object>());
+        foreach (var (key, t) in Rules.All)
         {
-            excluded = t.Excluded,
-            appliesToNone = AppliesToNone(kv.Key, t),
-            multiplier = m == null ? null : new { inc = m.Inc, dec = m.Dec },
-            script = s == null ? null : new { source = s.Source, inactive = s.Inactive, errors = s.Errors, lastError = s.LastError },
-        };
-    });
+            var m = t.Effect as Multiplier;
+            var s = t.Effect as Script;
+            (Rules.IsCellPath(key) ? cells : fields)[key] = new
+            {
+                excluded = t.Excluded,
+                appliesToNone = AppliesToNone(FormulaClassifier.FieldKey(key) ?? key, t),
+                multiplier = m == null ? null : new { inc = m.Inc, dec = m.Dec },
+                script = s == null ? null : new { source = s.Source, inactive = s.Inactive, errors = s.Errors, lastError = s.LastError },
+            };
+        }
+        return (fields, cells);
+    }
 
     // The field has indexed write sources and the transform acts on none of them; false when the game JSON was not indexed.
     static bool AppliesToNone(string fieldKey, Transform t) =>
@@ -170,12 +186,19 @@ public static class Api
         return Ok(new { indexed = true, relative, absolute = s.Absolute });
     }
 
-    // {field, excluded?, multiplier?: {inc, dec}} or {field, excluded?, script?: string}; a request with no effect,
-    // an empty multiplier or a blank script removes the field's transform. A script is compiled here, so a saved one always compiled.
+    // {field | cell, excluded?, multiplier?: {inc, dec}} or {field | cell, excluded?, script?: string}; a request with no
+    // effect, an empty multiplier or a blank script removes the target's transform. A script is compiled here, so a saved
+    // one always compiled. Setting a cell's transform needs the cell; removing one takes any cell path, like unpinning.
     static ApiResponse PutTransform(JsonElement args)
     {
-        var field = Str(args, "field");
-        if (!EditableField(field)) return Fail(400, "bad-field");
+        var field = Prop(args, "field");
+        var cell = Prop(args, "cell");
+        if ((field == null) == (cell == null)) return Fail(400, "bad-request", "Give \"field\" or \"cell\", exactly one.");
+        if ((field ?? cell).Value.ValueKind != JsonValueKind.String)
+            return Fail(400, "bad-request", $"\"{(field != null ? "field" : "cell")}\" must be a string.");
+        var key = (field ?? cell).Value.GetString();
+        if (field != null && !EditableField(key)) return Fail(400, "bad-field");
+        if (cell != null && !Rules.IsCellPath(key)) return Fail(400, "bad-path");
         var multiplier = Prop(args, "multiplier");
         var script = Prop(args, "script");
         if (multiplier != null && script != null) return Fail(400, "bad-request", "Give \"multiplier\" or \"script\", not both.");
@@ -198,15 +221,17 @@ public static class Api
                 var compiled = ScriptCompiler.Compile(source);
                 if (compiled.Status == CompileStatus.EngineUnavailable) return Fail(503, "no-script-engine", compiled.Message);
                 if (compiled.Status == CompileStatus.BadScript) return Fail(400, "bad-script", compiled.Message);
-                effect = new Script(field, source, compiled);
+                effect = new Script(key, source, compiled);
             }
         }
+        if (cell != null && effect != null && ValidateCell(key, out _) is { } error) return Fail(400, error);
         var excluded = new HashSet<string>();
         if (Prop(args, "excluded") is { ValueKind: JsonValueKind.Array } ex)
             foreach (var e in ex.EnumerateArray())
                 if (e.ValueKind == JsonValueKind.String) excluded.Add(e.GetString());
-        Rules.Put(field, effect == null ? null : new Transform(excluded, effect));
-        return Ok(new { transforms = TransformsView() });
+        Rules.Put(key, effect == null ? null : new Transform(excluded, effect));
+        var (transforms, cellTransforms) = TransformsView();
+        return Ok(new { transforms, cellTransforms });
     }
 
     // Transforms go on numeric game fields only, never on "id".

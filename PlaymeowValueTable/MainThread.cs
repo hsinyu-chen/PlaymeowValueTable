@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace PlaymeowValueTable;
 
-// Every IL2CPP / game-state access happens on Unity's main thread; pipe threads only enqueue and wait (hello aside).
+// Every IL2CPP / game-state access happens on Unity's main thread; pipe threads only enqueue and wait (Api.NeedsMainThread aside).
 public static class MainThread
 {
     static readonly ConcurrentQueue<Work> Queue = new();

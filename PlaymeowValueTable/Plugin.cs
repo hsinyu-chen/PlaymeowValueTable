@@ -29,6 +29,7 @@ public class Plugin : BasePlugin
         else Log.LogError($"This game's engine is not supported, so nothing is patched. Family: {engine.Family ?? "none"}. {engine.Text}");
         AddComponent<MainThreadPump>();
 
+        Api.Start();
         Log.LogMessage($"Value table pipe: {PipeServer.Start()}");
     }
 }

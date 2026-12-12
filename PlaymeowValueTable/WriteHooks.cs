@@ -90,9 +90,10 @@ public static class WriteHooks
         var write = new JobWrite { Source = source, Seq = _seq };
         // A locked cell is rewritten to the lock value by this Set; transforming that would undo the lock.
         if (job.CgPlaying || Rules.TryGetLock(path, out _)) return write;
-        var field = FormulaClassifier.FieldKey(path);
-        var transform = Rules.TransformOf(field);
+        // A cell's own transform that skips this source leaves the write alone; its field's transform is not asked.
+        var transform = Rules.TransformFor(path);
         if (transform == null || !transform.Applies(source)) return write;
+        var field = FormulaClassifier.FieldKey(path);
         var info = GameState.Field(field);
         if (info == null || !info.Numeric || !GameState.TryNumber(old, out var o)) return write;
         write.Transform = transform;

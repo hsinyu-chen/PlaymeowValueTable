@@ -11,7 +11,7 @@ namespace PlaymeowValueTable;
 // One bind job's write of a field: its value before the job and the value the job committed.
 public readonly record struct TransformInput(string Path, double Old, double Next, string Source);
 
-// A field's rewrite of the game's bind-job writes: one effect behind one source filter. Main thread only.
+// A field's or a cell's rewrite of the game's bind-job writes: one effect behind one source filter. Main thread only.
 public sealed class Transform
 {
     readonly HashSet<string> _excluded;
@@ -91,7 +91,7 @@ public enum CompileStatus { Ok, BadScript, EngineUnavailable }
 
 public readonly record struct CompileResult(CompileStatus Status, ScriptFn Fn, string Message);
 
-// A field's script. The source is kept apart from the compiled delegate, so a script that does not compile
+// A transform's script. The source is kept apart from the compiled delegate, so a script that does not compile
 // at load (engine missing, engine version change) stays saved, inactive, with the reason.
 public sealed class Script : IEffect
 {
@@ -100,16 +100,17 @@ public sealed class Script : IEffect
 
     readonly ScriptFn _fn;
 
-    public string Field { get; }
+    // The transform's key, a field or a cell, for the log.
+    public string Key { get; }
     public string Source { get; }
     // Why the script does not run, or null when it does.
     public string Inactive { get; }
     public int Errors { get; private set; }
     public string LastError { get; private set; }
 
-    public Script(string field, string source, CompileResult compiled)
+    public Script(string key, string source, CompileResult compiled)
     {
-        Field = field;
+        Key = key;
         Source = source;
         _fn = compiled.Status == CompileStatus.Ok ? compiled.Fn : null;
         Inactive = _fn == null ? compiled.Message ?? "not compiled" : null;
@@ -134,9 +135,8 @@ public sealed class Script : IEffect
     {
         Errors++;
         LastError = message;
-        var key = Field + "\n" + message;
-        if (Logged.Count < MaxLogged && Logged.Add(key))
-            Plugin.Log.LogWarning($"Script for {Field} failed, the game's value is kept (each message is logged once): {message}");
+        if (Logged.Count < MaxLogged && Logged.Add(Key + "\n" + message))
+            Plugin.Log.LogWarning($"Script for {Key} failed, the game's value is kept (each message is logged once): {message}");
         return next;
     }
 }

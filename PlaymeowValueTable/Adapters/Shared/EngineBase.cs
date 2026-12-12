@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using Render.Database;
 using Render.Models;
@@ -6,6 +7,8 @@ using Render.Scenes;
 using Render.Scenes.Jobs;
 using Render.Scenes.Jobs.DbJob;
 using Render.Structs.Game;
+using Il2CppCollections = Il2CppSystem.Collections.Generic;
+using RowList = Il2CppSystem.Collections.Generic.List<Il2CppSystem.Collections.Generic.Dictionary<string, Newtonsoft.Json.Linq.JToken>>;
 using SchemaConfig = Il2CppSystem.Collections.Generic.Dictionary<string, Render.Structs.Game.DbSchema>;
 
 namespace PlaymeowValueTable.Engine;
@@ -30,6 +33,21 @@ public abstract class EngineBase : IEngine
         GameMethod.Getter(typeof(Job), nameof(Job.from)),
         GameMethod.Getter(typeof(JobFrom), nameof(JobFrom.from)),
         GameMethod.Getter(typeof(GeScene), nameof(GeScene.isCgPlaying)),
+        GameMethod.Getter(typeof(JToken), nameof(JToken.Type)),
+        GameMethod.Constructor(typeof(JValue), typeof(string)),
+        new GameMethod(typeof(Il2CppSystem.Object), nameof(Il2CppSystem.Object.ToString)),
+        GameMethod.Getter(typeof(RowList), nameof(RowList.Count)),
+        new GameMethod(typeof(RowList), "get_Item", typeof(int)),
+    }.Concat(Enumeration<string, DbSchema>()).Concat(Enumeration<string, DbSchemaProperty>()).Concat(Enumeration<string, JToken>());
+
+    // What a foreach over an Il2Cpp dictionary calls.
+    static IEnumerable<GameMethod> Enumeration<TKey, TValue>() => new[]
+    {
+        new GameMethod(typeof(Il2CppCollections.Dictionary<TKey, TValue>), nameof(Il2CppCollections.Dictionary<TKey, TValue>.GetEnumerator)),
+        new GameMethod(typeof(Il2CppCollections.Dictionary<TKey, TValue>.Enumerator), nameof(Il2CppCollections.Dictionary<TKey, TValue>.Enumerator.MoveNext)),
+        GameMethod.Getter(typeof(Il2CppCollections.Dictionary<TKey, TValue>.Enumerator), nameof(Il2CppCollections.Dictionary<TKey, TValue>.Enumerator.Current)),
+        GameMethod.Getter(typeof(Il2CppCollections.KeyValuePair<TKey, TValue>), nameof(Il2CppCollections.KeyValuePair<TKey, TValue>.Key)),
+        GameMethod.Getter(typeof(Il2CppCollections.KeyValuePair<TKey, TValue>), nameof(Il2CppCollections.KeyValuePair<TKey, TValue>.Value)),
     };
 
     public IEnumerable<GameHook> Hooks => new[]
