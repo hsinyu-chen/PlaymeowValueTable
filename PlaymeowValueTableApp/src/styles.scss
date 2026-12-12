@@ -28,6 +28,9 @@ body {
   color: var(--text);
 }
 
+/* Japanese glyph forms for kanji; JhengHei still covers the game data's traditional characters Japanese fonts lack. */
+body:lang(ja) { font-family: "Segoe UI", "Yu Gothic UI", Meiryo, "Microsoft JhengHei", sans-serif; }
+
 /* The window never scrolls; each tab's .scroll area takes the height that is left. */
 app-root {
   display: flex;

@@ -1,11 +1,11 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
 import type { SetArgs, Sources, TransformArgs } from '../../../shared/api';
 import {
-  ABSOLUTE_SOURCE, type TransformEdit, type ValueIndex, describeSource, fieldKey, pathParts, startingExcluded, transformArgs, transformInactive, transformStatus,
+  ABSOLUTE_SOURCE, type TransformEdit, type ValueIndex, describeSource, fieldKey, pathParts, startingExcluded, transformArgs, transformInactive,
 } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { TAGS } from '../tag/tag';
-import { sourceText } from '../texts';
+import { inParens, inactiveText, pinTip, sourceText, transformStatus, withDetail } from '../texts';
 import { ToastService } from '../toast';
 
 type Effect = 'multiplier' | 'script';
@@ -41,18 +41,19 @@ export class Panel {
     const field = this.field();
     return (field && this.store.values()?.transforms[field]) || null;
   });
-  protected readonly inactive = computed(() => {
-    const t = this.transform();
-    return t && transformInactive(t);
-  });
   protected readonly engineError = computed(() => this.store.state()?.scriptEngineError ?? null);
+  /** Why the transform acts on no write, unless it is the engine failure, which the script section reports itself. */
+  protected readonly inactive = computed(() => {
+    const t = this.transform(), i = t && transformInactive(t);
+    return i && !(i.cause === 'script' && i.reason === this.engineError()) ? inactiveText(i) : null;
+  });
 
   /** The section header's state, readable while the section is closed. */
   protected readonly header = computed(() => {
     const t = this.transform();
-    if (!t) return { text: '未設定', bad: false };
+    if (!t) return { text: $localize`未設定`, bad: false };
     const s = transformStatus(t);
-    return { text: `${TAGS[s.kind].label}：${s.text}`, bad: s.bad };
+    return { text: withDetail(TAGS[s.kind].label, s.text), bad: s.bad };
   });
   /** The section starts open when the field has a transform; the user's toggle lasts until the selection or the effect changes. */
   private readonly sectionKey = computed(() => {
@@ -64,6 +65,8 @@ export class Panel {
     const path = this.path();
     return !!path && this.store.pins().includes(path);
   });
+  protected readonly pinTip = pinTip;
+  protected readonly inParens = inParens;
 
   /** Bumped after this panel's own successful write, to reset the drafts. */
   private readonly written = signal(0);
@@ -124,14 +127,14 @@ export class Panel {
 
   protected setValue() {
     const path = this.path();
-    if (path) void this.write(() => this.store.api('set', { path, value: this.valueDraft().trim(), client: 'app' } satisfies SetArgs), '已寫入');
+    if (path) void this.write(() => this.store.api('set', { path, value: this.valueDraft().trim(), client: 'app' } satisfies SetArgs), $localize`已寫入`);
   }
 
   protected async setLock(box: HTMLInputElement) {
     const path = this.path(), on = box.checked;
     if (!path) return;
     // A failed write leaves the bound value unchanged, so Angular would not put the box back.
-    if (!(await this.write(() => this.store.api('lock', { path, on }), on ? '已鎖定' : '已解除鎖定')))
+    if (!(await this.write(() => this.store.api('lock', { path, on }), on ? $localize`已鎖定` : $localize`已解除鎖定`)))
       box.checked = this.lockedValue() !== undefined;
   }
 
@@ -151,15 +154,15 @@ export class Panel {
     if (this.effectDraft() === 'multiplier') {
       const inc = number(this.incDraft()), dec = number(this.decDraft());
       if ([inc, dec].some(v => v !== null && !Number.isFinite(v))) {
-        this.toast.error('倍率要是數字');
+        this.toast.error($localize`倍率要是數字`);
         return;
       }
       edit = { effect: 'multiplier', inc, dec };
-      done = inc === null && dec === null ? CLEARED : '倍率已儲存';
+      done = inc === null && dec === null ? CLEARED : $localize`倍率已儲存`;
     } else {
       const source = this.scriptDraft().trim();
       edit = { effect: 'script', source };
-      done = source ? '腳本已儲存' : CLEARED;
+      done = source ? $localize`腳本已儲存` : CLEARED;
     }
     const args = transformArgs(field, edit, this.excludedDraft(), this.loadedSources(), this.transform());
     void this.write(() => this.store.api('transform', args), done);
@@ -173,9 +176,9 @@ export class Panel {
   protected async copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      this.toast.ok('已複製 ' + text);
+      this.toast.ok($localize`已複製 ${text}:text:`);
     } catch {
-      this.toast.error('無法複製，請手動選取');
+      this.toast.error($localize`無法複製，請手動選取`);
     }
   }
 
@@ -188,7 +191,7 @@ export class Panel {
   }
 }
 
-const CLEARED = '整欄設定已清除';
+const CLEARED = $localize`整欄設定已清除`;
 const keyText = (idx: ValueIndex, key: string) => sourceText(describeSource(idx, key));
 const text = (v: number | null | undefined) => (v == null ? '' : String(v));
 const number = (s: string) => (s.trim() === '' ? null : Number(s.trim()));

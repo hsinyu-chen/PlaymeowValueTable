@@ -5,13 +5,25 @@ export type TagKind = 'multiplier' | 'script' | 'lock' | 'mixed' | 'absolute' | 
 
 /** One definition per tag, shared by the cells, the legend and the write log. */
 export const TAGS: Record<TagKind, { label: string; legend: string; hint: string }> = {
-  multiplier: { label: '倍率', legend: '有倍率規則', hint: '這個欄位設了倍率規則，套用到所有列。點選可查看或修改。' },
-  script: { label: '腳本', legend: '有腳本', hint: '這個欄位設了腳本，套用到所有列、勾選來源的每次寫入。點選可查看或修改。' },
-  lock: { label: '鎖定', legend: '已鎖定', hint: '這一格被鎖定：遊戲每次寫入都會被換回鎖定值。' },
-  mixed: { label: '混用', legend: '加減和重設都有，倍率只作用在加減', hint: '遊戲對這個欄位有時「自己 ± 某值」，有時直接設值或重算（例如每回合重設）。倍率只作用在加減的那部分。' },
-  absolute: { label: '重算', legend: '每次重新計算，倍率無效', hint: '遊戲每次都重新計算或直接設定這個欄位，沒有變化量可乘，倍率不會作用；腳本勾選「直接設值／重算」時會作用。要放大它的效果，也可以對收到它的欄位設倍率，並只勾選對應來源。' },
-  none: { label: '無寫入', legend: '遊戲不直接寫入，倍率與腳本無效', hint: '遊戲的一般工作從不直接寫入這個欄位（可能只在非工作寫入或讀檔時改變），倍率與腳本都不會作用。' },
-  applied: { label: '規則', legend: '', hint: '這筆被規則（倍率或腳本）改寫：遊戲寫入的值 → 實際寫入的值。' },
+  multiplier: { label: $localize`倍率`, legend: $localize`有倍率規則`, hint: $localize`這個欄位設了倍率規則，套用到所有列。點選可查看或修改。` },
+  script: { label: $localize`腳本`, legend: $localize`有腳本`, hint: $localize`這個欄位設了腳本，套用到所有列、勾選來源的每次寫入。點選可查看或修改。` },
+  lock: { label: $localize`鎖定`, legend: $localize`已鎖定`, hint: $localize`這一格被鎖定：遊戲每次寫入都會被換回鎖定值。` },
+  mixed: {
+    label: $localize`混用`,
+    legend: $localize`加減和重設都有，倍率只作用在加減`,
+    hint: $localize`遊戲對這個欄位有時「自己 ± 某值」，有時直接設值或重算（例如每回合重設）。倍率只作用在加減的那部分。`,
+  },
+  absolute: {
+    label: $localize`重算`,
+    legend: $localize`每次重新計算，倍率無效`,
+    hint: $localize`遊戲每次都重新計算或直接設定這個欄位，沒有變化量可乘，倍率不會作用；腳本勾選「直接設值／重算」時會作用。要放大它的效果，也可以對收到它的欄位設倍率，並只勾選對應來源。`,
+  },
+  none: {
+    label: $localize`無寫入`,
+    legend: $localize`遊戲不直接寫入，倍率與腳本無效`,
+    hint: $localize`遊戲的一般工作從不直接寫入這個欄位（可能只在非工作寫入或讀檔時改變），倍率與腳本都不會作用。`,
+  },
+  applied: { label: $localize`規則`, legend: '', hint: $localize`這筆被規則（倍率或腳本）改寫：遊戲寫入的值 → 實際寫入的值。` },
 };
 
 export const isTagKind = (s: string | null): s is TagKind => s !== null && Object.hasOwn(TAGS, s);

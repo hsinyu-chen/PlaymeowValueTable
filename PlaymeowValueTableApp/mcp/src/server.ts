@@ -11,7 +11,7 @@ import {
 } from '../../shared/titles';
 import {
   ABSOLUTE_SOURCE, type PathParts, type TransformEdit, type ValueIndex, buildIndex, cellPath, cells, describeLogSource, describeSource,
-  fieldKey, logMatches, pathParts, startingExcluded, transformArgs, valueMatches,
+  fieldKey, logMatches, pathParts, startingExcluded, transformArgs, transformState, valueMatches,
 } from '../../shared/values';
 import { GameError, callGame, knownCompatibility, listGames } from './pipe';
 import { ERROR_TEXT, sourceText, titleFileErrorText } from './texts';
@@ -113,9 +113,6 @@ const fieldNamed = (p: PathParts) => named(`${p.tableTitle}.${p.fieldTitle}`,
 
 const cut = (s: string | null) => (s !== null && s.length > LOG_TEXT_MAX ? s.slice(0, LOG_TEXT_MAX) + '…' : s);
 
-/** "inactive" when the script acts on no write (it does not compile or applies to none of the field's sources), "failing" after failed runs. */
-const scriptState = (t: Transform) => (t.script?.inactive || t.appliesToNone ? 'inactive' : t.script?.errors ? 'failing' : 'active');
-
 /** A transform as tools show it: the effect, its filter, and whether it acts on direct sets / recomputes. */
 function transformView(t: Transform | undefined) {
   if (!t) return null;
@@ -124,7 +121,7 @@ function transformView(t: Transform | undefined) {
     appliesToNone: t.appliesToNone,
   };
   return t.script
-    ? { effect: 'script' as const, script: t.script.source, status: scriptState(t), inactive: t.script.inactive, errors: t.script.errors,
+    ? { effect: 'script' as const, script: t.script.source, status: transformState(t), inactive: t.script.inactive, errors: t.script.errors,
         lastError: t.script.lastError, directSets: !t.excluded.includes(ABSOLUTE_SOURCE), ...base }
     : { effect: 'multiplier' as const, inc: t.multiplier.inc, dec: t.multiplier.dec, ...base };
 }

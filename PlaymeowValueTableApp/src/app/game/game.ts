@@ -4,7 +4,7 @@ import { LogTab } from '../log-tab/log-tab';
 import { Panel } from '../panel/panel';
 import { ScanTab } from '../scan-tab/scan-tab';
 import { TitlesDialog } from '../titles-dialog/titles-dialog';
-import { compatibilityText } from '../texts';
+import { compatibilityText, listText } from '../texts';
 import { ValuesTab } from '../values-tab/values-tab';
 import { GameStore } from './game-store';
 
@@ -23,9 +23,9 @@ export class Game implements OnInit {
   protected readonly store = inject(GameStore);
 
   protected readonly tabs: { id: TabId; label: string }[] = [
-    { id: 'values', label: '值表' },
-    { id: 'scan', label: '掃描' },
-    { id: 'log', label: '寫入紀錄' },
+    { id: 'values', label: $localize`值表` },
+    { id: 'scan', label: $localize`掃描` },
+    { id: 'log', label: $localize`寫入紀錄` },
   ];
   protected readonly tab = signal<TabId>('values');
 
@@ -36,12 +36,12 @@ export class Game implements OnInit {
   });
 
   protected readonly status = computed(() => {
-    if (this.incompatible()) return { text: '版本不相容', kind: 'no' };
+    if (this.incompatible()) return { text: $localize`版本不相容`, kind: 'no' };
     const error = this.store.stateError(), s = this.store.state();
     if (error) return { text: error, kind: 'no' };
-    if (!s) return { text: '連線中…', kind: '' };
+    if (!s) return { text: $localize`連線中…`, kind: '' };
     // ready is set by Db.LoadByApp, which also runs at the title screen, so it does not mean a save is loaded.
-    return s.ready ? { text: '遊戲資料已就緒', kind: 'ok' } : { text: '等待讀檔或開新局', kind: 'warn' };
+    return s.ready ? { text: $localize`遊戲資料已就緒`, kind: 'ok' } : { text: $localize`等待讀檔或開新局`, kind: 'warn' };
   });
   protected readonly namesMissing = computed(() => {
     const s = this.store.state();
@@ -49,7 +49,7 @@ export class Game implements OnInit {
   });
 
   /** Data files a newer mod wrote, by name, or empty when there are none. */
-  protected readonly newerFiles = computed(() => (this.store.state()?.newerDataFiles ?? []).map(f => f.file).join('、'));
+  protected readonly newerFiles = computed(() => listText((this.store.state()?.newerDataFiles ?? []).map(f => f.file)));
 
   ngOnInit() {
     this.store.start(this.game());

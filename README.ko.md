@@ -6,7 +6,7 @@ Playmeow 엔진(Unity IL2CPP)으로 만든 게임용 BepInEx 6 모드와 Windows
 
 ![앱의 값 테이블 탭](docs/screenshot.png)
 
-앱 화면은 번체 중국어로만 제공됩니다.
+앱 화면은 영어, 번체 중국어, 일본어를 지원합니다. 시스템 언어를 따르며(그 밖의 언어에서는 영어), 오른쪽 위에서 바꿀 수 있습니다.
 
 ## 기능
 
@@ -16,10 +16,10 @@ Playmeow 엔진(Unity IL2CPP)으로 만든 게임용 BepInEx 6 모드와 Windows
   - **배율**: 증가할 때와 감소할 때 각각의 배율(예: 돈이 늘 때마다 ×10). 「현재 값 ± 무언가」 형태의 증감에만 배율이 적용되며, 값을 직접 지정하거나 다시 계산하거나 곱하는 쓰기에는 영향을 주지 않습니다.
   - 또는 **스크립트**: C# 식 하나를 쓰면 그 결과가 대신 기록됩니다. 예: `old + delta * 2`, `Math.Max(next, old)`. `old`, `next`, `delta`, `source`, `row`, 다른 셀의 값, `Math.*`를 쓸 수 있습니다.
   - 변환은 선택해 둔 쓰기 출처(그 필드에 값을 쓰는 게임 공식)에만 적용됩니다.
-- **이름 번역**: 테이블·필드·행 이름은 게임 자체의 언어입니다. JSON 파일로 복사해 직접 또는 AI로 번역한 뒤 붙여 넣으면, 앱이 번역된 이름을 보여 줍니다(원문 표시로 되돌릴 수도 있습니다).
+- **수치 테이블 이름 번역**: 수치 테이블의 이름(테이블·필드·행)은 게임 자체의 언어입니다. JSON 파일로 복사해 직접 또는 AI로 번역한 뒤 붙여 넣으면, 앱이 번역된 이름을 보여 줍니다(원문 표시로 되돌릴 수도 있습니다).
 - **쓰기 로그**: 게임의 쓰기를 이전 값 → 새 값, 그리고 어떤 공식이 썼는지와 함께 실시간으로 보여 줍니다.
 - **스캔**: Cheat Engine처럼 게임에서 보이는 숫자가 어느 셀에 있는지 찾습니다. 스캔을 시작하고, 게임에서 숫자를 바꾼 다음 범위를 좁혀 갑니다(바뀜, 증가, 감소, 같음 …).
-- **MCP 서버**: Claude 같은 AI 어시스턴트를 위한 [MCP](https://modelcontextprotocol.io) 서버입니다. 실행 중인 게임 목록, 값 검색, 필드 상세와 쓰기 출처, 쓰기 로그 조회, 값의 변화로 스캔하기에 더해, 셀 값 설정·잠금·고정, 필드의 배율이나 스크립트 설정, 이름 번역 내보내기와 가져오기(AI가 수치 테이블을 번역하게 하기)도 할 수 있습니다.
+- **MCP 서버**: Claude 같은 AI 어시스턴트를 위한 [MCP](https://modelcontextprotocol.io) 서버입니다. 실행 중인 게임 목록, 값 검색, 필드 상세와 쓰기 출처, 쓰기 로그 조회, 값의 변화로 스캔하기에 더해, 셀 값 설정·잠금·고정, 필드의 배율이나 스크립트 설정, 수치 테이블 이름 번역 내보내기와 가져오기(AI가 수치 테이블의 이름을 번역하게 하기)도 할 수 있습니다.
 
 ## 요구 사항
 
@@ -46,15 +46,15 @@ BepInEx를 직접 설치하려면 위 링크의 BepInEx를 게임 폴더에 압�
 
 1. 게임을 실행합니다.
 2. `PlaymeowValueTable-v0.1.0-app-win-x64.exe`를 실행합니다. 설치가 필요 없는 실행 파일입니다.
-3. 위쪽 드롭다운에서 게임을 고릅니다. 값을 읽을 수 있게 되면 상태가 「遊戲資料已就緒」(게임 데이터 준비 완료)로 표시되며, 타이틀 화면에서 이미 이 상태가 됩니다.
+3. 위쪽 드롭다운에서 게임을 고릅니다. 값을 읽을 수 있게 되면 상태가 「Game data ready」(게임 데이터 준비 완료)로 표시되며, 타이틀 화면에서 이미 이 상태가 됩니다.
 
-앱에는 值表(값 테이블), 掃描(스캔), 寫入紀錄(쓰기 로그)의 세 탭이 있습니다. 셀을 선택하면 오른쪽 패널에서 값 설정, 잠금, 변환을 할 수 있습니다.
+앱에는 Values(값 테이블), Scan(스캔), Write log(쓰기 로그)의 세 탭이 있습니다. 셀을 선택하면 오른쪽 패널에서 값 설정, 잠금, 변환을 할 수 있습니다.
 
-변환과 잠금은 게임마다 `<게임 폴더>\BepInEx\config\PlaymeowValueTable.data.json`에, 고정(핀)은 같은 폴더의 `PlaymeowValueTable.pins.json`에, 이름 번역은 `PlaymeowValueTable.titles.json`에 저장됩니다.
+변환과 잠금은 게임마다 `<게임 폴더>\BepInEx\config\PlaymeowValueTable.data.json`에, 고정(핀)은 같은 폴더의 `PlaymeowValueTable.pins.json`에, 수치 테이블 이름 번역은 `PlaymeowValueTable.titles.json`에 저장됩니다.
 
 ## 제거
 
-`BepInEx\plugins\PlaymeowValueTable\` 폴더를 삭제합니다. 변환, 잠금, 고정, 이름 번역도 지우려면 `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json`, `PlaymeowValueTable.titles.json`도 삭제합니다.
+`BepInEx\plugins\PlaymeowValueTable\` 폴더를 삭제합니다. 변환, 잠금, 고정, 수치 테이블 이름 번역도 지우려면 `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json`, `PlaymeowValueTable.titles.json`도 삭제합니다.
 
 `with-BepInEx` 패키지로 설치한 BepInEx를 제거하려면 게임 폴더에서 `BepInEx\`, `dotnet\`, `licenses\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`도 삭제합니다.
 

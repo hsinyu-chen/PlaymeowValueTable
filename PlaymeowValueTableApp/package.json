@@ -7,12 +7,15 @@
     "build": "npm run build:ui && npm run build:mcp && npm run build:app",
     "build:ui": "ng build",
     "build:mcp": "tsc -p mcp/tsconfig.json && esbuild mcp/src/server.ts --bundle --platform=node --format=esm --target=node22 --outfile=mcp/dist/server.mjs",
-    "build:app": "cargo build --release --manifest-path src-tauri/Cargo.toml"
+    "build:app": "cargo build --release --manifest-path src-tauri/Cargo.toml",
+    "i18n:extract": "ng extract-i18n",
+    "i18n:check": "ng build --configuration i18n-check"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
+    "@angular/localize": "^22.3.3",
     "@angular/platform-browser": "^22.3.0",
     "@tauri-apps/api": "^2.13.0",
     "rxjs": "~7.8.0",

@@ -2,7 +2,7 @@
   <app-game [game]="g" />
 } @empty {
   <app-header>
-    <span class="pill warn">{{ anyRunning() ? '請選擇遊戲' : '等待遊戲啟動（需裝好 mod）' }}</span>
+    <span class="pill warn">@if (anyRunning()) {<ng-container i18n>請選擇遊戲</ng-container>} @else {<ng-container i18n>等待遊戲啟動（需裝好 mod）</ng-container>}</span>
   </app-header>
 }
 <app-toast />

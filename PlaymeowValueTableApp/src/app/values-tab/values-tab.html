@@ -1,23 +1,23 @@
 <div class="bar">
-  <input #q placeholder="搜尋 表 / 列 / 欄位 / key" size="28" [value]="query()" (input)="query.set(q.value)">
-  <label><input #num type="checkbox" [checked]="onlyNumeric()" (change)="onlyNumeric.set(num.checked)"> 只看數值</label>
-  <button class="b" (click)="refresh()">重新整理</button>
-  <label><input #au type="checkbox" [checked]="auto()" (change)="auto.set(au.checked)"> 每 2 秒更新</label>
+  <input #q placeholder="搜尋 表 / 列 / 欄位 / key" i18n-placeholder size="28" [value]="query()" (input)="query.set(q.value)">
+  <label><input #num type="checkbox" [checked]="onlyNumeric()" (change)="onlyNumeric.set(num.checked)">&ngsp;<ng-container i18n>只看數值</ng-container></label>
+  <button class="b" (click)="refresh()" i18n>重新整理</button>
+  <label><input #au type="checkbox" [checked]="auto()" (change)="auto.set(au.checked)">&ngsp;<ng-container i18n>每 2 秒更新</ng-container></label>
   <span class="dim small">{{ count() }}</span>
 </div>
 <div class="filters small dim">
-  寫入類型：
+  <ng-container i18n>寫入類型：</ng-container>
   @for (s of shapes; track s.shape) {
     <label class="shape"><input #sh type="checkbox" [checked]="!hiddenShapes().has(s.shape)" (change)="showShape(s.shape, sh.checked)">
-      @if (s.tag) {<app-tag [kind]="s.tag" />} @else {加減}</label>
+      @if (s.tag) {<app-tag [kind]="s.tag" />} @else {<ng-container i18n>加減</ng-container>}</label>
   }
-  <button class="help" [class.on]="legendOpen()" title="標記說明" (click)="legendOpen.set(!legendOpen())">?</button>
+  <button class="help" [class.on]="legendOpen()" title="標記說明" i18n-title (click)="legendOpen.set(!legendOpen())">?</button>
 </div>
 @if (legendOpen()) {
   <div class="legend small dim">
-    <div>加減（沒有標記）：倍率完整作用</div>
+    <div i18n>加減（沒有標記）：倍率完整作用</div>
     @for (l of legend; track l.kind) {<div><app-tag [kind]="l.kind" /> {{ l.text }}</div>}
-    <div>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入；腳本作用在勾選的寫入來源，「直接設值／重算」要另外勾選。</div>
+    <div i18n>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入；腳本作用在勾選的寫入來源，「直接設值／重算」要另外勾選。</div>
   </div>
 }
 @if (store.values()) {
@@ -27,7 +27,7 @@
         @if (settingsShown()) {<tbody app-configured></tbody>}
         @if (pinsShown().length) {
           <tbody>
-            <tr app-list-head>釘選</tr>
+            <tr app-list-head><ng-container i18n="pinned list heading|Heading of the list of pinned cells">釘選</ng-container></tr>
             @for (path of pinsShown(); track path) {<tr app-cell-row [path]="path"></tr>}
           </tbody>
         }

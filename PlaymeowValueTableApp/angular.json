@@ -18,11 +18,19 @@
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
+      "i18n": {
+        "sourceLocale": "zh-Hant",
+        "locales": {
+          "en": "src/locale/messages.en.json",
+          "ja": "src/locale/messages.ja.json"
+        }
+      },
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "polyfills": ["@angular/localize/init"],
             "outputPath": { "base": "dist", "browser": "" },
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
@@ -56,9 +64,24 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "i18n-check": {
+              "localize": ["en", "ja"],
+              "i18nMissingTranslation": "error",
+              "outputPath": { "base": "dist-i18n-check" },
+              "optimization": false,
+              "extractLicenses": false
             }
           },
           "defaultConfiguration": "production"
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n",
+          "options": {
+            "buildTarget": "playmeow-value-table:build",
+            "format": "json",
+            "outputPath": "src/locale"
+          }
         }
       }
     }

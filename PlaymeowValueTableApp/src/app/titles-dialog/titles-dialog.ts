@@ -1,10 +1,10 @@
 import { Component, type ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { type TitleScope, buildTitleFile, gameTitles, parseTitleFile, titleBatches } from '../../../shared/titles';
 import { GameStore } from '../game/game-store';
-import { titleFileErrorText } from '../texts';
+import { titleFileErrorText, withDetail } from '../texts';
 import { ToastService } from '../toast';
 
-/** 名稱翻譯: export the game's titles for translating, import translations, and choose translated or original display. */
+/** 值表名稱翻譯: export the game's titles for translating, import translations, and choose translated or original display. */
 @Component({
   selector: 'app-titles-dialog',
   templateUrl: './titles-dialog.html',
@@ -35,7 +35,7 @@ export class TitlesDialog {
     try {
       doc = JSON.parse(text);
     } catch {
-      return { error: '內容不是 JSON，請貼上完整的名稱翻譯檔' };
+      return { error: $localize`內容不是 JSON，請貼上完整的值表名稱翻譯檔` };
     }
     const r = parseTitleFile(doc, v);
     return 'error' in r ? { error: titleFileErrorText(r) } : { plan: r, batches: titleBatches(r.entries) };
@@ -56,9 +56,9 @@ export class TitlesDialog {
     const n = Object.keys(file.titles).length;
     try {
       await navigator.clipboard.writeText(JSON.stringify(file, null, 2));
-      this.toast.ok(`已複製 ${n} 個名稱`);
+      this.toast.ok($localize`已複製 ${n}:count: 個名稱`);
     } catch {
-      this.toast.error('無法複製到剪貼簿');
+      this.toast.error($localize`無法複製到剪貼簿`);
     }
   }
 
@@ -73,10 +73,10 @@ export class TitlesDialog {
         this.progress.set({ done: i + 1, total });
       }
       this.text.set('');
-      this.toast.ok(`已匯入：套用 ${p.plan.apply} 個、刪除 ${p.plan.deletions} 個`);
+      this.toast.ok($localize`已匯入：套用 ${p.plan.apply}:applied: 個、刪除 ${p.plan.deletions}:deleted: 個`);
     } catch (e) {
       const done = this.progress()?.done ?? 0;
-      this.toast.error(`匯入中斷（已完成 ${done} / ${total} 批）：${(e as Error).message}`);
+      this.toast.error(withDetail($localize`匯入中斷（已完成 ${done}:done: / ${total}:total: 批）`, (e as Error).message));
     } finally {
       this.progress.set(null);
       await this.store.loadValues().catch(e => this.toast.error((e as Error).message));

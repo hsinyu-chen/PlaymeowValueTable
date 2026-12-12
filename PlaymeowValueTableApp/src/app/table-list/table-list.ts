@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { type VisibleTable, tableSize, tableTitle, titleTip } from '../../../shared/values';
+import { type VisibleTable, tableTitle, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { tableSizeText } from '../texts';
 
 /** "db.<table>.<field>.<row>" → "<table>". */
 const tableOfPath = (path: string) => path.split('.')[1];
@@ -33,7 +34,7 @@ export class TableList {
         id: table.id,
         title: tableTitle(table),
         tip: titleTip(table),
-        size: tableSize(t),
+        size: tableSizeText(t),
         match,
         multiplier: multiplied.has(table.id),
         script: scripted.has(table.id),

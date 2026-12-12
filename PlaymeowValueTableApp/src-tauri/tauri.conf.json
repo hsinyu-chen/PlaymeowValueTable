@@ -8,7 +8,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Playmeow 數值表", "width": 1680, "height": 1080, "center": true }
+      { "label": "main", "title": "Playmeow Value Table", "width": 1680, "height": 1080, "center": true }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",

@@ -1,11 +1,12 @@
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
-import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, tableSize, valueMatches } from '../../../shared/values';
+import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, valueMatches } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
 import { Configured } from '../configured/configured';
 import { GameStore } from '../game/game-store';
 import { ListHead } from '../list-head/list-head';
 import { TableList } from '../table-list/table-list';
 import { Tag, TAGS, type TagKind } from '../tag/tag';
+import { tableSizeText } from '../texts';
 import { ToastService } from '../toast';
 import { ValueGrid } from '../value-grid/value-grid';
 
@@ -80,9 +81,9 @@ export class ValuesTab {
 
   protected readonly count = computed(() => {
     const s = this.search();
-    if (s) return s.total > MAX_ROWS ? `顯示 ${MAX_ROWS} / ${s.total} 筆，請縮小搜尋` : `${s.total} 筆`;
+    if (s) return s.total > MAX_ROWS ? $localize`顯示 ${MAX_ROWS}:shown: / ${s.total}:total: 筆，請縮小搜尋` : $localize`${s.total}:total: 筆`;
     const t = this.current();
-    return t ? tableSize(t) : '';
+    return t ? tableSizeText(t) : '';
   });
 
   constructor() {

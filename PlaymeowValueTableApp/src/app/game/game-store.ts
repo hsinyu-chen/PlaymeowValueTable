@@ -5,7 +5,7 @@ import { errorText } from '../../../shared/errors';
 import { translateValues } from '../../../shared/titles';
 import { buildIndex, pathParts, settingEntries } from '../../../shared/values';
 import { callGame } from '../tauri';
-import { ERROR_TEXT, compatibilityText } from '../texts';
+import { ERROR_TEXT, compatibilityText, withDetail } from '../texts';
 import { ToastService } from '../toast';
 
 const STATE_POLL_MS = 3000;
@@ -61,7 +61,7 @@ export class GameStore {
 
   togglePin(path: string) {
     const on = !this.pins().includes(path);
-    void this.act(() => this.api('pin', { path, on } satisfies PinArgs), on ? '已釘選' : '已取消釘選');
+    void this.act(() => this.api('pin', { path, on } satisfies PinArgs), on ? $localize`已釘選` : $localize`已取消釘選`);
   }
 
   // Keyed by process name, not the pipe id: the pid suffix changes on every launch.
@@ -83,7 +83,7 @@ export class GameStore {
       for (const path of JSON.parse(saved) as string[])
         if (pathParts(idx, path).value !== undefined) await this.api('pin', { path, on: true } satisfies PinArgs);
     } catch (e) {
-      this.toast.error('釘選無法移到遊戲的設定檔：' + (e as Error).message);
+      this.toast.error(withDetail($localize`釘選無法移到遊戲的設定檔`, (e as Error).message));
       return;
     }
     localStorage.removeItem(key);
@@ -102,7 +102,7 @@ export class GameStore {
     try {
       return await callGame(this.game, JSON.stringify({ op, args: args ?? {} }));
     } catch (e) {
-      throw new Error(errorText(ERROR_TEXT, String(e)) ?? '連不上遊戲：' + e);
+      throw new Error(errorText(ERROR_TEXT, String(e)) ?? withDetail($localize`連不上遊戲`, String(e)));
     }
   }
 
@@ -153,8 +153,8 @@ function replyBody<T>(line: string): T {
   const reply = JSON.parse(line) as Reply<T>;
   if (reply.status >= 400) {
     const { error: code, message } = (reply.body as Partial<ErrorBody> | null) ?? {};
-    const text = (code && errorText(ERROR_TEXT, code)) || code || '錯誤 ' + reply.status;
-    throw new Error(message ? `${text}：${message}` : text);
+    const text = (code && errorText(ERROR_TEXT, code)) || code || $localize`錯誤 ${reply.status}:status:`;
+    throw new Error(message ? withDetail(text, message) : text);
   }
   return reply.body as T;
 }

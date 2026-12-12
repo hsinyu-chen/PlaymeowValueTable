@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { fieldKey, pathParts, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { Tag, fieldTags } from '../tag/tag';
+import { inParens, pinTip } from '../texts';
 
 /** One cell as a list row: pin, titles, value, tags and any projected status text; a cell that no longer exists shows dim and selects nothing. */
 @Component({
@@ -27,6 +28,8 @@ export class CellRow {
   protected readonly locked = computed(() => this.store.values()?.locks[this.path()]);
   protected readonly pinned = computed(() => this.store.pins().includes(this.path()));
   protected readonly titleTip = titleTip;
+  protected readonly pinTip = pinTip;
+  protected readonly inParens = inParens;
 
   protected select() {
     if (this.exists()) this.store.select(this.path());

@@ -60,6 +60,7 @@ The app uses the Microsoft Edge WebView2 Runtime installed on Windows; it does n
 |---|---|---|---|
 | [@angular/common](https://www.npmjs.com/package/@angular/common/v/22.3.3) | 22.3.3 | MIT | Copyright (c) 2010-2026 Google LLC. https://angular.dev/license |
 | [@angular/core](https://www.npmjs.com/package/@angular/core/v/22.3.3) | 22.3.3 | MIT | Copyright (c) 2010-2026 Google LLC. https://angular.dev/license |
+| [@angular/localize](https://www.npmjs.com/package/@angular/localize/v/22.3.3) | 22.3.3 | MIT | Copyright (c) 2010-2026 Google LLC. https://angular.dev/license |
 | [@angular/platform-browser](https://www.npmjs.com/package/@angular/platform-browser/v/22.3.3) | 22.3.3 | MIT | Copyright (c) 2010-2026 Google LLC. https://angular.dev/license |
 | [@tauri-apps/api](https://www.npmjs.com/package/@tauri-apps/api/v/2.13.0) | 2.13.0 | Apache-2.0 OR MIT | Copyright (c) 2017 - Present Tauri Apps Contributors |
 | [rxjs](https://www.npmjs.com/package/rxjs/v/7.8.2) | 7.8.2 | Apache-2.0 | Copyright (c) 2015-2018 Google, Inc., Netflix, Inc., Microsoft Corp. and contributors |

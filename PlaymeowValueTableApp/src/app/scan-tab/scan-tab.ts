@@ -7,9 +7,10 @@ import { ToastService } from '../toast';
 
 const SHOWN_HITS = 300;
 
-const START: [StartCondition, string][] = [['any', '全部數值'], ['eq', '等於']];
+const START: [StartCondition, string][] = [['any', $localize`全部數值`], ['eq', $localize`等於`]];
 const NEXT: [NextCondition, string][] = [
-  ['changed', '有變動'], ['unchanged', '沒變動'], ['inc', '增加'], ['dec', '減少'], ['eq', '等於'], ['incBy', '增加了'], ['decBy', '減少了'],
+  ['changed', $localize`有變動`], ['unchanged', $localize`沒變動`], ['inc', $localize`增加`], ['dec', $localize`減少`],
+  ['eq', $localize`等於`], ['incBy', $localize`增加了`], ['decBy', $localize`減少了`],
 ];
 
 /** Client-owned scan: each step compares a fresh values snapshot with the session. */
@@ -36,7 +37,7 @@ export class ScanTab {
       const p = pathParts(idx, h.path);
       return { ...h, p, trend: h.current > h.previous ? 'up' : h.current < h.previous ? 'down' : '' };
     });
-    const count = `剩 ${hits.length} 筆` + (hits.length > shown.length ? `（顯示前 ${shown.length}）` : '');
+    const count = $localize`剩 ${hits.length}:left: 筆` + (hits.length > shown.length ? $localize`（顯示前 ${shown.length}:shown:）` : '');
     return { shown, count };
   });
 

@@ -23,6 +23,17 @@ Build notes:
 - `src-tauri\build.rs` declares `cargo:rerun-if-changed=../dist`, so a new file in the Angular output rebuilds the embedded assets.
 - CSP: Tauri inserts a nonce into `style-src`, and with a nonce present the browser ignores `'unsafe-inline'`, which Angular's inline component styles need. `dangerousDisableAssetCspModification: ["style-src"]` stops the nonce for styles only; script hashes and nonces stay.
 
+## Languages
+
+The UI is in Traditional Chinese (the source text), English and Japanese, through `@angular/localize` with runtime translations. `src\main.ts` picks the language (`src\language.ts`: the choice saved by the header's language selector, else the first of `navigator.languages` the UI has, any `zh-*` being zh-TW, else English), loads its translation map, sets `<html lang>` and only then imports the app, whose modules translate their texts as they load. The maps are `src\locale\messages.en.json` and `messages.ja.json`, reached by `import()`: the CSP blocks fetching files from `dist`. Game data (table, field and row names, values) is never translated by the app. The MCP server's text stays English only (`mcp\src\texts.ts`).
+
+Changing or adding UI text:
+
+1. Mark it in the source in zh-TW: `i18n` / `i18n-<attribute>` in templates, `` $localize`…` `` in TS. A message's id is a hash of its zh-TW text (plus its meaning, `i18n="meaning|description"`), so editing the text makes a new message.
+2. `npm run i18n:extract` rewrites `src\locale\messages.json`, the zh-TW catalogue of every message (`ng extract-i18n`, JSON format). Keep it in the repo.
+3. Translate: add each new id to `messages.en.json` and `messages.ja.json` with the same `{$…}` placeholders, and drop ids that left the catalogue. Use the terms of the root READMEs.
+4. `npm run i18n:check` builds the `i18n-check` configuration (localised to en and ja, `i18nMissingTranslation: "error"`, output in `dist-i18n-check\`, never shipped); it fails on any message without an English or Japanese translation.
+
 ## Run
 
 `src-tauri\target\release\playmeow-value-table.exe`. It lists running games by pipe name and connects when one runs.

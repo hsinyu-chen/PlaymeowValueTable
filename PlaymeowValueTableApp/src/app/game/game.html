@@ -4,17 +4,17 @@
   }
   <span class="dim">{{ store.state()?.game }}</span>
   @if (store.compatibility()?.mod; as mod) {
-    <span class="dim small" title="遊戲裡的 mod 版本">mod {{ mod.version }}</span>
+    <span class="dim small" title="遊戲裡的 mod 版本" i18n-title i18n>mod {{ mod.version }}</span>
   }
   <span class="pill" [class]="status().kind">{{ status().text }}</span>
   @if (namesMissing()) {
-    <span class="pill warn">欄位名稱未取得，顯示原始 key</span>
+    <span class="pill warn" i18n>欄位名稱未取得，顯示原始 key</span>
   }
   @if (newerFiles(); as files) {
-    <span class="pill no" [title]="files">設定檔由較新版的 mod 寫入，這個版本不會讀取或修改它（{{ files }}）</span>
+    <span class="pill no" [title]="files" i18n>設定檔由較新版的 mod 寫入，這個版本不會讀取或修改它（{{ files }}）</span>
   }
   @if (store.state()?.scriptEngineError; as reason) {
-    <span class="pill no" [title]="reason">腳本引擎無法載入，腳本不會生效</span>
+    <span class="pill no" [title]="reason" i18n>腳本引擎無法載入，腳本不會生效</span>
   }
 </app-header>
 @if (incompatible(); as text) {

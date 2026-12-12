@@ -43,5 +43,5 @@ const processName = (game: string) => game.replace(/-\d+$/, '');
 /** "CaoCaosAmbition-1234" → "CaoCaosAmbition（PID 1234）". */
 export function gameLabel(game: string) {
   const m = /^(.*)-(\d+)$/.exec(game);
-  return m ? `${m[1]}（PID ${m[2]}）` : game;
+  return m ? $localize`${m[1]}:process:（PID ${m[2]}:pid:）` : game;
 }

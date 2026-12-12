@@ -1,14 +1,19 @@
 <header>
-  <h1>Playmeow 數值表</h1>
-  <select title="執行中的遊戲" (change)="pick($event)">
+  <h1 i18n>Playmeow 數值表</h1>
+  <select title="執行中的遊戲" i18n-title (change)="pick($event)">
     @if (!games.games().length) {
-      <option value="">（沒有偵測到遊戲）</option>
+      <option value="" i18n>（沒有偵測到遊戲）</option>
     } @else if (!games.game()) {
-      <option value="" selected>（請選擇遊戲）</option>
+      <option value="" selected i18n>（請選擇遊戲）</option>
     }
     @for (g of games.games(); track g) {
       <option [value]="g" [selected]="g === games.game()">{{ gameLabel(g) }}</option>
     }
   </select>
   <ng-content />
+  <select class="language" title="介面語言" i18n-title (change)="chooseLanguage($event)">
+    @for (l of languages; track l.id) {
+      <option [value]="l.id" [selected]="l.id === language" [lang]="l.lang">{{ l.name }}</option>
+    }
+  </select>
 </header>

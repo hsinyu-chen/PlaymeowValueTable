@@ -1,5 +1,6 @@
-import { bootstrapApplication } from '@angular/platform-browser';
-import { App } from './app/app';
-import { appConfig } from './app/app.config';
+import { startLanguage } from './language';
 
-bootstrapApplication(App, appConfig).catch(err => console.error(err));
+// The app is imported only after the translations load: its modules translate their texts as they load.
+startLanguage()
+  .then(() => import('./bootstrap'))
+  .catch(err => console.error(err));

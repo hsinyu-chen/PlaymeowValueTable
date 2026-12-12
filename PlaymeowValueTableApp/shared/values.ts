@@ -1,5 +1,5 @@
 import type {
-  Client, Field, LogEntry, MultiplierTransform, ReadyValues, Row, ScriptTransform, Sources, Table, Transform, TransformArgs, WriteShape,
+  Client, Field, LogEntry, ReadyValues, Row, Sources, Table, Transform, TransformArgs, WriteShape,
 } from './api';
 
 export const ID_FIELD = 'id';
@@ -65,9 +65,6 @@ export const cellPath = (table: string, field: string, row: string) => `db.${tab
 
 /** "db.<table>.<field>.<row>" → "<table>.<field>". */
 export const fieldKey = (path: string) => path.split('.').slice(1, 3).join('.');
-
-/** "size: <rows> x <visible fields>". */
-export const tableSize = ({ table, fields }: VisibleTable) => `size: ${table.rows.length} x ${fields.length}`;
 
 export const tableTitle =(t: Pick<Table, 'id' | 'title'>) => t.title || t.id;
 export const fieldTitleOf = (f: Pick<Field, 'id' | 'title'>) => f.title || f.id;
@@ -158,26 +155,21 @@ export function transformArgs(field: string, edit: TransformEdit, excluded: Read
     : { field, excluded: excluded.has(ABSOLUTE_SOURCE) ? [...relative, ABSOLUTE_SOURCE] : relative, script: edit.source };
 }
 
-/** A multiplier in one line: both factors, and how many sources it skips. */
-export const ruleSummary = ({ multiplier: m, excluded }: MultiplierTransform) =>
-  `增加 ×${m.inc ?? '不變'}、減少 ×${m.dec ?? '不變'}` + (excluded.length ? `、排除 ${excluded.length} 個來源` : '');
+/** Why a transform acts on no write: the mod's reason its script does not run, or it applies to none of the field's sources. */
+export type Inactive = { cause: 'script'; reason: string } | { cause: 'no-source' };
 
 /** Why a transform acts on no write, or null when it does. */
-export const transformInactive = (t: Transform) => t.script?.inactive ?? (t.appliesToNone ? '沒有套用到任何寫入來源' : null);
-
-/** A script's state in a word or two; "bad" when it is not doing its job. */
-export const scriptStatus = (t: ScriptTransform) => {
-  const inactive = transformInactive(t), errors = t.script.errors;
-  return { text: inactive ? '未生效' : errors ? `出錯 ${errors} 次` : '生效中', bad: !!inactive || errors > 0 };
-};
-
-/** A transform's one-line state for the 已設定 strip and the panel header; title is why it is bad, if it is. */
-export function transformStatus(t: Transform) {
-  const inactive = transformInactive(t);
-  return t.script
-    ? { kind: 'script' as const, ...scriptStatus(t), title: inactive ?? t.script.lastError ?? '' }
-    : { kind: 'multiplier' as const, text: ruleSummary(t) + (inactive ? '、未生效' : ''), bad: !!inactive, title: inactive ?? '' };
+export function transformInactive(t: Transform): Inactive | null {
+  const reason = t.script?.inactive;
+  if (reason != null) return { cause: 'script', reason };
+  return t.appliesToNone ? { cause: 'no-source' } : null;
 }
+
+/** "inactive" when the transform acts on no write, "failing" after its script failed runs, else "active". */
+export type TransformState = 'active' | 'failing' | 'inactive';
+
+export const transformState = (t: Transform): TransformState =>
+  transformInactive(t) ? 'inactive' : t.script?.errors ? 'failing' : 'active';
 
 /**
  * One entry of the 已設定 list, keyed by its field key or cell path. A transform lists as its field, or as the field's

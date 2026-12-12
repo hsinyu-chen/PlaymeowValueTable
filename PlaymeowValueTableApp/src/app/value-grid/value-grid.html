@@ -2,7 +2,7 @@
   @if (transposed()) {
     <thead>
       <tr>
-        <th>欄位</th>
+        <th i18n>欄位</th>
         @for (r of rows(); track r.id) {<th [title]="titleTip(r)">{{ rowLabel(r) }}</th>}
       </tr>
     </thead>
@@ -17,7 +17,7 @@
   } @else {
     <thead>
       <tr>
-        <th>列</th>
+        <th i18n>列</th>
         @for (f of fields(); track f.id) {<ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: f }" />}
       </tr>
     </thead>
@@ -43,6 +43,6 @@
   } @else {
     @let p = path(r, f);
     <td class="cell" [class.v]="f.numeric" [class.text]="!f.numeric" [class.sel]="store.selected() === p"
-        [attr.title]="f.numeric ? null : value" (click)="store.select(p)"><span class="val">{{ value }}</span>@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" title="已釘選">★</span>}</td>
+        [attr.title]="f.numeric ? null : value" (click)="store.select(p)"><span class="val">{{ value }}</span>@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" title="已釘選" i18n-title="pinned marker|Tooltip of the star on a pinned cell">★</span>}</td>
   }
 </ng-template>

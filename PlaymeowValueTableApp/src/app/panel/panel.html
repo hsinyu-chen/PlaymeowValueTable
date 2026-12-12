@@ -1,85 +1,82 @@
 @if (parts(); as p) {
   <h3>
-    <button class="pin" [class.on]="pinned()" [title]="pinned() ? '取消釘選' : '釘選'" (click)="togglePin()">{{ pinned() ? '★' : '☆' }}</button>
+    <button class="pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin()">{{ pinned() ? '★' : '☆' }}</button>
     {{ p.tableTitle }} / {{ p.rowLabel }} / {{ p.fieldTitle }}
   </h3>
   <div class="k">{{ path() }}</div>
   <div class="grp">
-    目前值 <b>{{ p.value }}</b>
+    <ng-container i18n>目前值 <b>{{ p.value }}</b></ng-container>
     @if (p.fieldInfo?.min || p.fieldInfo?.max) {
-      <span class="dim small">（範圍 {{ p.fieldInfo?.min ?? '' }} ~ {{ p.fieldInfo?.max ?? '' }}）</span>
+      <span class="dim small" i18n>（範圍 {{ p.fieldInfo?.min ?? '' }} ~ {{ p.fieldInfo?.max ?? '' }}）</span>
     }
   </div>
   @if (!p.fieldInfo?.numeric) {
-    <p class="dim">非數值欄位，只能檢視。</p>
+    <p class="dim" i18n>非數值欄位，只能檢視。</p>
   } @else {
     <div class="grp">
       <div class="bar">
         <input #pv class="num" [value]="valueDraft()" (input)="valueDraft.set(pv.value)">
-        <button class="b" (click)="setValue()">設值</button>
-        <label title="遊戲每次寫入這一格都會被換回鎖定值">
-          <input #lk type="checkbox" [checked]="lockedValue() !== undefined" (change)="setLock(lk)">
-          鎖定@if (lockedValue() !== undefined) {（{{ lockedValue() }}）}
+        <button class="b" (click)="setValue()" i18n>設值</button>
+        <label title="遊戲每次寫入這一格都會被換回鎖定值" i18n-title>
+          <input #lk type="checkbox" [checked]="lockedValue() !== undefined" (change)="setLock(lk)">&ngsp;<ng-container i18n="lock action|Checkbox that locks the selected cell">鎖定</ng-container>@if (lockedValue() !== undefined) {<ng-container>{{ inParens(lockedValue()!) }}</ng-container>}
         </label>
       </div>
     </div>
     <details #sd class="grp sec" [open]="open()" (toggle)="open.set(sd.open)">
-      <summary><h3>整欄設定</h3><span class="status" [class.bad]="header().bad">{{ header().text }}</span></summary>
+      <summary><h3 i18n>整欄設定</h3><span class="status" [class.bad]="header().bad">{{ header().text }}</span></summary>
       @if (inactive(); as why) {
-        @if (why !== engineError()) {
-          <div class="bad small">未生效：{{ why }}</div>
-        }
+        <div class="bad small" i18n>未生效：{{ why }}</div>
       }
       @if (transform()?.script; as s) {
         @if (s.errors) {
-          <div class="bad small">最後一次錯誤（出錯的寫入保留遊戲的值）：</div>
+          <div class="bad small" i18n>最後一次錯誤（出錯的寫入保留遊戲的值）：</div>
           <div class="dim small last-error" [title]="s.lastError ?? ''">{{ s.lastError }}</div>
         }
       }
       <div class="bar effect">
-        <label><input type="radio" name="effect" [checked]="effectDraft() === 'multiplier'" (change)="effectDraft.set('multiplier')"> 倍率</label>
-        <label><input type="radio" name="effect" [checked]="effectDraft() === 'script'" (change)="effectDraft.set('script')"> 腳本</label>
+        <label><input type="radio" name="effect" [checked]="effectDraft() === 'multiplier'" (change)="effectDraft.set('multiplier')">&ngsp;<ng-container i18n>倍率</ng-container></label>
+        <label><input type="radio" name="effect" [checked]="effectDraft() === 'script'" (change)="effectDraft.set('script')">&ngsp;<ng-container i18n>腳本</ng-container></label>
       </div>
       @if (effectDraft() === 'multiplier') {
         <div class="bar">
-          增加時 × <input #inc class="num" placeholder="不變" [value]="incDraft()" (input)="incDraft.set(inc.value)">
-          減少時 × <input #dec class="num" placeholder="不變" [value]="decDraft()" (input)="decDraft.set(dec.value)">
+          <ng-container i18n>增加時 ×</ng-container> <input #inc class="num" placeholder="不變" i18n-placeholder [value]="incDraft()" (input)="incDraft.set(inc.value)">
+          <ng-container i18n>減少時 ×</ng-container> <input #dec class="num" placeholder="不變" i18n-placeholder [value]="decDraft()" (input)="decDraft.set(dec.value)">
         </div>
-        <div class="dim small">把遊戲每次的加減乘上倍率（+100 ×2 → +200），直接設定和重算的值不受影響。</div>
+        <div class="dim small" i18n>把遊戲每次的加減乘上倍率（+100 ×2 → +200），直接設定和重算的值不受影響。</div>
       } @else {
         @if (engineError(); as e) {
-          <div class="bad small" [title]="e">腳本引擎無法載入，腳本不會生效。</div>
+          <div class="bad small" [title]="e" i18n>腳本引擎無法載入，腳本不會生效。</div>
         }
-        <div class="dim small">寫一個 C# 算式，算出來的數字就是要寫入的值。勾選的來源每次寫入都會執行，包括值沒有變化的寫入。</div>
+        <div class="dim small" i18n>寫一個 C# 算式，算出來的數字就是要寫入的值。勾選的來源每次寫入都會執行，包括值沒有變化的寫入。</div>
         <textarea #sc rows="3" spellcheck="false" placeholder="delta > 0 ? next + delta : next"
                   [value]="scriptDraft()" (input)="scriptDraft.set(sc.value)"></textarea>
         <details class="small">
-          <summary>範例</summary>
+          <summary i18n>範例</summary>
           <table class="ref">
-            <tr><td><code>delta > 0 ? next + delta : next</code></td><td>增加時加倍，減少照舊</td></tr>
-            <tr><td><code>Math.Max(next, 100)</code></td><td>不低於 100</td></tr>
-            <tr><td><code>source == "…" ? next + delta : next</code></td><td>只有某個來源寫入時加倍</td></tr>
+            <tr><td><code>delta > 0 ? next + delta : next</code></td><td i18n>增加時加倍，減少照舊</td></tr>
+            <tr><td><code>Math.Max(next, 100)</code></td><td i18n>不低於 100</td></tr>
+            <tr><td><code>source == "…" ? next + delta : next</code></td><td i18n>只有某個來源寫入時加倍</td></tr>
           </table>
         </details>
         <details class="small">
-          <summary>可以用的名稱</summary>
+          <summary i18n>可以用的名稱</summary>
           <table class="ref">
-            <tr><td><code>next</code></td><td>遊戲要寫入的值；只寫 <code>next</code> 就是不改</td></tr>
-            <tr><td><code>old</code></td><td>寫入前的值</td></tr>
-            <tr><td><code>delta</code></td><td>變化量，等於 next − old</td></tr>
-            <tr><td><code>source</code></td><td>這次寫入的來源，見下方「寫入來源」</td></tr>
-            <tr><td><code>row</code></td><td>列 id（不是第幾列），是文字：<code>row == "1"</code></td></tr>
-            <tr><td><code>field("欄位")</code></td><td>同一列另一個欄位的值</td></tr>
-            <tr><td><code>get("db.表.欄位.列")</code></td><td>任一格的值</td></tr>
-            <tr><td><code>Math.Max</code> 等</td><td>數學函式</td></tr>
+            <tr><td><code>next</code></td><td i18n>遊戲要寫入的值；只寫 <code>next</code> 就是不改</td></tr>
+            <tr><td><code>old</code></td><td i18n>寫入前的值</td></tr>
+            <tr><td><code>delta</code></td><td i18n>變化量，等於 next − old</td></tr>
+            <tr><td><code>source</code></td><td i18n>這次寫入的來源，見下方「寫入來源」</td></tr>
+            <tr><td><code>row</code></td><td i18n>列 id（不是第幾列），是文字：<code>row == "1"</code></td></tr>
+            <tr><td><code i18n>field("欄位")</code></td><td i18n>同一列另一個欄位的值</td></tr>
+            <tr><td><code i18n>get("db.表.欄位.列")</code></td><td i18n>任一格的值</td></tr>
+            <tr><td><code>Math.Max</code>&ngsp;<ng-container i18n>等</ng-container></td><td i18n>數學函式</td></tr>
           </table>
-          <div class="dim note">整數相除會捨去小數（1 / 2 = 0），要小數請寫 1.0 / 2。算式出錯或結果不是數字時，那次寫入保留遊戲的值。</div>
+          <div class="dim note" i18n>整數相除會捨去小數（1 / 2 = 0），要小數請寫 1.0 / 2。算式出錯或結果不是數字時，那次寫入保留遊戲的值。</div>
         </details>
         @if (scriptSources().length) {
           <details class="small">
-            <summary>寫入來源（點 key 複製）</summary>
+            <summary i18n>寫入來源（點 key 複製）</summary>
             @for (s of scriptSources(); track s.key) {
-              <div class="key-row">{{ s.text }} <code class="key" title="點一下複製" (click)="copy(s.key)">{{ s.key }}</code></div>
+              <div class="key-row">{{ s.text }} <code class="key" title="點一下複製" i18n-title (click)="copy(s.key)">{{ s.key }}</code></div>
             }
           </details>
         }
@@ -90,35 +87,35 @@
         } @else if (loadedSources(); as s) {
           @if (!s.indexed) {
             @if (effectDraft() === 'multiplier') {
-              <div>沒取得遊戲 JSON，無法列出來源；倍率會套用到所有加減。</div>
+              <div i18n>沒取得遊戲 JSON，無法列出來源；倍率會套用到所有加減。</div>
             } @else {
-              <div>沒取得遊戲 JSON，無法列出來源；腳本會套用到所有加減，直接設值／重算看下方勾選。</div>
+              <div i18n>沒取得遊戲 JSON，無法列出來源；腳本會套用到所有加減，直接設值／重算看下方勾選。</div>
             }
           } @else if (effectDraft() === 'multiplier' && !s.relative.length) {
-            <div>這個欄位只有直接設定（{{ s.absolute }} 處），倍率不會作用。</div>
+            <div i18n>這個欄位只有直接設定（{{ s.absolute }} 處），倍率不會作用。</div>
           }
           @if (checkRows().length) {
             <details>
-              <summary>套用到 {{ appliedCount() }} / {{ checkRows().length }} 個來源</summary>
+              <summary i18n>套用到 {{ appliedCount() }} / {{ checkRows().length }} 個來源</summary>
               @for (r of checkRows(); track r.key) {
                 <label class="src">
                   <input #box type="checkbox" [checked]="!excludedDraft().has(r.key)" (change)="toggleSource(r.key, box.checked)">
                   <span>{{ r.text }} @if (r.count !== null) {<span class="dim">×{{ r.count }}</span>}</span>
                 </label>
               }
-              <div class="note">×N 是遊戲 JSON 裡的寫入處數。@if (effectDraft() === 'multiplier' && s.absolute) { 另有 {{ s.absolute }} 處直接設定或重算，不套倍率。}</div>
+              <div class="note"><ng-container i18n>×N 是遊戲 JSON 裡的寫入處數。</ng-container>@if (effectDraft() === 'multiplier' && s.absolute) { <ng-container i18n>另有 {{ s.absolute }} 處直接設定或重算，不套倍率。</ng-container>}</div>
             </details>
           }
         } @else {
-          讀取來源中…
+          <ng-container i18n>讀取來源中…</ng-container>
         }
       </div>
       <div class="bar actions">
-        <button class="b primary" (click)="save()">儲存</button>
-        <button class="b" [disabled]="!transform()" (click)="clear()">清除</button>
+        <button class="b primary" (click)="save()" i18n>儲存</button>
+        <button class="b" [disabled]="!transform()" (click)="clear()" i18n>清除</button>
       </div>
     </details>
   }
 } @else {
-  <p class="dim">點選任一列來設值、鎖定或設定倍率、腳本。</p>
+  <p class="dim" i18n>點選任一列來設值、鎖定或設定倍率、腳本。</p>
 }

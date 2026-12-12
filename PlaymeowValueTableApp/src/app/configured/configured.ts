@@ -1,9 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
-import { cellPath, fieldKey, firstCellPath, pathParts, titleTip, transformStatus } from '../../../shared/values';
+import { cellPath, fieldKey, firstCellPath, pathParts, titleTip } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
 import { GameStore } from '../game/game-store';
 import { ListHead } from '../list-head/list-head';
 import { Tag } from '../tag/tag';
+import { transformStatus } from '../texts';
 
 /** The 已設定 group: every transformed field or cell, then every other locked cell (see settingEntries). */
 @Component({

@@ -1,12 +1,12 @@
 <div class="bar">
-  <input #q placeholder="篩選" size="24" [value]="query()" (input)="query.set(q.value)">
-  <label><input #pz type="checkbox" [checked]="paused()" (change)="paused.set(pz.checked)"> 暫停</label>
-  <button class="b" (click)="clear()">清空畫面</button>
-  <span class="dim small">只記錄遊戲資料表（db.*）的寫入；「來源」是算式裡加減的對象。</span>
+  <input #q placeholder="篩選" i18n-placeholder size="24" [value]="query()" (input)="query.set(q.value)">
+  <label><input #pz type="checkbox" [checked]="paused()" (change)="paused.set(pz.checked)">&ngsp;<ng-container i18n>暫停</ng-container></label>
+  <button class="b" (click)="clear()" i18n>清空畫面</button>
+  <span class="dim small" i18n>只記錄遊戲資料表（db.*）的寫入；「來源」是算式裡加減的對象。</span>
 </div>
 <div class="scroll">
   <table>
-    <thead><tr><th>時間</th><th>表</th><th>列</th><th>欄位</th><th>變化</th><th>來源</th></tr></thead>
+    <thead><tr><th i18n>時間</th><th i18n>表</th><th i18n>列</th><th i18n>欄位</th><th i18n>變化</th><th i18n>來源</th></tr></thead>
     <tbody>
       @for (r of view(); track r.e) {
         <tr class="row" [class.sel]="store.selected() === r.e.path" (click)="store.select(r.e.path)">

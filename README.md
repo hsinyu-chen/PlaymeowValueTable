@@ -6,7 +6,7 @@ A BepInEx 6 mod plus a Windows desktop app for games built on the Playmeow engin
 
 ![The app on the values tab](docs/screenshot.png)
 
-The app's interface is in Traditional Chinese only.
+The app's interface is in English, Traditional Chinese and Japanese. It follows the system language (any other language shows English) and can be switched at the top right.
 
 ## Features
 
@@ -16,10 +16,10 @@ The app's interface is in Traditional Chinese only.
   - a **multiplier** on increases and/or decreases (e.g. every money gain ×10). Only "current value ± something" changes are multiplied; writes that set, recompute or multiply the value are left alone;
   - or a **script**: a C# expression whose result is written instead, e.g. `old + delta * 2` or `Math.Max(next, old)`. It can read `old`, `next`, `delta`, `source`, `row`, other cells and `Math.*`.
   - Each transform applies only to the write sources (the game formulas that write the field) you leave selected.
-- **Title translations**: the games' table, field and row names are in the game's own language. Copy them out as a JSON file, translate it yourself or with an AI, and paste it back; the app then shows the translated names (switchable back to the originals).
+- **Value table translation**: the value table's names (tables, fields and rows) are in the game's own language. Copy them out as a JSON file, translate it yourself or with an AI, and paste it back; the app then shows the translated names (switchable back to the original names).
 - **Write log**: a live list of the game's writes, with old → new value and the formula that wrote it.
 - **Scan**: Cheat Engine-style search for the cell behind a number you see in the game: start, change the number in the game, then narrow down (changed, increased, decreased, equal to, …).
-- **MCP server**: an [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, inspect a field, show its write sources, read the write log and scan for a value by its changes, and it can set, lock and pin cells, set a field's multiplier or script, and export and import title translations (so an AI can translate the value table for you).
+- **MCP server**: an [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, inspect a field, show its write sources, read the write log and scan for a value by its changes, and it can set, lock and pin cells, set a field's multiplier or script, and export and import value table translations (so an AI can translate the value table's names for you).
 
 ## Requirements
 
@@ -46,15 +46,15 @@ Start the game. The first start with BepInEx takes longer while BepInEx generate
 
 1. Start the game.
 2. Run `PlaymeowValueTable-v0.1.0-app-win-x64.exe`. It is a portable exe; there is nothing to install.
-3. Pick the game from the drop-down at the top. The status reads 遊戲資料已就緒 (game data ready) once the values can be read, which is already the case on the title screen.
+3. Pick the game from the drop-down at the top. The status reads "Game data ready" once the values can be read, which is already the case on the title screen.
 
-The app has three tabs: 值表 (values), 掃描 (scan) and 寫入紀錄 (write log). Select a cell to set, lock or transform it in the panel on the right.
+The app has three tabs: Values, Scan and Write log. Select a cell to set, lock or transform it in the panel on the right.
 
-Transforms and locks are stored per game in `<game folder>\BepInEx\config\PlaymeowValueTable.data.json`, pins in `PlaymeowValueTable.pins.json` and title translations in `PlaymeowValueTable.titles.json` next to it.
+Transforms and locks are stored per game in `<game folder>\BepInEx\config\PlaymeowValueTable.data.json`, pins in `PlaymeowValueTable.pins.json` and value table translations in `PlaymeowValueTable.titles.json` next to it.
 
 ## Uninstall
 
-Delete the `BepInEx\plugins\PlaymeowValueTable\` folder. To also drop your transforms, locks, pins and title translations, delete `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json` and `PlaymeowValueTable.titles.json`.
+Delete the `BepInEx\plugins\PlaymeowValueTable\` folder. To also drop your transforms, locks, pins and value table translations, delete `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json` and `PlaymeowValueTable.titles.json`.
 
 To remove BepInEx installed by the `with-BepInEx` package, also delete `BepInEx\`, `dotnet\`, `licenses\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` from the game folder.
 
