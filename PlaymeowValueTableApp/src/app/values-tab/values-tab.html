@@ -24,11 +24,10 @@
   @if (stripShown()) {
     <div class="strip">
       <table>
-        <ng-container *ngTemplateOutlet="headTpl" />
-        <tbody app-configured></tbody>
+        @if (settingsShown()) {<tbody app-configured></tbody>}
         @if (store.pins().length) {
           <tbody>
-            <tr><th colspan="6" class="group">釘選</th></tr>
+            <tr app-list-head>釘選</tr>
             @for (path of store.pins(); track path) {<tr app-cell-row [path]="path"></tr>}
           </tbody>
         }
@@ -41,7 +40,7 @@
       @if (search(); as s) {
         <div class="scroll">
           <table>
-            <ng-container *ngTemplateOutlet="headTpl" />
+            <thead><tr app-list-head></tr></thead>
             <tbody>
               @for (path of s.rows; track path) {<tr app-cell-row [path]="path"></tr>}
             </tbody>
@@ -53,8 +52,4 @@
     </div>
   </div>
 }
-
-<ng-template #headTpl>
-  <thead><tr><th></th><th>表</th><th>列</th><th>欄位</th><th>值</th><th></th></tr></thead>
-</ng-template>
 

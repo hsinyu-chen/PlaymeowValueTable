@@ -3,21 +3,21 @@ import type { ReadyValues } from '../../../shared/api';
 import { cellPath, fieldKey, firstCellPath, pathParts, transformStatus } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
 import { GameStore } from '../game/game-store';
+import { ListHead } from '../list-head/list-head';
 import { Tag } from '../tag/tag';
 
-/** Whether the 已設定 group has any entry. */
+/** Whether the 已設定 group has any entry; the group is rendered only then. */
 export const hasSettings = (v: ReadyValues | null) => !!v && [v.transforms, v.locks].some(r => Object.keys(r).length > 0);
 
 /** The 已設定 group: every field with a multiplier or script, then every locked cell. */
 @Component({
   selector: 'tbody[app-configured]',
-  imports: [CellRow, Tag],
+  imports: [CellRow, ListHead, Tag],
   templateUrl: './configured.html',
   styleUrl: './configured.scss',
 })
 export class Configured {
   protected readonly store = inject(GameStore);
-  protected readonly shown = computed(() => hasSettings(this.store.values()));
 
   protected readonly fields = computed(() => {
     const values = this.store.values(), idx = this.store.index();

@@ -1,9 +1,9 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, tableSize, valueMatches } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
 import { Configured, hasSettings } from '../configured/configured';
 import { GameStore } from '../game/game-store';
+import { ListHead } from '../list-head/list-head';
 import { TableList } from '../table-list/table-list';
 import { Tag, TAGS, type TagKind } from '../tag/tag';
 import { ToastService } from '../toast';
@@ -21,7 +21,7 @@ const SHAPES: { shape: Shape; tag?: TagKind }[] = [
 
 @Component({
   selector: 'app-values-tab',
-  imports: [Tag, NgTemplateOutlet, TableList, ValueGrid, CellRow, Configured],
+  imports: [Tag, TableList, ValueGrid, CellRow, Configured, ListHead],
   templateUrl: './values-tab.html',
   styleUrl: './values-tab.scss',
 })
@@ -70,7 +70,8 @@ export class ValuesTab {
     return { rows, matches, total };
   });
 
-  protected readonly stripShown = computed(() => this.store.pins().length > 0 || hasSettings(this.store.values()));
+  protected readonly settingsShown = computed(() => hasSettings(this.store.values()));
+  protected readonly stripShown = computed(() => this.store.pins().length > 0 || this.settingsShown());
 
   protected readonly count = computed(() => {
     const s = this.search();
