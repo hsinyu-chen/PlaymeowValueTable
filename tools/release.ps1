@@ -11,15 +11,19 @@ build or staging step stops the script; the checks all run, and the script fails
 docs\releases\v<version>.md. Build output goes to release\logs\. The checks against real games are manual: see
 PlaymeowValueTableApp\README.md, "Release".
 
-.PARAMETER GameInteropDir
-<game folder>\BepInEx\interop of any game on the supported Playmeow runtime.
+.PARAMETER AssemblyCSharpInteropDir
+<game folder>\BepInEx\interop of a game whose engine types are in Assembly-CSharp.dll (e.g. s17). It also builds core.
+
+.PARAMETER RenderInteropDir
+<game folder>\BepInEx\interop of a game whose engine types are in Render.dll (e.g. 劉嬋養成計畫).
 
 .PARAMETER BepInExZip
 The official BepInEx build the with-BepInEx package carries, as downloaded (see $BepInExZipName). Default: that file in
 the folder $env:BEPINEX_STASH, the local stash of BepInEx downloads.
 #>
 param(
-  [Parameter(Mandatory)][string]$GameInteropDir,
+  [Parameter(Mandatory)][string]$AssemblyCSharpInteropDir,
+  [Parameter(Mandatory)][string]$RenderInteropDir,
   [string]$BepInExZip
 )
 $ErrorActionPreference = 'Stop'
@@ -40,7 +44,14 @@ $out = Join-Path $repo "release\$v"
 $logs = Join-Path $repo 'release\logs'
 $notes = Join-Path $repo "docs\releases\$v.md"
 
-if (-not (Get-ChildItem -Path $GameInteropDir -Filter *.dll -ErrorAction SilentlyContinue)) { throw "GameInteropDir '$GameInteropDir' holds no .dll files; BepInEx generates it on the game's first run." }
+# Each engine family's adapter builds against that family's interop; core builds against the Assembly-CSharp family's.
+$families = [ordered]@{
+  AssemblyCSharp = @{ Dir = $AssemblyCSharpInteropDir; Property = 'AssemblyCSharpInteropDir'; Assembly = 'Assembly-CSharp' }
+  Render         = @{ Dir = $RenderInteropDir; Property = 'RenderInteropDir'; Assembly = 'Render' }
+}
+foreach ($f in $families.Values) {
+  if (-not (Test-Path -LiteralPath (Join-Path $f.Dir "$($f.Assembly).dll"))) { throw "$($f.Property) '$($f.Dir)' holds no $($f.Assembly).dll; pass the BepInEx\interop folder of a game in that engine family (BepInEx generates it on the game's first run)." }
+}
 if (-not $BepInExZip) { throw "Pass -BepInExZip <path to $BepInExZipName>, or set BEPINEX_STASH to the folder that holds it." }
 if (-not (Test-Path -LiteralPath $BepInExZip -PathType Leaf)) { throw "BepInEx zip '$BepInExZip' does not exist." }
 if ((Split-Path $BepInExZip -Leaf) -ne $BepInExZipName) { throw "The BepInEx zip must be the official $BepInExZipName, not '$(Split-Path $BepInExZip -Leaf)'." }
@@ -63,7 +74,11 @@ function Invoke-Logged([string]$name, [string]$dir, [scriptblock]$command) {
 # 1. Translations, then the three builds.
 'Build'
 Invoke-Logged 'i18n-check' $app { npm.cmd run i18n:check }
-Invoke-Logged 'mod' $modProject { dotnet build -c Release "-p:GameInteropDir=$GameInteropDir" }
+# Every build gets the same three properties, so core is built once and both adapters reference that build.
+$interopProps = @("-p:GameInteropDir=$AssemblyCSharpInteropDir") + @($families.Values | ForEach-Object { "-p:$($_.Property)=$($_.Dir)" })
+foreach ($k in $families.Keys) {
+  Invoke-Logged "mod-$k" $modProject { dotnet build "Adapters\$k\PlaymeowValueTable.Engine.$k.csproj" -c Release @interopProps }
+}
 Invoke-Logged 'app-and-mcp' $app { npm.cmd run build }
 
 $modBin = Join-Path $modProject 'bin\Release\net6.0'
@@ -71,9 +86,11 @@ $pluginDir = 'BepInEx/plugins/PlaymeowValueTable/'
 $modFiles = [ordered]@{
   'PlaymeowValueTable.dll'   = Join-Path $modBin 'PlaymeowValueTable.dll'
   'DynamicExpresso.Core.dll' = Join-Path $modBin 'DynamicExpresso.Core.dll'
-  'LICENSE'                  = Join-Path $repo 'LICENSE'
-  'THIRD-PARTY-NOTICES.md'   = Join-Path $repo 'THIRD-PARTY-NOTICES.md'
 }
+foreach ($k in $families.Keys) { $modFiles["PlaymeowValueTable.Engine.$k.dll"] = Join-Path $modProject "Adapters\$k\bin\Release\net6.0\PlaymeowValueTable.Engine.$k.dll" }
+$modFiles['LICENSE'] = Join-Path $repo 'LICENSE'
+$modFiles['THIRD-PARTY-NOTICES.md'] = Join-Path $repo 'THIRD-PARTY-NOTICES.md'
+
 $licenseFiles = [ordered]@{}
 foreach ($f in Get-ChildItem (Join-Path $repo 'licenses\bepinex') -File | Sort-Object Name) { $licenseFiles['licenses/bepinex/' + $f.Name] = $f.FullName }
 $mcpFiles = [ordered]@{
@@ -150,6 +167,15 @@ function Read-ZipEntry([string]$zipPath, [string]$name, [string]$to) {
   $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
   try { [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry($name), $to, $true) } finally { $zip.Dispose() }
 }
+# The simple names of the assemblies a dll references, read from its metadata without loading it.
+function Get-AssemblyReferences([string]$dll) {
+  $fs = [IO.File]::OpenRead($dll)
+  $pe = [Reflection.PortableExecutable.PEReader]::new($fs)
+  try {
+    $md = [Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+    @($md.AssemblyReferences | ForEach-Object { $md.GetString($md.GetAssemblyReference($_).Name) })
+  } finally { $pe.Dispose(); $fs.Dispose() }
+}
 # MyPluginInfo.PLUGIN_VERSION, read from the dll's metadata without loading it.
 function Get-PluginVersion([string]$dll) {
   $fs = [IO.File]::OpenRead($dll)
@@ -198,6 +224,17 @@ $pluginVersion = Get-PluginVersion $dll
 Test-That 'mod PLUGIN_VERSION' ($pluginVersion -eq $version) $pluginVersion
 $fileVersion = (Get-Item $dll).VersionInfo.FileVersion
 Test-That 'mod FileVersion' ($fileVersion -eq "$version.0") $fileVersion
+# Core binds to no engine family; each adapter binds to core and to its own family's assembly only.
+$familyAssemblies = @($families.Values | ForEach-Object { $_.Assembly })
+$coreRefs = Get-AssemblyReferences $dll
+Test-That 'core references no engine family assembly' (-not ($coreRefs | Where-Object { $_ -in $familyAssemblies })) ($coreRefs -join ', ')
+foreach ($k in $families.Keys) {
+  $adapter = Join-Path $check "PlaymeowValueTable.Engine.$k.dll"
+  Read-ZipEntry $modZip ($pluginDir + "PlaymeowValueTable.Engine.$k.dll") $adapter
+  $refs = Get-AssemblyReferences $adapter
+  $own = $families[$k].Assembly
+  Test-That "adapter $k references core and $own only" ('PlaymeowValueTable' -in $refs -and $own -in $refs -and -not ($refs | Where-Object { $_ -in $familyAssemblies -and $_ -ne $own })) ($refs -join ', ')
+}
 $exeInfo = (Get-Item $exe).VersionInfo
 Test-That 'app version resource' ($exeInfo.FileVersion -eq $version -and $exeInfo.ProductVersion -eq $version) "$($exeInfo.FileVersion) / $($exeInfo.ProductVersion)"
 $server = Join-Path $check 'server.mjs'

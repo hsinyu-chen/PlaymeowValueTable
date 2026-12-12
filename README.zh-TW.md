@@ -118,10 +118,11 @@ zip 裡的 README 也有 Claude Desktop 的設定方式和每個工具的說明�
 
 ```
 cd PlaymeowValueTable
-dotnet build -c Release -p:GameInteropDir=<遊戲資料夾>\BepInEx\interop
+dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
+dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
 ```
 
-`interop` 資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的；同一個 runtime 的任何遊戲都可以。產出是 `bin\Release\net6.0\PlaymeowValueTable.dll` 和 `DynamicExpresso.Core.dll`，兩個都複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
+`<A>` 和 `<R>` 是兩款遊戲的 `BepInEx\interop` 資料夾，每個引擎系統一款：`<A>` 取自引擎在 `Assembly-CSharp.dll` 裡的遊戲（例如紅衣少女），`<R>` 取自引擎在 `Render.dll` 裡的遊戲（例如劉嬋養成計畫）；這個資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的。每個 adapter 的 build 都會一併 build core。把 `bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll`、`Adapters\AssemblyCSharp\bin\Release\net6.0\PlaymeowValueTable.Engine.AssemblyCSharp.dll` 和 `Adapters\Render\bin\Release\net6.0\PlaymeowValueTable.Engine.Render.dll` 複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
 
 **App 和 MCP server**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ 或 26+（Angular 的要求），以及 Rust 工具鏈（stable、MSVC）和 [Tauri 的前置需求](https://v2.tauri.app/start/prerequisites/)。
 

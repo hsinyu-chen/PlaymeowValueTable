@@ -118,10 +118,11 @@ The zip's README also shows the Claude Desktop setup and what each tool does. Re
 
 ```
 cd PlaymeowValueTable
-dotnet build -c Release -p:GameInteropDir=<game folder>\BepInEx\interop
+dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
+dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
 ```
 
-BepInEx generates the `interop` folder on the game's first run with BepInEx; any game on the same runtime works. The output is `bin\Release\net6.0\PlaymeowValueTable.dll` and `DynamicExpresso.Core.dll`; copy both to `<game folder>\BepInEx\plugins\PlaymeowValueTable\`.
+`<A>` and `<R>` are the `BepInEx\interop` folders of two games, one per engine family: `<A>` from a game whose engine is in `Assembly-CSharp.dll` (for example 紅衣少女), `<R>` from one whose engine is in `Render.dll` (for example 劉嬋養成計畫); BepInEx generates the folder on the game's first run with BepInEx. Each adapter build also builds the core. Copy `bin\Release\net6.0\PlaymeowValueTable.dll`, `DynamicExpresso.Core.dll`, `Adapters\AssemblyCSharp\bin\Release\net6.0\PlaymeowValueTable.Engine.AssemblyCSharp.dll` and `Adapters\Render\bin\Release\net6.0\PlaymeowValueTable.Engine.Render.dll` to `<game folder>\BepInEx\plugins\PlaymeowValueTable\`.
 
 **App and MCP server** (`PlaymeowValueTableApp\`): Node.js 22.22.3+, 24.15+ or 26+ (Angular's requirement) and the Rust toolchain (stable, MSVC) with the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
