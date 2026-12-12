@@ -33,7 +33,7 @@ The bundle needs only Node 22 or later (its esbuild target), no `node_modules`. 
 claude mcp add -s user playmeow -- node <repo>\PlaymeowValueTableApp\mcp\dist\server.mjs
 ```
 
-Read tools: `list_games`, `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged). Write tools: `set_transform` (partial update through the shared transform policy), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`. Its text is English (`mcp\src\texts.ts`).
+Read tools: `list_games`, `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged), `export_titles` (the title file, paged). Write tools: `set_transform` (partial update through the shared transform policy; source choices are refused when the game JSON was not indexed), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`, `import_titles` (a title file or a plain object, through the shared parser, in batches). Read tools show a translated title as "<translation> (<original>)". Its text is English (`mcp\src\texts.ts`).
 
 ## Testing with CDP
 

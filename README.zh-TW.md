@@ -19,7 +19,7 @@ app 介面只有繁體中文。
 - **名稱翻譯**：遊戲的表、欄位和列名稱是遊戲本身的語言。可以把它們複製成 JSON 檔，自己或用 AI 翻譯後貼回來，app 就會顯示翻譯後的名稱（也可以切回原文）。
 - **寫入紀錄**：即時列出遊戲的寫入，包含舊值 → 新值，以及是哪條公式寫的。
 - **掃描**：類似 Cheat Engine，找出遊戲裡看到的某個數字存在哪一格：開始掃描、在遊戲裡讓數字變動，再逐步篩選（有變、增加、減少、等於……）。
-- **MCP server**：給 Claude 等 AI 助理用的 [MCP](https://modelcontextprotocol.io) server。可以列出執行中的遊戲、搜尋數值、檢視某個欄位、查它的寫入來源、讀寫入紀錄、依數值的變化掃描，也可以設值、鎖定、釘選格子，以及設定欄位的倍率或腳本。
+- **MCP server**：給 Claude 等 AI 助理用的 [MCP](https://modelcontextprotocol.io) server。可以列出執行中的遊戲、搜尋數值、檢視某個欄位、查它的寫入來源、讀寫入紀錄、依數值的變化掃描，也可以設值、鎖定、釘選格子、設定欄位的倍率或腳本，以及匯出、匯入名稱翻譯（讓 AI 幫你翻譯值表）。
 
 ## 需求
 
@@ -97,7 +97,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <路徑>\server.mjs
 ```
 
-zip 裡的 README 也有 Claude Desktop 的設定方式。讀取工具：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`；寫入工具：`set_transform`、`set_value`、`set_lock`、`pin`。需要有裝了 mod 的遊戲正在執行。
+zip 裡的 README 也有 Claude Desktop 的設定方式。讀取工具：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_titles`；寫入工具：`set_transform`、`set_value`、`set_lock`、`pin`、`import_titles`。需要有裝了 mod 的遊戲正在執行。
 
 ## 從原始碼建置
 

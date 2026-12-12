@@ -2,15 +2,18 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import type {
-  GameState, LogReply, PinArgs, ReadyValues, SetArgs, Sources, Transform, TransformArgs, Values,
+  GameState, LogReply, PinArgs, ReadyValues, SetArgs, Sources, TitlesArgs, Transform, TransformArgs, Values,
 } from '../../shared/api';
 import { NEXT_CONDITIONS, START_CONDITIONS, type ScanHit, type ScanSession, scanNext, scanStart } from '../../shared/scan';
 import {
-  ABSOLUTE_SOURCE, type TransformEdit, type ValueIndex, buildIndex, cellPath, cells, describeLogSource, describeSource, fieldKey,
-  fieldTitle, logMatches, pathParts, startingExcluded, transformArgs, valueMatches,
+  TITLE_FILE_FORMAT, TITLE_FILE_VERSION, buildTitleFile, gameTitles, parseTitleFile, titleBatches, translateValues,
+} from '../../shared/titles';
+import {
+  ABSOLUTE_SOURCE, type PathParts, type TransformEdit, type ValueIndex, buildIndex, cellPath, cells, describeLogSource, describeSource,
+  fieldKey, logMatches, pathParts, startingExcluded, transformArgs, valueMatches,
 } from '../../shared/values';
 import { GameError, callGame, listGames } from './pipe';
-import { ERROR_TEXT, sourceText } from './texts';
+import { ERROR_TEXT, sourceText, titleFileErrorText } from './texts';
 
 const LOG_TEXT_MAX = 120;
 
@@ -31,6 +34,8 @@ const server = new McpServer(
         'Exclude relative sources that should not scale.',
       '4. Use a script (a C# expression whose value is written) for anything else, e.g. a floor, or acting on direct sets and recomputes.',
       'Tell the user what you changed and how to undo it (set_transform with effect "none", set_lock off, pin off). Values written by set_value reach the save within seconds.',
+      'Table, field and row titles are the game\'s own, in its language. Users may have translated them: tools then show "<translation> (<original>)", and searches match either. ' +
+        'To translate them (e.g. "translate this game\'s value table into English"), use export_titles, then import_titles.',
     ].join('\n'),
   },
 );
@@ -97,6 +102,14 @@ function knownCell(values: ReadyValues, path: string): string {
   return r.cells[field];
 }
 
+/** A title with the game's own text alongside when it is translated: "Money (金錢)". */
+const named = (title: string, original: string | null) => (original === null ? title : `${title} (${original})`);
+/** The table, field and row of a path as tools show them. */
+const titlesOf = (p: PathParts) => ({ table: named(p.tableTitle, p.tableOriginal), row: named(p.rowLabel, p.rowOriginal), field: named(p.fieldTitle, p.fieldOriginal) });
+/** "<table>.<field>" as tools show it, with the original pair alongside when either is translated. */
+const fieldNamed = (p: PathParts) => named(`${p.tableTitle}.${p.fieldTitle}`,
+  p.tableOriginal === null && p.fieldOriginal === null ? null : `${p.tableOriginal ?? p.tableTitle}.${p.fieldOriginal ?? p.fieldTitle}`);
+
 const cut = (s: string | null) => (s !== null && s.length > LOG_TEXT_MAX ? s.slice(0, LOG_TEXT_MAX) + '…' : s);
 
 /** "inactive" when the script acts on no write (it does not compile or applies to none of the field's sources), "failing" after failed runs. */
@@ -129,7 +142,7 @@ server.registerTool(
   'find_values',
   {
     description:
-      `${SCOPE} Searches numeric db cells by table, row or field title/id or path (case-insensitive) and groups the matches by field. ` +
+      `${SCOPE} Searches numeric db cells by table, row or field title (translated or original) or id, or path (case-insensitive), and groups the matches by field. ` +
       'Each field lists its key "<table>.<field>", titles, how the game writes it, whether it has a multiplier or a script, ' +
       'and its matching cells (path db.<table>.<field>.<row>, row, value, lock, pin).',
     inputSchema: z.object({
@@ -141,7 +154,7 @@ server.registerTool(
     annotations: READ_ONLY,
   },
   ({ game: requested, query, limit, cellsPerField }) => guarded(async () => {
-    const values = await readyValues(resolveGame(requested));
+    const values = translateValues(await readyValues(resolveGame(requested)));
     const idx = buildIndex(values);
     const pins = new Set(values.pins);
     const groups = new Map<string, { field: string; table: string; title: string; writes: unknown; transform: string | null; cells: number; paths: unknown[] }>();
@@ -153,12 +166,12 @@ server.registerTool(
       let g = groups.get(key);
       if (!g) {
         const t = values.transforms[key];
-        const p = pathParts(idx, c.path);
-        g = { field: key, table: p.tableTitle, title: p.fieldTitle, writes: c.field.writes, transform: t ? (t.script ? 'script' : 'multiplier') : null, cells: 0, paths: [] };
+        const p = titlesOf(pathParts(idx, c.path));
+        g = { field: key, table: p.table, title: p.field, writes: c.field.writes, transform: t ? (t.script ? 'script' : 'multiplier') : null, cells: 0, paths: [] };
         groups.set(key, g);
       }
       if (++g.cells <= cellsPerField)
-        g.paths.push({ path: c.path, row: pathParts(idx, c.path).rowLabel, value: c.value, lock: values.locks[c.path] ?? null, pinned: pins.has(c.path) });
+        g.paths.push({ path: c.path, row: titlesOf(pathParts(idx, c.path)).row, value: c.value, lock: values.locks[c.path] ?? null, pinned: pins.has(c.path) });
     }
     const fields = [...groups.values()];
     return ok({ cells: total, fieldCount: fields.length, fields: fields.slice(0, limit) });
@@ -182,7 +195,7 @@ server.registerTool(
   ({ game: requested, field, maxRows }) => guarded(async () => {
     const g = resolveGame(requested);
     const values = await readyValues(g);
-    const idx = buildIndex(values);
+    const idx = buildIndex(translateValues(values));
     const { table, field: f } = knownField(idx, field);
     const [sources, state] = await Promise.all([callGame<Sources>(g, 'sources', { field }), callGame<GameState>(g, 'state')]);
     const t = values.transforms[field];
@@ -191,8 +204,8 @@ server.registerTool(
     const excluded = new Set(t?.excluded);
     return ok({
       field,
-      table: pathParts(idx, cellPath(table.id, f.id, '')).tableTitle,
-      title: fieldTitle(idx, field),
+      table: titlesOf(pathParts(idx, cellPath(table.id, f.id, ''))).table,
+      title: fieldNamed(pathParts(idx, cellPath(table.id, f.id, ''))),
       type: f.type,
       min: f.min,
       max: f.max,
@@ -201,7 +214,7 @@ server.registerTool(
       rowCount: rows.length,
       rows: rows.slice(0, maxRows).map(r => {
         const path = cellPath(table.id, f.id, r.id);
-        return { path, row: pathParts(idx, path).rowLabel, value: r.cells[f.id], lock: values.locks[path] ?? null, pinned: values.pins.includes(path) };
+        return { path, row: titlesOf(pathParts(idx, path)).row, value: r.cells[f.id], lock: values.locks[path] ?? null, pinned: values.pins.includes(path) };
       }),
       transform: transformView(t),
       locks: Object.entries(values.locks).filter(([p]) => paths.has(p)).map(([path, value]) => ({ path, value })),
@@ -230,12 +243,12 @@ server.registerTool(
   },
   ({ game: requested, field }) => guarded(async () => {
     const g = resolveGame(requested);
-    const idx = buildIndex(await readyValues(g));
-    knownField(idx, field);
+    const idx = buildIndex(translateValues(await readyValues(g)));
+    const { table, field: f } = knownField(idx, field);
     const s = await callGame<Sources>(g, 'sources', { field });
     return ok({
       field,
-      title: fieldTitle(idx, field),
+      title: fieldNamed(pathParts(idx, cellPath(table.id, f.id, ''))),
       indexed: s.indexed,
       relative: s.relative.map(r => {
         const d = describeSource(idx, r.key);
@@ -298,6 +311,9 @@ server.registerTool(
     }
 
     const sources = await callGame<Sources>(g, 'sources', { field });
+    if (!sources.indexed && (excluded !== undefined || directSets !== undefined))
+      return fail('The game\'s data was not indexed, so the field\'s write sources are unknown and cannot be chosen: ' +
+        'set the transform without excluded and directSets (it keeps its saved exclusions).');
     const next = startingExcluded(saved);
     if (excluded !== undefined) {
       const known = new Set(sources.relative.map(r => r.key));
@@ -397,7 +413,7 @@ server.registerTool(
     const g = resolveGame(requested);
     const log = await callGame<LogReply>(g, 'log', { since });
     const values = await callGame<Values>(g, 'values');
-    const idx = buildIndex(values.ready ? values : null);
+    const idx = buildIndex(values.ready ? translateValues(values) : null);
     const matched = log.entries.flatMap(e => {
       const p = pathParts(idx, e.path);
       const source = sourceText(describeLogSource(idx, e));
@@ -407,7 +423,7 @@ server.registerTool(
       last: log.last,
       matched: matched.length,
       entries: matched.slice(0, limit).map(({ e, p, source }) => ({
-        seq: e.seq, time: e.time, path: e.path, table: p.tableTitle, row: p.rowLabel, field: p.fieldTitle,
+        seq: e.seq, time: e.time, path: e.path, ...titlesOf(p),
         old: cut(e.old), new: cut(e.new), final: cut(e.final), source, origin: e.origin, client: e.client,
       })),
     });
@@ -454,15 +470,86 @@ server.registerTool(
       if (result.error) return fail(`${result.error}: ${ERROR_TEXT[result.error]}.` + (result.error === 'stale' ? ' The scan was cleared; start again.' : ''));
       hits = result.hits;
     }
-    const idx = buildIndex(values.ready ? values : null);
+    const idx = buildIndex(values.ready ? translateValues(values) : null);
     return ok({
       count: hits.length,
       offset,
       hits: hits.slice(offset, offset + limit).map(h => {
-        const p = pathParts(idx, h.path);
-        return { path: h.path, table: p.tableTitle, row: p.rowLabel, field: p.fieldTitle, previous: h.previous, current: h.current };
+        return { path: h.path, ...titlesOf(pathParts(idx, h.path)), previous: h.previous, current: h.current };
       }),
     });
+  }),
+);
+
+server.registerTool(
+  'export_titles',
+  {
+    description:
+      `${SCOPE} Exports the game's table, field and row titles, in the game's own language, as a title file for translating: ` +
+      'document = {format, version, game, titles: {"<original>": "<translation, or empty when untranslated>"}}, paged by offset/limit. ' +
+      'To translate the value table (e.g. "translate this game\'s value table into English"): export with scope "untranslated", ' +
+      'translate every value, keeping each key exactly as given (spaces and punctuation included), and pass the document or just its titles to import_titles. ' +
+      'Imported titles drop out of "untranslated", so after an import export again from offset 0; nextOffset is for reading ahead without importing. ' +
+      '"total" counts this export\'s titles; "translated" and "titleCount" count every title of the game, whatever the scope and numericOnly.',
+    inputSchema: z.object({
+      game,
+      scope: z.enum(['untranslated', 'all']).default('untranslated').describe('"all" also lists translated titles with their translation.'),
+      numericOnly: z.boolean().default(true).describe('Only titles of numeric fields and of the tables and rows that hold them; false adds text fields and template names.'),
+      offset: z.number().int().min(0).default(0),
+      limit: z.number().int().min(1).max(1000).default(300).describe('Titles per page.'),
+    }),
+    annotations: READ_ONLY,
+  },
+  ({ game: requested, scope, numericOnly, offset, limit }) => guarded(async () => {
+    const g = resolveGame(requested);
+    const values = await readyValues(g);
+    const state = await callGame<GameState>(g, 'state');
+    const file = buildTitleFile(values, state.game ?? g, { scope, numericOnly });
+    const entries = Object.entries(file.titles);
+    const all = gameTitles(values);
+    return ok({
+      total: entries.length,
+      offset,
+      nextOffset: offset + limit < entries.length ? offset + limit : null,
+      translated: all.filter(t => Object.hasOwn(values.titles, t)).length,
+      titleCount: all.length,
+      document: { ...file, titles: Object.fromEntries(entries.slice(offset, offset + limit)) },
+    });
+  }),
+);
+
+server.registerTool(
+  'import_titles',
+  {
+    description:
+      `${SCOPE} Imports title translations for the game: a title file as export_titles returns it in "document", or a plain {"<original>": "<translation>"} object as titles. ` +
+      'Keys must be the original titles exactly as exported. An empty translation means untranslated and is skipped; only null deletes a stored translation. ' +
+      'Titles this game does not have are skipped, ' +
+      'so another game\'s file is fine. Translations are stored in the game install\'s mod settings and shown by the app and these tools. ' +
+      'Returns how many were applied, deleted, unchanged, not in this game and blank.',
+    inputSchema: z.object({
+      game,
+      document: z.record(z.string(), z.unknown()).optional().describe('A title file {format: "playmeow-titles", version, game, titles}.'),
+      titles: z.record(z.string(), z.unknown()).optional().describe('Plain {"<original title>": "<translation>"}; empty is skipped, null deletes.'),
+    }),
+    annotations: { ...WRITE, idempotentHint: true },
+  },
+  ({ game: requested, document, titles }) => guarded(async () => {
+    if ((document === undefined) === (titles === undefined)) return fail('Pass either document or titles.');
+    const g = resolveGame(requested);
+    const values = await readyValues(g);
+    const plan = parseTitleFile(document ?? { format: TITLE_FILE_FORMAT, version: TITLE_FILE_VERSION, titles }, values);
+    if ('error' in plan) return fail(titleFileErrorText(plan));
+    const batches = titleBatches(plan.entries);
+    for (const [i, entries] of batches.entries()) {
+      try {
+        await callGame(g, 'titles', { entries } satisfies TitlesArgs);
+      } catch (e) {
+        if (e instanceof GameError) return fail(`Batch ${i + 1} of ${batches.length} failed: ${e.message} The batches before it were applied; importing the same input again is safe.`);
+        throw e;
+      }
+    }
+    return ok({ applied: plan.apply, deleted: plan.deletions, unchanged: plan.unchanged, notInGame: plan.notInGame, blank: plan.blank, batches: batches.length });
   }),
 );
 

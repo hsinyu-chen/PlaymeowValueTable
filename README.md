@@ -19,7 +19,7 @@ The app's interface is in Traditional Chinese only.
 - **Title translations**: the games' table, field and row names are in the game's own language. Copy them out as a JSON file, translate it yourself or with an AI, and paste it back; the app then shows the translated names (switchable back to the originals).
 - **Write log**: a live list of the game's writes, with old → new value and the formula that wrote it.
 - **Scan**: Cheat Engine-style search for the cell behind a number you see in the game: start, change the number in the game, then narrow down (changed, increased, decreased, equal to, …).
-- **MCP server**: an [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, inspect a field, show its write sources, read the write log and scan for a value by its changes, and it can set, lock and pin cells and set a field's multiplier or script.
+- **MCP server**: an [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, inspect a field, show its write sources, read the write log and scan for a value by its changes, and it can set, lock and pin cells, set a field's multiplier or script, and export and import title translations (so an AI can translate the value table for you).
 
 ## Requirements
 
@@ -97,7 +97,7 @@ Extract `PlaymeowValueTable-v0.1.0-mcp.zip` anywhere and register its `server.mj
 claude mcp add -s user playmeow -- node <path>\server.mjs
 ```
 
-The zip's README also shows the Claude Desktop setup. Read tools: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log` and `scan`. Write tools: `set_transform`, `set_value`, `set_lock` and `pin`. They need a running game with the mod.
+The zip's README also shows the Claude Desktop setup. Read tools: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan` and `export_titles`. Write tools: `set_transform`, `set_value`, `set_lock`, `pin` and `import_titles`. They need a running game with the mod.
 
 ## Building from source
 

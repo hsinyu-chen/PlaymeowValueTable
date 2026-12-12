@@ -19,7 +19,7 @@ Playmeow エンジン（Unity IL2CPP）製のゲーム向けの BepInEx 6 MOD �
 - **名前の翻訳**：テーブル・フィールド・行の名前はゲーム自身の言語です。JSON ファイルとしてコピーし、自分で、または AI で翻訳して貼り付けると、アプリは翻訳後の名前を表示します（原文表示にも切り替えられます）。
 - **書き込みログ**：ゲームの書き込みを、旧値 → 新値と書き込んだ数式つきでリアルタイムに一覧表示します。
 - **スキャン**：Cheat Engine のように、ゲーム内で見える数値がどのセルにあるかを探します。スキャンを開始し、ゲーム内で数値を変化させてから絞り込みます（変化した、増えた、減った、等しい……）。
-- **MCP サーバー**：Claude などの AI アシスタント向けの [MCP](https://modelcontextprotocol.io) サーバー。起動中のゲームの一覧、数値の検索、フィールドの詳細と書き込み元、書き込みログの参照、値の変化によるスキャンに加えて、セルの値の設定・ロック・ピン留めと、フィールドの倍率やスクリプトの設定ができます。
+- **MCP サーバー**：Claude などの AI アシスタント向けの [MCP](https://modelcontextprotocol.io) サーバー。起動中のゲームの一覧、数値の検索、フィールドの詳細と書き込み元、書き込みログの参照、値の変化によるスキャンに加えて、セルの値の設定・ロック・ピン留め、フィールドの倍率やスクリプトの設定、名前の翻訳のエクスポートとインポート（AI に数値テーブルを翻訳させる）ができます。
 
 ## 動作環境
 
@@ -97,7 +97,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <パス>\server.mjs
 ```
 
-Claude Desktop での設定方法は zip 内の README にあります。読み取りツール：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`。書き込みツール：`set_transform`、`set_value`、`set_lock`、`pin`。MOD を入れたゲームが起動している必要があります。
+Claude Desktop での設定方法は zip 内の README にあります。読み取りツール：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_titles`。書き込みツール：`set_transform`、`set_value`、`set_lock`、`pin`、`import_titles`。MOD を入れたゲームが起動している必要があります。
 
 ## ソースからのビルド
 

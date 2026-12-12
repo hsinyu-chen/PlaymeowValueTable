@@ -1,4 +1,5 @@
 import type { ErrorTexts } from '../../shared/errors';
+import { TITLE_MAX_LENGTH, type TitleFileError } from '../../shared/titles';
 import type { SourceDescription } from '../../shared/values';
 
 /** The MCP server's wording of the error codes of the mod's API, the pipe client and the scan engine. */
@@ -29,5 +30,22 @@ export function sourceText(d: SourceDescription | null): string {
     case 'other': return 'write outside a bind job';
     case 'set': return d.client === 'mcp' ? 'set through MCP' : 'set in the app';
     case 'relative': return `self ${d.op} ` + (d.refs.length ? d.refs.map(r => r.title).join(', ') : 'constant');
+  }
+}
+
+/** Why a title file cannot be imported. */
+export function titleFileErrorText(e: TitleFileError): string {
+  switch (e.error) {
+    case 'not-title-file':
+      return 'Not a title file: it needs "format": "playmeow-titles", an integer "version" and a "titles" object, as export_titles returns in "document". ' +
+        'A plain {"<original>": "<translation>"} object goes in "titles" instead.';
+    case 'newer-title-file':
+      return `The title file is version ${e.version}; this MCP server reads up to version ${e.supported}. Update the app (its release ships this server).`;
+    case 'bad-title-entry':
+      switch (e.reason) {
+        case 'empty-original': return 'An entry has an empty original title.';
+        case 'not-text': return `The translation of "${e.original}" must be a string, or null to delete it.`;
+        case 'too-long': return `The translation of "${e.original}" is longer than ${TITLE_MAX_LENGTH} characters.`;
+      }
   }
 }
