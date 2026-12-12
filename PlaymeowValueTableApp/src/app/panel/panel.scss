@@ -1,6 +1,6 @@
 :host {
   display: block;
-  width: 340px;
+  width: 510px;
   flex: none;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -13,12 +13,12 @@
 
 h3 {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .k {
   color: var(--dim);
-  font-size: 12px;
+  font-size: 14px;
   word-break: break-all;
 }
 
@@ -43,10 +43,11 @@ fieldset {
 
 .hint { color: var(--warn); margin-bottom: 6px; }
 .bad { color: var(--bad); margin-bottom: 6px; word-break: break-word; }
+.last-error { margin: -4px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 textarea {
   width: 100%;
-  font: 12px/1.4 Consolas, monospace;
+  font: 14px/1.4 Consolas, monospace;
   background: #12141a;
   color: var(--text);
   border: 1px solid var(--line);
@@ -58,10 +59,39 @@ textarea {
 }
 
 details {
-  margin-top: 4px;
+  margin-top: 6px;
 
-  summary { cursor: pointer; }
-  ul { margin: 4px 0; padding-left: 18px; }
+  summary { cursor: pointer; color: var(--dim); }
+  &[open] > summary { margin-bottom: 4px; }
+}
+
+/* A section's header line carries its state, so a closed section still says what is set. */
+details.sec {
+  margin-top: 10px;
+
+  > summary {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    color: var(--text);
+
+    &::before { content: '▸'; color: var(--dim); }
+    &::-webkit-details-marker { display: none; }
+    h3 { margin: 0; }
+  }
+  &[open] > summary { margin-bottom: 8px; }
+  &[open] > summary::before { content: '▾'; }
+  .status { color: var(--dim); font-size: 14px; }
+  .status.bad { color: var(--bad); margin: 0; }
+}
+
+table.ref td {
+  border: none;
+  padding: 2px 12px 2px 0;
+  white-space: normal;
+  vertical-align: top;
+
+  &:first-child { white-space: nowrap; }
 }
 
 code { font-family: Consolas, monospace; color: var(--text); }

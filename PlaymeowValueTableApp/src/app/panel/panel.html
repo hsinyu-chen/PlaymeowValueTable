@@ -17,44 +17,43 @@
       <div class="bar">
         <input #pv class="num" [value]="valueDraft()" (input)="valueDraft.set(pv.value)">
         <button class="b" (click)="setValue()">設值</button>
-        <label>
+        <label title="遊戲每次寫入這一格都會被換回鎖定值">
           <input #lk type="checkbox" [checked]="lockedValue() !== undefined" (change)="setLock(lk)">
           鎖定@if (lockedValue() !== undefined) {（{{ lockedValue() }}）}
         </label>
       </div>
-      <div class="dim small">鎖定後，遊戲每次寫入這一格都會被換回鎖定值。</div>
     </div>
-    <div class="grp">
-      <h3>倍率（整個欄位、所有列）</h3>
+    <details #rd class="grp sec" [open]="ruleOpen()" (toggle)="ruleOpen.set(rd.open)">
+      <summary><h3>整欄倍率</h3><span class="status">{{ ruleStatus() }}</span></summary>
       @if (script()) {
-        <div class="hint small">這個欄位已有腳本；要用倍率請先清除腳本。</div>
+        <div class="hint small">已有腳本；要用倍率請先清除腳本。</div>
       }
       <fieldset [disabled]="!!script()">
         <div class="bar">
           增加時 × <input #inc class="num" placeholder="不變" [value]="incDraft()" (input)="incDraft.set(inc.value)">
           減少時 × <input #dec class="num" placeholder="不變" [value]="decDraft()" (input)="decDraft.set(dec.value)">
         </div>
-        <div class="dim small">套在變化量上；空白＝不動。只作用在算式為「自己 ± …」的寫入，直接設值與重算不受影響。</div>
+        <div class="dim small">把遊戲每次的加減乘上倍率（+100 ×2 → +200），直接設定和重算的值不受影響。</div>
         <div class="sources small dim">
           @if (sources.error(); as e) {
             {{ e.message }}
           } @else if (!sources.hasValue() || sources.isLoading()) {
             讀取來源中…
           } @else if (!sources.value()?.indexed) {
-            來源清單需要遊戲 JSON，這次沒有取得；倍率仍會作用在所有加減寫入。
+            沒取得遊戲 JSON，無法列出來源；倍率會套用到所有加減。
           } @else if (!sourceRows().length) {
-            這個欄位沒有「自己 ± …」的寫入（{{ sources.value()?.absolute }} 處都是直接設值或重算），倍率不會作用。
+            這個欄位只有直接設定（{{ sources.value()?.absolute }} 處），倍率不會作用。
           } @else {
-            <div>套用到這些來源（遊戲 JSON 裡的寫入處數）：</div>
-            @for (s of sourceRows(); track s.key) {
-              <label class="src">
-                <input #box type="checkbox" [checked]="!excludedDraft().has(s.key)" (change)="toggleSource(s.key, box.checked)">
-                <span>{{ s.text }} <span class="dim">×{{ s.count }}</span></span>
-              </label>
-            }
-            @if (sources.value()?.absolute) {
-              <div class="note">另有 {{ sources.value()?.absolute }} 處直接設值或重算，不套倍率。</div>
-            }
+            <details>
+              <summary>套用到 {{ appliedCount() }} / {{ sourceRows().length }} 個來源</summary>
+              @for (s of sourceRows(); track s.key) {
+                <label class="src">
+                  <input #box type="checkbox" [checked]="!excludedDraft().has(s.key)" (change)="toggleSource(s.key, box.checked)">
+                  <span>{{ s.text }} <span class="dim">×{{ s.count }}</span></span>
+                </label>
+              }
+              <div class="note">×N 是遊戲 JSON 裡的寫入處數。@if (sources.value()?.absolute) { 另有 {{ sources.value()?.absolute }} 處直接設定或重算，不套倍率。}</div>
+            </details>
           }
         </div>
       </fieldset>
@@ -62,49 +61,62 @@
         <button class="b primary" [disabled]="!!script()" (click)="saveRule()">儲存倍率</button>
         <button class="b" (click)="clearRule()">清除倍率</button>
       </div>
-    </div>
-    <div class="grp">
-      <h3>腳本（整個欄位、所有列）</h3>
+    </details>
+    <details #sd class="grp sec" [open]="scriptOpen()" (toggle)="scriptOpen.set(sd.open)">
+      <summary><h3>整欄腳本</h3><span class="status" [class.bad]="scriptHeader().bad">{{ scriptHeader().text }}</span></summary>
       @if (hasRule()) {
-        <div class="hint small">這個欄位已設倍率；要用腳本請先清除倍率。</div>
+        <div class="hint small">已設倍率；要用腳本請先清除倍率。</div>
       }
       @if (engineError(); as e) {
         <div class="bad small" [title]="e">腳本引擎無法載入，腳本不會生效。</div>
       }
       @if (script(); as s) {
         @if (s.inactive && s.inactive !== engineError()) {
-          <div class="bad small">腳本未生效：{{ s.inactive }}</div>
+          <div class="bad small">未生效：{{ s.inactive }}</div>
         }
         @if (s.errors) {
-          <div class="bad small">執行錯誤 {{ s.errors }} 次（這些寫入保留遊戲的值），最後一次：{{ s.lastError }}</div>
+          <div class="bad small">最後一次錯誤（出錯的寫入保留遊戲的值）：</div>
+          <div class="dim small last-error" [title]="s.lastError ?? ''">{{ s.lastError }}</div>
         }
       }
-      <textarea #sc rows="4" spellcheck="false" placeholder="例：delta > 0 ? next + delta : next" [disabled]="hasRule()"
+      <div class="dim small">寫一個 C# 算式，算出來的數字就是要寫入的值。遊戲每次寫入這個欄位都會執行，包括重設、重算。</div>
+      <textarea #sc rows="3" spellcheck="false" placeholder="delta > 0 ? next + delta : next" [disabled]="hasRule()"
                 [value]="scriptDraft()" (input)="scriptDraft.set(sc.value)"></textarea>
-      <details class="small dim">
-        <summary>可用的變數與函式</summary>
-        <div>一個 C# 運算式，結果就是寫入的值；回傳 <code>next</code> 等於不改變。作用在遊戲工作對這個欄位的每次寫入（含重設、重算，變化為 0 時也會執行）。</div>
-        <ul>
-          <li><code>old</code> 寫入前的值、<code>next</code> 遊戲要寫入的值、<code>delta</code> = next − old</li>
-          <li><code>source</code> 寫入來源 key（見下方）、<code>row</code> 列 id，是字串：<code>row == "1"</code></li>
-          <li><code>get("db.表.欄位.列")</code> 讀任一格；<code>field("欄位")</code> 讀同一列的其他欄位</li>
-          <li><code>Math.Max</code>、<code>Math.Min</code>、<code>Math.Round</code>…；整數相除會捨去小數，請寫 <code>1.0 / 2</code></li>
-        </ul>
-        <div>出錯或結果不是有限數字時，保留遊戲的值並記一次錯誤。</div>
+      <details class="small">
+        <summary>範例</summary>
+        <table class="ref">
+          <tr><td><code>delta > 0 ? next + delta : next</code></td><td>增加時加倍，減少照舊</td></tr>
+          <tr><td><code>Math.Max(next, 100)</code></td><td>不低於 100</td></tr>
+          <tr><td><code>source == "…" ? next + delta : next</code></td><td>只有某個來源寫入時加倍</td></tr>
+        </table>
+      </details>
+      <details class="small">
+        <summary>可以用的名稱</summary>
+        <table class="ref">
+          <tr><td><code>next</code></td><td>遊戲要寫入的值；只寫 <code>next</code> 就是不改</td></tr>
+          <tr><td><code>old</code></td><td>寫入前的值</td></tr>
+          <tr><td><code>delta</code></td><td>變化量，等於 next − old</td></tr>
+          <tr><td><code>source</code></td><td>這次寫入的來源，見下方「寫入來源」</td></tr>
+          <tr><td><code>row</code></td><td>列 id（不是第幾列），是文字：<code>row == "1"</code></td></tr>
+          <tr><td><code>field("欄位")</code></td><td>同一列另一個欄位的值</td></tr>
+          <tr><td><code>get("db.表.欄位.列")</code></td><td>任一格的值</td></tr>
+          <tr><td><code>Math.Max</code> 等</td><td>數學函式</td></tr>
+        </table>
+        <div class="dim note">整數相除會捨去小數（1 / 2 = 0），要小數請寫 1.0 / 2。算式出錯或結果不是數字時，那次寫入保留遊戲的值。</div>
       </details>
       @if (scriptSources().length) {
-        <div class="sources small dim">
-          <div>這個欄位的來源 key（點一下複製）：</div>
+        <details class="small">
+          <summary>寫入來源（點 key 複製）</summary>
           @for (s of scriptSources(); track s.key) {
-            <div class="key-row"><code class="key" title="點一下複製" (click)="copy(s.key)">{{ s.key }}</code> {{ s.text }}</div>
+            <div class="key-row">{{ s.text }} <code class="key" title="點一下複製" (click)="copy(s.key)">{{ s.key }}</code></div>
           }
-        </div>
+        </details>
       }
       <div class="bar actions">
         <button class="b primary" [disabled]="hasRule()" (click)="saveScript()">儲存腳本</button>
         <button class="b" [disabled]="!script()" (click)="clearScript()">清除腳本</button>
       </div>
-    </div>
+    </details>
   }
 } @else {
   <p class="dim">點選任一列來設值、鎖定或設定倍率、腳本。</p>

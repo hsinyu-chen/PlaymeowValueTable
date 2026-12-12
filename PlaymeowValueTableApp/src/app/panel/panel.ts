@@ -1,6 +1,6 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
 import type { Rule, Sources } from '../../../shared/api';
-import { ABSOLUTE_SOURCE, fieldKey, pathParts, sourceText } from '../../../shared/values';
+import { ABSOLUTE_SOURCE, fieldKey, pathParts, scriptStatus, sourceText } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { ToastService } from '../toast';
 
@@ -44,6 +44,23 @@ export class Panel {
     return (field && this.store.values()?.scripts[field]) || null;
   });
   protected readonly engineError = computed(() => this.store.state()?.scriptEngineError ?? null);
+
+  /** The one-line state on each section's header, readable while the section is closed. */
+  protected readonly ruleStatus = computed(() => {
+    if (this.script()) return '已有腳本';
+    if (!this.hasRule()) return '未設定';
+    const r = this.rule();
+    return `增加 ×${r.inc ?? '不變'}、減少 ×${r.dec ?? '不變'}` + (r.excluded.length ? `、排除 ${r.excluded.length} 個來源` : '');
+  });
+  protected readonly scriptHeader = computed(() => {
+    const s = this.script();
+    if (s) return scriptStatus(s);
+    return { text: this.hasRule() ? '已設倍率' : '未設定', bad: false };
+  });
+  /** A section starts open when it holds a setting; the user's toggle lasts until the selection or the setting changes. */
+  private readonly sectionKey = computed(() => `${this.field()}|${this.hasRule()}|${!!this.script()}`);
+  protected readonly ruleOpen = linkedSignal({ source: this.sectionKey, computation: () => untracked(() => this.hasRule()) });
+  protected readonly scriptOpen = linkedSignal({ source: this.sectionKey, computation: () => untracked(() => !!this.script()) });
   protected readonly pinned = computed(() => {
     const path = this.path();
     return !!path && this.store.pins().includes(path);
@@ -77,6 +94,7 @@ export class Panel {
     const idx = this.store.index();
     return s?.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key), count: r.count })) ?? [];
   });
+  protected readonly appliedCount = computed(() => this.sourceRows().filter(r => !this.excludedDraft().has(r.key)).length);
 
   /** Every source key a script on this field can see, including "absolute" for resets and recomputations. */
   protected readonly scriptSources = computed(() => {

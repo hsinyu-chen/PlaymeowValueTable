@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { cellPath, firstCellPath, pathParts } from '../../../shared/values';
+import { cellPath, firstCellPath, pathParts, scriptStatus } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 
 @Component({
@@ -20,13 +20,16 @@ export class RulesTab {
   );
 
   protected readonly scripts = computed(() =>
-    Object.entries(this.store.values()?.scripts ?? {}).map(([key, script]) => ({
-      ...this.fieldRow(key),
-      source: script.source,
-      status: script.inactive ? '未生效' : script.errors ? `錯誤 ${script.errors} 次` : '生效中',
-      statusTitle: script.inactive ?? script.lastError ?? '',
-      bad: !!script.inactive || script.errors > 0,
-    })),
+    Object.entries(this.store.values()?.scripts ?? {}).map(([key, script]) => {
+      const status = scriptStatus(script);
+      return {
+        ...this.fieldRow(key),
+        source: script.source,
+        status: status.text,
+        statusTitle: script.inactive ?? script.lastError ?? '',
+        bad: status.bad,
+      };
+    }),
   );
 
   /** A field-wide entry: its titles, and the cell selecting it lands on. */

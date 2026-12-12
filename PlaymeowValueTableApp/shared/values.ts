@@ -1,4 +1,4 @@
-import type { Field, LogEntry, ReadyValues, Row, Table, WriteShape } from './api';
+import type { Field, LogEntry, ReadyValues, Row, Script, Table, WriteShape } from './api';
 
 const ID_FIELD = 'id';
 /** Source key of every write that is not "self ± …" (FormulaClassifier.AbsoluteSource in the mod). */
@@ -111,6 +111,12 @@ export function sourceText(idx: ValueIndex, src: string | null): string {
 
 /** The source shown for a log entry: writes made through the app's panel have no formula. */
 export const logSourceText = (idx: ValueIndex, e: LogEntry) => (e.origin === 'ui' ? '面板設值' : sourceText(idx, e.source));
+
+/** A script's state in a word or two; "bad" when it is not doing its job. */
+export const scriptStatus = (s: Script) => ({
+  text: s.inactive ? '未生效' : s.errors ? `出錯 ${s.errors} 次` : '生效中',
+  bad: !!s.inactive || s.errors > 0,
+});
 
 /** Every cell of every field except "id", row by row. */
 export function* cells(values: ReadyValues): Generator<Cell> {
