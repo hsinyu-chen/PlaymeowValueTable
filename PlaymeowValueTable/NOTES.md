@@ -32,12 +32,13 @@ Target games: s17 (CaoCaosAmbition, where development happens) and 紅衣少女,
 - **Transport.** A named pipe with `PipeOptions.CurrentUserOnly`: other Windows accounts cannot open it. A remote machine would need this account's credentials.
   - Protocol: one connection per request. The client sends one JSON line `{op, args}` and gets one line `{status, body}`.
   - Requests over 64 KB are dropped without a reply, because the client is still blocked writing. Reads and writes time out after 5 s.
-  - Requests run on the Unity main thread. Work still queued after a 3 s timeout is cancelled and never runs late.
+  - Requests run on the Unity main thread. Work still queued after a 3 s timeout is cancelled and never runs late. `hello` is the exception: it holds only constants, so the pipe thread answers it.
 - **Protocol version.** The mod, the app and the MCP server ship as separate downloads and may be mixed. `hello` replies `{api, minClient, version}`:
   - `api`, an integer: the protocol version, bumped on any op or shape change a client may rely on, additions included.
   - `minClient`, an integer: the oldest client `api` this mod still serves correctly, raised only on an incompatible change (an op or key removed or renamed, a type or a meaning changed).
   - `version`, a string: the plugin's release version (`MyPluginInfo.PLUGIN_VERSION`).
   - Currently `api` 1, `minClient` 1 (`Api.ProtocolVersion`, `Api.MinClientProtocol`).
+  - `hello` never returns `game-busy` (it skips the main thread), so a game busy loading still reports its version.
   - A client built for protocol `c` works with the mod when `api >= c` and `minClient <= c`. It sends `hello` before anything else and nothing else until that holds. A mod from before `hello` answers it 404 `unknown-op`: a mod too old.
   - Never changes, whatever `api` says: the pipe name prefix `PlaymeowValueTable-`; one JSON line `{op, args}` in and one line `{status, body}` out; the error body `{error, message?}`; the codes answered before dispatch (`bad-json`, `bad-request`, `game-busy`); the op name `hello` and its three keys with their types. Everything else, `state` included, evolves with `api`.
 - **Titles and write sources.** A prefix on `TextAsset.DecodeString` reads the game JSON in place, once. It is recognised by the head `{"app":` and a size over 1 MB. The prefix takes:

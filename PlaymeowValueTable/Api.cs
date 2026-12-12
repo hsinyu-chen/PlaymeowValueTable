@@ -13,7 +13,7 @@ public sealed record ApiRequest(string Op, JsonElement Args);
 
 public sealed record ApiResponse(int Status, string Json);
 
-// Request handlers; PipeServer runs every call on the main thread.
+// Request handlers; PipeServer runs Handle on the main thread and Hello on the pipe thread.
 public static class Api
 {
     const double MaxModifier = 1_000_000;
@@ -32,13 +32,17 @@ public static class Api
     static ApiResponse Fail(int status, string error, string message = null) =>
         new(status, message == null ? JsonSerializer.Serialize(new { error }, Json) : JsonSerializer.Serialize(new { error, message }, Json));
 
+    public const string HelloOp = "hello";
+
+    // Constants only, so it touches no game state and needs no main thread: a game busy loading still answers it.
+    public static ApiResponse Hello() => Ok(new { api = ProtocolVersion, minClient = MinClientProtocol, version = MyPluginInfo.PLUGIN_VERSION });
+
     public static ApiResponse Handle(ApiRequest req)
     {
         try
         {
             return req.Op switch
             {
-                "hello" => Ok(new { api = ProtocolVersion, minClient = MinClientProtocol, version = MyPluginInfo.PLUGIN_VERSION }),
                 "state" => State(),
                 "values" => Values(),
                 "log" => LogSince(req.Args),

@@ -102,7 +102,9 @@ public static class PipeServer
             req = new ApiRequest(op.GetString(), root.TryGetProperty("args", out var args) ? args.Clone() : default);
         }
         catch (JsonException) { return (400, Error("bad-json")); }
-        if (!MainThread.TryRun(() => Api.Handle(req), MainThreadTimeoutMs, out var res)) return (503, Error("game-busy"));
+        ApiResponse res;
+        if (req.Op == Api.HelloOp) res = Api.Hello();
+        else if (!MainThread.TryRun(() => Api.Handle(req), MainThreadTimeoutMs, out res)) return (503, Error("game-busy"));
         return (res.Status, res.Json);
     }
 
