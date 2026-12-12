@@ -1,6 +1,6 @@
 # Playmeow Value Table MCP server
 
-An [MCP](https://modelcontextprotocol.io) server for games built on the Playmeow engine that run the PlaymeowValueTable BepInEx mod. It lets an AI assistant such as Claude read the game's value tables, write log and write sources, scan for a value, change values (set, lock, pin, per-field multipliers and scripts) and translate the value table's names.
+An [MCP](https://modelcontextprotocol.io) server for games built on the Playmeow engine that run the PlaymeowValueTable BepInEx mod. It lets an AI assistant such as Claude read the game's value tables, write log and write sources, scan for a value, change values (set, lock, pin, multipliers and scripts for a whole field or a single cell) and translate the value table's names.
 
 ## Requirements
 
@@ -40,8 +40,8 @@ Every tool except `list_games` takes an optional `game`, the id from `list_games
 Read tools:
 
 - `list_games`: the running games, with the mod's version and whether it works with this server once a tool has talked to that game.
-- `find_values`: search numeric cells by table, field or row name (translated or original), id or path; results are grouped by field.
-- `inspect_field`: one field's full state: every row's value, lock and pin, its transform, and the game's write sources.
+- `find_values`: search numeric cells by table, field or row name (translated or original), id or path; results are grouped by field, and each cell says whether a field or a cell transform governs it.
+- `inspect_field`: one field's full state: every row's value, lock and pin and which transform governs it, the field transform, the cell transforms of its cells, and the game's write sources.
 - `field_sources`: what the game's formulas add to or subtract from a field, and how often it is set outright.
 - `write_log`: recent writes, newest first, with old → new value and their source.
 - `scan`: Cheat Engine-style narrowing to find which cell holds a value you see in the game.
@@ -49,7 +49,7 @@ Read tools:
 
 Write tools (they change the game; marked destructive for the client):
 
-- `set_transform`: set or remove a field's multiplier or script, for every row of the field.
+- `set_transform`: set or remove a multiplier or script, either for a whole field (field transform, every row) or for one cell (cell transform). A cell transform replaces the field transform for that cell entirely: a source it excludes, or a script that fails, keeps the game's value there.
 - `set_value`: write one cell now.
 - `set_lock`: lock or unlock one cell.
 - `pin`: pin or unpin a cell for the app's pinned list.

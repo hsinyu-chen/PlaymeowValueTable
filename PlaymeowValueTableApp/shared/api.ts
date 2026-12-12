@@ -65,15 +65,29 @@ interface TransformBase {
 
 export type MultiplierTransform = TransformBase & { multiplier: Multiplier; script: null };
 export type ScriptTransform = TransformBase & { multiplier: null; script: Script };
-/** A field's one effect behind one source filter. */
+/** A field's or a cell's one effect behind one source filter. */
 export type Transform = MultiplierTransform | ScriptTransform;
 
-/** Args of the `transform` op: one effect sets the field's transform (both is a bad-request); none, an empty multiplier or a blank script removes it. */
-export interface TransformArgs {
-  field: string;
+/**
+ * What a transform belongs to: a field "<table>.<field>" (field transform, every row) or one cell "db.<table>.<field>.<row>"
+ * (cell transform, which replaces its field's for that cell).
+ */
+export type TransformTarget = { field: string; cell?: never } | { cell: string; field?: never };
+
+/**
+ * Args of the `transform` op: exactly one target. One effect sets its transform (both is a bad-request); none, an empty
+ * multiplier or a blank script removes it. Setting a cell's needs the cell; removing one takes any cell path.
+ */
+export type TransformArgs = TransformTarget & {
   excluded?: string[];
   multiplier?: Multiplier;
   script?: string;
+};
+
+/** The saved transforms, in `values` and as the `transform` reply: field transforms by field key, cell transforms by cell path. */
+export interface Transforms {
+  transforms: Record<string, Transform>;
+  cellTransforms: Record<string, Transform>;
 }
 
 /** Args of the `set` op; `client` is who sends it and shows in the write log. */
@@ -96,12 +110,11 @@ export interface PinArgs {
   on: boolean;
 }
 
-export interface ReadyValues {
+export interface ReadyValues extends Transforms {
   ready: true;
   epoch: number;
   revision: number;
   tables: Table[];
-  transforms: Record<string, Transform>;
   locks: Record<string, string>;
   /** Pinned cell paths in pin order; a pin may name a cell that no longer exists. */
   pins: string[];

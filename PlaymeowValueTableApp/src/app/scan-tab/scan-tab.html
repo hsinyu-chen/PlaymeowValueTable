@@ -16,7 +16,7 @@
     <thead><tr><th i18n>表</th><th i18n>列</th><th i18n>欄位</th><th i18n>先前</th><th i18n>目前</th></tr></thead>
     <tbody>
       @for (h of view()?.shown; track h.path) {
-        <tr class="row" [class.sel]="store.selected() === h.path" (click)="store.select(h.path)">
+        <tr class="row" [class.sel]="store.selected()?.cell === h.path" (click)="store.select({ cell: h.path })">
           <td>{{ h.p.tableTitle }}</td>
           <td>{{ h.p.rowLabel }}</td>
           <td>{{ h.p.fieldTitle }}</td>

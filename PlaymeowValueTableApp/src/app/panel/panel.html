@@ -1,29 +1,45 @@
 @if (parts(); as p) {
   <h3>
-    <button class="pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin()">{{ pinned() ? '★' : '☆' }}</button>
-    {{ p.tableTitle }} / {{ p.rowLabel }} / {{ p.fieldTitle }}
-  </h3>
-  <div class="k">{{ path() }}</div>
-  <div class="grp">
-    <ng-container i18n>目前值 <b>{{ p.value }}</b></ng-container>
-    @if (p.fieldInfo?.min || p.fieldInfo?.max) {
-      <span class="dim small" i18n>（範圍 {{ p.fieldInfo?.min ?? '' }} ~ {{ p.fieldInfo?.max ?? '' }}）</span>
+    @if (path()) {
+      <button class="pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin()">{{ pinned() ? '★' : '☆' }}</button>
+      {{ p.tableTitle }} / {{ p.rowLabel }} / {{ p.fieldTitle }}
+    } @else {
+      {{ p.tableTitle }} / {{ p.fieldTitle }} <span class="dim small" i18n>所有列</span>
     }
-  </div>
+  </h3>
+  <div class="k">{{ key() }}</div>
+  @let ranged = p.fieldInfo?.min || p.fieldInfo?.max;
+  @if (path() || ranged) {
+    <div class="grp">
+      @if (path()) {
+        <ng-container i18n>目前值 <b>{{ p.value }}</b></ng-container>
+      }
+      @if (ranged) {
+        <span class="dim small" i18n>（範圍 {{ p.fieldInfo?.min ?? '' }} ~ {{ p.fieldInfo?.max ?? '' }}）</span>
+      }
+    </div>
+  }
   @if (!p.fieldInfo?.numeric) {
     <p class="dim" i18n>非數值欄位，只能檢視。</p>
   } @else {
-    <div class="grp">
-      <div class="bar">
-        <input #pv class="num" [value]="valueDraft()" (input)="valueDraft.set(pv.value)">
-        <button class="b" (click)="setValue()" i18n>設值</button>
-        <label title="遊戲每次寫入這一格都會被換回鎖定值" i18n-title>
-          <input #lk type="checkbox" [checked]="lockedValue() !== undefined" (change)="setLock(lk)">&ngsp;<ng-container i18n="lock action|Checkbox that locks the selected cell">鎖定</ng-container>@if (lockedValue() !== undefined) {<ng-container>{{ inParens(lockedValue()!) }}</ng-container>}
-        </label>
+    @if (path()) {
+      <div class="grp">
+        <div class="bar">
+          <input #pv class="num" [value]="valueDraft()" (input)="valueDraft.set(pv.value)">
+          <button class="b" (click)="setValue()" i18n>設值</button>
+          <label title="遊戲每次寫入這一格都會被換回鎖定值" i18n-title>
+            <input #lk type="checkbox" [checked]="lockedValue() !== undefined" (change)="setLock(lk)">&ngsp;<ng-container i18n="lock action|Checkbox that locks the selected cell">鎖定</ng-container>@if (lockedValue() !== undefined) {<ng-container>{{ inParens(lockedValue()!) }}</ng-container>}
+          </label>
+        </div>
       </div>
-    </div>
+    }
     <details #sd class="grp sec" [open]="open()" (toggle)="open.set(sd.open)">
-      <summary><h3 i18n>整欄設定</h3><span class="status" [class.bad]="header().bad">{{ header().text }}</span></summary>
+      <summary><h3>{{ sectionName() }}</h3><span class="status" [class.bad]="header().bad">{{ header().text }}</span></summary>
+      @if (path()) {
+        <div class="dim small note" i18n>只套用到這一格，取代整欄設定；排除的來源或出錯的腳本會保留遊戲的值。</div>
+      } @else if (ownCells()) {
+        <div class="dim small note" i18n>有 {{ ownCells() }} 格有自己的單格設定，整欄設定不套用到那些格。</div>
+      }
       @if (inactive(); as why) {
         <div class="bad small" i18n>未生效：{{ why }}</div>
       }
@@ -117,5 +133,5 @@
     </details>
   }
 } @else {
-  <p class="dim" i18n>點選任一列來設值、鎖定或設定倍率、腳本。</p>
+  <p class="dim" i18n>點選一格來設值、鎖定或設定這一格的倍率、腳本；點選欄位名稱來設定整欄。</p>
 }

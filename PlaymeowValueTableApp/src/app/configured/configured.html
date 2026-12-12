@@ -2,7 +2,7 @@
 @for (e of entries(); track e.key) {
   @if (e.kind === 'field') {
     @if (e.p.fieldInfo; as info) {
-      <tr [class.row]="!!e.target" [class.sel]="selectedField() === e.key" (click)="store.select(e.target)">
+      <tr class="row" [class.sel]="store.selected()?.field === e.key" (click)="store.select({ field: e.key })">
         <td></td>
         <td>{{ e.p.tableTitle }}</td>
         <td i18n>所有列</td>

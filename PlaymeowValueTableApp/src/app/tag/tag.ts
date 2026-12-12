@@ -1,12 +1,33 @@
 import { Component, computed, input } from '@angular/core';
 import type { Field, ReadyValues } from '../../../shared/api';
+import { savedTransform } from '../../../shared/values';
 
-export type TagKind = 'multiplier' | 'script' | 'lock' | 'mixed' | 'absolute' | 'none' | 'applied';
+export type TagKind = 'multiplier' | 'script' | 'cell-multiplier' | 'cell-script' | 'lock' | 'mixed' | 'absolute' | 'none' | 'applied';
 
-/** One definition per tag, shared by the cells, the legend and the write log. */
-export const TAGS: Record<TagKind, { label: string; legend: string; hint: string }> = {
-  multiplier: { label: $localize`倍率`, legend: $localize`有倍率規則`, hint: $localize`這個欄位設了倍率規則，套用到所有列。點選可查看或修改。` },
-  script: { label: $localize`腳本`, legend: $localize`有腳本`, hint: $localize`這個欄位設了腳本，套用到所有列、勾選來源的每次寫入。點選可查看或修改。` },
+/** One definition per tag, shared by the cells, the legend and the write log; css is its look when another kind's. */
+export const TAGS: Record<TagKind, { label: string; legend: string; hint: string; css?: string }> = {
+  multiplier: {
+    label: $localize`倍率`,
+    legend: $localize`整欄設定：倍率`,
+    hint: $localize`這個欄位有整欄設定的倍率，套用到所有列（有單格設定的格子除外）。點選可查看或修改。`,
+  },
+  script: {
+    label: $localize`腳本`,
+    legend: $localize`整欄設定：腳本`,
+    hint: $localize`這個欄位有整欄設定的腳本，套用到所有列（有單格設定的格子除外）、勾選來源的每次寫入。點選可查看或修改。`,
+  },
+  'cell-multiplier': {
+    label: $localize`倍率`,
+    legend: $localize`單格設定：倍率`,
+    hint: $localize`這一格有單格設定的倍率，取代整欄設定。點選可查看或修改。`,
+    css: 'multiplier cell',
+  },
+  'cell-script': {
+    label: $localize`腳本`,
+    legend: $localize`單格設定：腳本`,
+    hint: $localize`這一格有單格設定的腳本，取代整欄設定。點選可查看或修改。`,
+    css: 'script cell',
+  },
   lock: { label: $localize`鎖定`, legend: $localize`已鎖定`, hint: $localize`這一格被鎖定：遊戲每次寫入都會被換回鎖定值。` },
   mixed: {
     label: $localize`混用`,
@@ -23,12 +44,12 @@ export const TAGS: Record<TagKind, { label: string; legend: string; hint: string
     legend: $localize`遊戲不直接寫入，倍率與腳本無效`,
     hint: $localize`遊戲的一般工作從不直接寫入這個欄位（可能只在非工作寫入或讀檔時改變），倍率與腳本都不會作用。`,
   },
-  applied: { label: $localize`規則`, legend: '', hint: $localize`這筆被規則（倍率或腳本）改寫：遊戲寫入的值 → 實際寫入的值。` },
+  applied: { label: $localize`規則`, legend: '', hint: $localize`這筆被規則（倍率或腳本）改寫：遊戲寫入的值 → 實際寫入的值。`, css: 'multiplier' },
 };
 
 export const isTagKind = (s: string | null): s is TagKind => s !== null && Object.hasOwn(TAGS, s);
 
-/** A field's tags: its multiplier or script, and write shapes a multiplier does not fully act on. */
+/** A field's tags: its field transform, and write shapes a multiplier does not fully act on. */
 export function fieldTags(field: Field, key: string, values: ReadyValues | null): TagKind[] {
   const tags: TagKind[] = [];
   const t = values?.transforms[key];
@@ -36,6 +57,12 @@ export function fieldTags(field: Field, key: string, values: ReadyValues | null)
   const shape = field.writes;
   if (field.numeric && shape !== 'relative' && isTagKind(shape)) tags.push(shape);
   return tags;
+}
+
+/** A cell's own tag: its cell transform, if it has one. */
+export function cellTag(path: string, values: ReadyValues | null): TagKind | null {
+  const t = values && savedTransform(values, { cell: path });
+  return t ? (t.script ? 'cell-script' : 'cell-multiplier') : null;
 }
 
 @Component({
@@ -47,5 +74,5 @@ export function fieldTags(field: Field, key: string, values: ReadyValues | null)
 export class Tag {
   readonly kind = input.required<TagKind>();
   protected readonly def = computed(() => TAGS[this.kind()]);
-  protected readonly cssClass = computed(() => (this.kind() === 'applied' ? 'multiplier' : this.kind()));
+  protected readonly cssClass = computed(() => this.def().css ?? this.kind());
 }

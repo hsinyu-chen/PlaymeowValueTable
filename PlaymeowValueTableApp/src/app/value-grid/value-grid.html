@@ -1,48 +1,28 @@
 <table>
-  @if (transposed()) {
-    <thead>
-      <tr>
-        <th i18n>欄位</th>
-        @for (r of rows(); track r.id) {<th [title]="titleTip(r)">{{ rowLabel(r) }}</th>}
-      </tr>
-    </thead>
-    <tbody>
+  <thead>
+    <tr>
+      <th i18n>列</th>
       @for (f of fields(); track f.id) {
-        <tr>
-          <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: f }" />
-          @for (r of rows(); track r.id) {<ng-container *ngTemplateOutlet="cellTpl; context: { $implicit: r, field: f }" />}
-        </tr>
+        @let key = fieldKey(f);
+        <th class="field" [class.sel]="store.selected()?.field === key" [title]="titleTip(f)" (click)="store.select({ field: key })">{{ fieldTitle(f) }}@for (t of tags().get(f.id); track t) {<app-tag [kind]="t" />}</th>
       }
-    </tbody>
-  } @else {
-    <thead>
+    </tr>
+  </thead>
+  <tbody>
+    @for (r of rows(); track r.id) {
       <tr>
-        <th i18n>列</th>
-        @for (f of fields(); track f.id) {<ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: f }" />}
+        <th [title]="titleTip(r)">{{ rowLabel(r) }}</th>
+        @for (f of fields(); track f.id) {
+          @let value = r.cells[f.id];
+          @if (value === undefined) {
+            <td></td>
+          } @else {
+            @let p = path(r, f);
+            <td class="cell" [class.v]="f.numeric" [class.text]="!f.numeric" [class.sel]="store.selected()?.cell === p"
+                [attr.title]="f.numeric ? null : value" (click)="store.select({ cell: p })"><span class="val">{{ value }}</span>@if (cellTag(p); as t) {<app-tag [kind]="t" />}@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" title="已釘選" i18n-title="pinned marker|Tooltip of the star on a pinned cell">★</span>}</td>
+          }
+        }
       </tr>
-    </thead>
-    <tbody>
-      @for (r of rows(); track r.id) {
-        <tr>
-          <th [title]="titleTip(r)">{{ rowLabel(r) }}</th>
-          @for (f of fields(); track f.id) {<ng-container *ngTemplateOutlet="cellTpl; context: { $implicit: r, field: f }" />}
-        </tr>
-      }
-    </tbody>
-  }
+    }
+  </tbody>
 </table>
-
-<ng-template #fieldTpl let-f>
-  <th class="field" [title]="titleTip(f)" (click)="selectField(f)">{{ fieldTitle(f) }}@for (t of tags().get(f.id); track t) {<app-tag [kind]="t" />}</th>
-</ng-template>
-
-<ng-template #cellTpl let-r let-f="field">
-  @let value = r.cells[f.id];
-  @if (value === undefined) {
-    <td></td>
-  } @else {
-    @let p = path(r, f);
-    <td class="cell" [class.v]="f.numeric" [class.text]="!f.numeric" [class.sel]="store.selected() === p"
-        [attr.title]="f.numeric ? null : value" (click)="store.select(p)"><span class="val">{{ value }}</span>@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" title="已釘選" i18n-title="pinned marker|Tooltip of the star on a pinned cell">★</span>}</td>
-  }
-</ng-template>

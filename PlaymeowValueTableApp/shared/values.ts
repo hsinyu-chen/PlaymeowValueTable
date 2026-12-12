@@ -1,5 +1,5 @@
 import type {
-  Client, Field, LogEntry, ReadyValues, Row, Sources, Table, Transform, TransformArgs, WriteShape,
+  Client, Field, LogEntry, ReadyValues, Row, Sources, Table, Transform, TransformArgs, TransformTarget, Transforms, WriteShape,
 } from './api';
 
 export const ID_FIELD = 'id';
@@ -96,12 +96,6 @@ export function pathParts(idx: ValueIndex, path: string): PathParts {
   };
 }
 
-/** Where selecting a whole field lands: the first row that has the cell, since a field's rule covers every row. */
-export function firstCellPath(table: Table, field: string): string | undefined {
-  const row = table.rows.find(r => r.cells[field] !== undefined);
-  return row && cellPath(table.id, field, row.id);
-}
-
 /** "<table>.<field>" → "<table title>.<field title>", falling back to raw keys. */
 export function fieldTitle(idx: ValueIndex, key: string): string {
   const [table = '', field = ''] = key.split('.');
@@ -135,24 +129,50 @@ export const describeLogSource = (idx: ValueIndex, e: LogEntry): SourceDescripti
 /** A transform's effect as edited: a multiplier, or a script's source. */
 export type TransformEdit = { effect: 'multiplier'; inc: number | null; dec: number | null } | { effect: 'script'; source: string };
 
-/** The exclusions an edit starts from: the saved ones, plus "absolute" unless a script is saved, so a new script acts on "self ± …" writes only. */
-export function startingExcluded(saved: Transform | null): Set<string> {
-  const excluded = new Set(saved?.excluded);
-  if (!saved?.script) excluded.add(ABSOLUTE_SOURCE);
+const own = <T>(record: Record<string, T>, key: string) => (Object.hasOwn(record, key) ? record[key] : undefined);
+
+/** The field key of a transform target; a cell's is its field's, whose write sources it shares. */
+export const targetField = (target: TransformTarget) => (target.cell !== undefined ? fieldKey(target.cell) : target.field);
+
+/** The transform the target itself has saved: the field's, or the cell's own (never its field's); null when none. */
+export const savedTransform = (saved: Transforms, target: TransformTarget): Transform | null =>
+  (target.cell !== undefined ? own(saved.cellTransforms, target.cell) : own(saved.transforms, target.field)) ?? null;
+
+/** The transform that acts on a cell's writes: its own cell transform, else its field's; null when neither has one. */
+export type GoverningTransform = { target: TransformTarget; transform: Transform };
+
+export function governingTransform(saved: Transforms, path: string): GoverningTransform | null {
+  const cell = own(saved.cellTransforms, path);
+  if (cell) return { target: { cell: path }, transform: cell };
+  const field = fieldKey(path), t = own(saved.transforms, field);
+  return t ? { target: { field }, transform: t } : null;
+}
+
+/**
+ * The exclusions an edit of the target starts from: its saved ones, plus "absolute" unless it has a saved script, so a new
+ * script acts on "self ± …" writes only.
+ */
+export function startingExcluded(saved: Transforms, target: TransformTarget): Set<string> {
+  const t = savedTransform(saved, target);
+  const excluded = new Set(t?.excluded);
+  if (!t?.script) excluded.add(ABSOLUTE_SOURCE);
   return excluded;
 }
 
 /**
- * The `transform` op args for an edit; every client edits through this. Exclusions keep only the field's listed "self ± …"
- * sources, or without that list the saved ones; "absolute" stays excluded only for a script, as a multiplier never acts on it.
+ * The `transform` op args for an edit of the target; every client edits through this. Exclusions keep only the field's
+ * listed "self ± …" sources, or without that list the target's saved ones; "absolute" stays excluded only for a script, as
+ * a multiplier never acts on it.
  */
-export function transformArgs(field: string, edit: TransformEdit, excluded: ReadonlySet<string>, sources: Sources | undefined, saved: Transform | null): TransformArgs {
+export function transformArgs(
+  saved: Transforms, target: TransformTarget, edit: TransformEdit, excluded: ReadonlySet<string>, sources: Sources | undefined,
+): TransformArgs {
   const relative = sources?.relative.length
     ? sources.relative.map(r => r.key).filter(k => excluded.has(k))
-    : (saved?.excluded ?? []).filter(k => k !== ABSOLUTE_SOURCE);
+    : (savedTransform(saved, target)?.excluded ?? []).filter(k => k !== ABSOLUTE_SOURCE);
   return edit.effect === 'multiplier'
-    ? { field, excluded: relative, multiplier: { inc: edit.inc, dec: edit.dec } }
-    : { field, excluded: excluded.has(ABSOLUTE_SOURCE) ? [...relative, ABSOLUTE_SOURCE] : relative, script: edit.source };
+    ? { ...target, excluded: relative, multiplier: { inc: edit.inc, dec: edit.dec } }
+    : { ...target, excluded: excluded.has(ABSOLUTE_SOURCE) ? [...relative, ABSOLUTE_SOURCE] : relative, script: edit.source };
 }
 
 /** Why a transform acts on no write: the mod's reason its script does not run, or it applies to none of the field's sources. */
@@ -172,27 +192,18 @@ export const transformState = (t: Transform): TransformState =>
   transformInactive(t) ? 'inactive' : t.script?.errors ? 'failing' : 'active';
 
 /**
- * One entry of the 已設定 list, keyed by its field key or cell path. A transform lists as its field, or as the field's
- * only cell when it has exactly one; a locked cell lists as itself, once even when it is that only cell.
+ * One entry of the 已設定 list, keyed by its field key or cell path: every field transform as its field, then every cell
+ * with a cell transform or a lock as that cell, once; a cell entry's transform is the cell's own.
  */
 export type SettingEntry =
   | { kind: 'field'; key: string; transform: Transform }
   | { kind: 'cell'; key: string; transform: Transform | null };
 
-export function settingEntries(values: ReadyValues | null, idx: ValueIndex): SettingEntry[] {
+export function settingEntries(values: ReadyValues | null): SettingEntry[] {
   if (!values) return [];
-  const entries: SettingEntry[] = [];
-  const listed = new Set<string>();
-  for (const [key, transform] of Object.entries(values.transforms)) {
-    const [table = '', field = ''] = key.split('.');
-    const rows = idx[table]?.table.rows.filter(r => r.cells[field] !== undefined) ?? [];
-    if (rows.length === 1) {
-      const path = cellPath(table, field, rows[0].id);
-      entries.push({ kind: 'cell', key: path, transform });
-      listed.add(path);
-    } else entries.push({ kind: 'field', key, transform });
-  }
-  for (const path of Object.keys(values.locks)) if (!listed.has(path)) entries.push({ kind: 'cell', key: path, transform: null });
+  const entries: SettingEntry[] = Object.entries(values.transforms).map(([key, transform]) => ({ kind: 'field', key, transform }));
+  for (const [key, transform] of Object.entries(values.cellTransforms)) entries.push({ kind: 'cell', key, transform });
+  for (const path of Object.keys(values.locks)) if (!Object.hasOwn(values.cellTransforms, path)) entries.push({ kind: 'cell', key: path, transform: null });
   return entries;
 }
 

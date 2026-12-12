@@ -1,19 +1,21 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
-import type { SetArgs, Sources, TransformArgs } from '../../../shared/api';
+import type { SetArgs, Sources, Transform, TransformArgs } from '../../../shared/api';
 import {
-  ABSOLUTE_SOURCE, type TransformEdit, type ValueIndex, describeSource, fieldKey, pathParts, startingExcluded, transformArgs, transformInactive,
+  ABSOLUTE_SOURCE, type TransformEdit, type ValueIndex, cellPath, describeSource, fieldKey, governingTransform, pathParts, savedTransform,
+  startingExcluded, targetField, transformArgs, transformInactive,
 } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { TAGS } from '../tag/tag';
-import { inParens, inactiveText, pinTip, sourceText, transformStatus, withDetail } from '../texts';
+import { TRANSFORM_NAME, inParens, inactiveText, pinTip, sourceText, transformStatus, withDetail } from '../texts';
 import { ToastService } from '../toast';
 
 type Effect = 'multiplier' | 'script';
 
 /**
- * The selected cell: set value, lock, and the field's one transform (a multiplier or a script behind one source checklist).
- * Inputs are drafts: a refresh never replaces them; they reset when the selection changes,
- * after this panel's own write, or when the saved transform itself changes.
+ * The selection: a field with its field transform, or a cell with set value, lock and its cell transform (a multiplier or a
+ * script behind one source checklist). A cell without a transform of its own shows the one that acts on it; editing there
+ * creates the cell's own. Inputs are drafts: a refresh never replaces them; they reset when the selection changes, after
+ * this panel's own write, or when the saved transform itself changes.
  */
 @Component({
   selector: 'app-panel',
@@ -24,22 +26,35 @@ export class Panel {
   private readonly store = inject(GameStore);
   private readonly toast = inject(ToastService);
 
-  protected readonly path = this.store.selected;
-  protected readonly parts = computed(() => {
-    const path = this.path();
-    return path && this.store.values() ? pathParts(this.store.index(), path) : null;
-  });
+  protected readonly target = this.store.selected;
+  /** The selected cell; null when a field is selected. */
+  protected readonly path = computed(() => this.target()?.cell ?? null);
   protected readonly field = computed(() => {
-    const path = this.path();
-    return path ? fieldKey(path) : null;
+    const t = this.target();
+    return t ? targetField(t) : null;
+  });
+  /** The selected field key or cell path. */
+  protected readonly key = computed(() => this.path() ?? this.field());
+  protected readonly parts = computed(() => {
+    const field = this.field();
+    if (!field || !this.store.values()) return null;
+    const [table = '', name = ''] = field.split('.');
+    return pathParts(this.store.index(), this.path() ?? cellPath(table, name, ''));
   });
   protected readonly lockedValue = computed(() => {
     const path = this.path();
     return path ? this.store.values()?.locks[path] : undefined;
   });
+  /** The transform the selection itself has saved. */
   protected readonly transform = computed(() => {
-    const field = this.field();
-    return (field && this.store.values()?.transforms[field]) || null;
+    const t = this.target(), values = this.store.values();
+    return t && values ? savedTransform(values, t) : null;
+  });
+  protected readonly sectionName = computed(() => TRANSFORM_NAME[this.path() ? 'cell' : 'field']);
+  /** For a field, how many of its cells have a cell transform of their own, which its field transform does not reach. */
+  protected readonly ownCells = computed(() => {
+    const field = this.path() ? null : this.field();
+    return field ? Object.keys(this.store.values()?.cellTransforms ?? {}).filter(p => fieldKey(p) === field).length : 0;
   });
   protected readonly engineError = computed(() => this.store.state()?.scriptEngineError ?? null);
   /** Why the transform acts on no write, unless it is the engine failure, which the script section reports itself. */
@@ -48,17 +63,20 @@ export class Panel {
     return i && !(i.cause === 'script' && i.reason === this.engineError()) ? inactiveText(i) : null;
   });
 
-  /** The section header's state, readable while the section is closed. */
+  /** The section header's state, readable while the section is closed; for a cell without its own, the one that acts on it. */
   protected readonly header = computed(() => {
-    const t = this.transform();
-    if (!t) return { text: $localize`未設定`, bad: false };
-    const s = transformStatus(t);
-    return { text: withDetail(TAGS[s.kind].label, s.text), bad: s.bad };
+    const own = this.transform();
+    if (own) return { text: summary(own), bad: transformStatus(own).bad };
+    const path = this.path(), values = this.store.values();
+    const acting = path && values ? governingTransform(values, path) : null;
+    return acting
+      ? { text: $localize`目前套用：${TRANSFORM_NAME.field}:name:（${summary(acting.transform)}:summary:）`, bad: transformStatus(acting.transform).bad }
+      : { text: $localize`未設定`, bad: false };
   });
-  /** The section starts open when the field has a transform; the user's toggle lasts until the selection or the effect changes. */
+  /** The section starts open when the selection has its own transform; the user's toggle lasts until the selection or the effect changes. */
   private readonly sectionKey = computed(() => {
     const t = this.transform();
-    return `${this.field()}|${t ? (t.script ? 'script' : 'multiplier') : ''}`;
+    return `${this.key()}|${t ? (t.script ? 'script' : 'multiplier') : ''}`;
   });
   protected readonly open = linkedSignal({ source: this.sectionKey, computation: () => untracked(() => !!this.transform()) });
   protected readonly pinned = computed(() => {
@@ -70,15 +88,15 @@ export class Panel {
 
   /** Bumped after this panel's own successful write, to reset the drafts. */
   private readonly written = signal(0);
-  private readonly cellKey = computed(() => `${this.path()}|${this.written()}`);
+  private readonly draftKey = computed(() => `${this.key()}|${this.written()}`);
   /** The saved setting without the script's run counters, so a failing script does not reset what is being typed. */
   private readonly savedKey = computed(() => {
     const t = this.transform();
-    return `${this.cellKey()}|${JSON.stringify(t && [t.excluded, t.multiplier, t.script?.source])}`;
+    return `${this.draftKey()}|${JSON.stringify(t && [t.excluded, t.multiplier, t.script?.source])}`;
   });
 
   protected readonly valueDraft = linkedSignal({
-    source: this.cellKey,
+    source: this.draftKey,
     computation: () => untracked(() => this.parts()?.value ?? ''),
   });
   protected readonly effectDraft = linkedSignal<string, Effect>({
@@ -88,7 +106,13 @@ export class Panel {
   protected readonly incDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => text(this.transform()?.multiplier?.inc)) });
   protected readonly decDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => text(this.transform()?.multiplier?.dec)) });
   protected readonly scriptDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => this.transform()?.script?.source ?? '') });
-  protected readonly excludedDraft = linkedSignal({ source: this.savedKey, computation: () => untracked(() => startingExcluded(this.transform())) });
+  protected readonly excludedDraft = linkedSignal({
+    source: this.savedKey,
+    computation: () => untracked(() => {
+      const t = this.target(), values = this.store.values();
+      return t && values ? startingExcluded(values, t) : new Set<string>();
+    }),
+  });
 
   protected readonly sources = resource({
     params: () => (this.parts()?.fieldInfo?.numeric ? this.field() ?? undefined : undefined),
@@ -148,8 +172,8 @@ export class Panel {
   }
 
   protected save() {
-    const field = this.field();
-    if (!field) return;
+    const target = this.target(), values = this.store.values();
+    if (!target || !values) return;
     let edit: TransformEdit, done: string;
     if (this.effectDraft() === 'multiplier') {
       const inc = number(this.incDraft()), dec = number(this.decDraft());
@@ -158,19 +182,19 @@ export class Panel {
         return;
       }
       edit = { effect: 'multiplier', inc, dec };
-      done = inc === null && dec === null ? CLEARED : $localize`倍率已儲存`;
+      done = inc === null && dec === null ? this.cleared() : $localize`倍率已儲存`;
     } else {
       const source = this.scriptDraft().trim();
       edit = { effect: 'script', source };
-      done = source ? $localize`腳本已儲存` : CLEARED;
+      done = source ? $localize`腳本已儲存` : this.cleared();
     }
-    const args = transformArgs(field, edit, this.excludedDraft(), this.loadedSources(), this.transform());
+    const args = transformArgs(values, target, edit, this.excludedDraft(), this.loadedSources());
     void this.write(() => this.store.api('transform', args), done);
   }
 
   protected clear() {
-    const field = this.field();
-    if (field) void this.write(() => this.store.api('transform', { field } satisfies TransformArgs), CLEARED);
+    const target = this.target();
+    if (target) void this.write(() => this.store.api('transform', { ...target } satisfies TransformArgs), this.cleared());
   }
 
   protected async copy(text: string) {
@@ -182,16 +206,24 @@ export class Panel {
     }
   }
 
+  private cleared() {
+    return $localize`${this.sectionName()}:name:已清除`;
+  }
+
   private async write(call: () => Promise<unknown>, done: string) {
-    const path = this.path();
+    const key = this.key();
     const ok = await this.store.act(call, done);
-    // Only reset drafts of the cell written: the user may have moved on and be typing elsewhere.
-    if (ok && this.path() === path) this.written.update(n => n + 1);
+    // Only reset drafts of the selection written: the user may have moved on and be typing elsewhere.
+    if (ok && this.key() === key) this.written.update(n => n + 1);
     return ok;
   }
 }
 
-const CLEARED = $localize`整欄設定已清除`;
+/** A transform in a few words: its effect and state. */
+const summary = (t: Transform) => {
+  const s = transformStatus(t);
+  return withDetail(TAGS[s.kind].label, s.text);
+};
 const keyText = (idx: ValueIndex, key: string) => sourceText(describeSource(idx, key));
 const text = (v: number | null | undefined) => (v == null ? '' : String(v));
 const number = (s: string) => (s.trim() === '' ? null : Number(s.trim()));

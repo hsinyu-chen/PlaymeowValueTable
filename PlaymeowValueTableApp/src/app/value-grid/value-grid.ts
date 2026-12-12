@@ -1,17 +1,13 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import type { Field, Row } from '../../../shared/api';
-import { type VisibleTable, cellPath, fieldTitleOf, firstCellPath, rowLabel, titleTip } from '../../../shared/values';
+import { type VisibleTable, cellPath, fieldTitleOf, rowLabel, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
-import { Tag, fieldTags } from '../tag/tag';
+import { Tag, cellTag, fieldTags } from '../tag/tag';
 
-/** Tables at least this many times wider (visible fields) than tall (rows) show fields as rows. */
-const TRANSPOSE_RATIO = 3;
-
-/** One table as a grid: rows × fields, or fields × rows when the table is a single row or much wider than tall. */
+/** One table as a grid of rows × fields: a field's header selects the field, a cell the cell. */
 @Component({
   selector: 'app-value-grid',
-  imports: [Tag, NgTemplateOutlet],
+  imports: [Tag],
   templateUrl: './value-grid.html',
   styleUrl: './value-grid.scss',
 })
@@ -21,19 +17,19 @@ export class ValueGrid {
 
   protected readonly rows = computed(() => this.table().table.rows);
   protected readonly fields = computed(() => this.table().fields);
-  protected readonly transposed = computed(() => {
-    const rows = this.rows().length;
-    return rows === 1 || this.fields().length >= TRANSPOSE_RATIO * rows;
-  });
   protected readonly tags = computed(() => {
-    const id = this.table().table.id, values = this.store.values();
-    return new Map(this.fields().map(f => [f.id, fieldTags(f, `${id}.${f.id}`, values)]));
+    const values = this.store.values();
+    return new Map(this.fields().map(f => [f.id, fieldTags(f, this.fieldKey(f), values)]));
   });
   protected readonly pinned = computed(() => new Set(this.store.pins()));
 
   protected readonly fieldTitle = fieldTitleOf;
   protected readonly rowLabel = rowLabel;
   protected readonly titleTip = titleTip;
+
+  protected fieldKey(field: Field) {
+    return `${this.table().table.id}.${field.id}`;
+  }
 
   protected path(row: Row, field: Field) {
     return cellPath(this.table().table.id, field.id, row.id);
@@ -43,8 +39,7 @@ export class ValueGrid {
     return this.store.values()?.locks[path] !== undefined;
   }
 
-  protected selectField(field: Field) {
-    const path = firstCellPath(this.table().table, field.id);
-    if (path) this.store.select(path);
+  protected cellTag(path: string) {
+    return cellTag(path, this.store.values());
   }
 }

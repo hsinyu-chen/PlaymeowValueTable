@@ -10,6 +10,7 @@ th.field {
   cursor: pointer;
 
   &:hover { color: var(--text); }
+  &.sel { background: var(--sel); color: var(--text); }
 }
 
 td.cell {

@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
-import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, valueMatches } from '../../../shared/values';
+import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, targetField, valueMatches } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
 import { Configured } from '../configured/configured';
 import { GameStore } from '../game/game-store';
@@ -36,7 +36,8 @@ export class ValuesTab {
   protected readonly shapes = SHAPES;
   protected readonly hiddenShapes = signal<ReadonlySet<Shape>>(new Set(['absolute', 'none']));
   protected readonly legendOpen = signal(false);
-  protected readonly legend = (['mixed', 'absolute', 'none', 'multiplier', 'script', 'lock'] as const).map(kind => ({ kind, text: TAGS[kind].legend }));
+  protected readonly legend = (['mixed', 'absolute', 'none', 'multiplier', 'script', 'cell-multiplier', 'cell-script', 'lock'] as const)
+    .map(kind => ({ kind, text: TAGS[kind].legend }));
 
   private readonly filters = computed<FieldFilters>(() => ({ onlyNumeric: this.onlyNumeric(), hiddenShapes: this.hiddenShapes() }));
 
@@ -49,8 +50,11 @@ export class ValuesTab {
     });
   });
 
-  /** Follows the selected cell's table; picking a table in the list overrides it until the next selection. */
-  private readonly picked = linkedSignal<string | null>(() => this.store.selected()?.split('.')[1] ?? null);
+  /** Follows the selected field's or cell's table; picking a table in the list overrides it until the next selection. */
+  private readonly picked = linkedSignal<string | null>(() => {
+    const s = this.store.selected();
+    return s ? targetField(s).split('.')[0] : null;
+  });
   protected readonly current = computed(() => {
     const tables = this.tables(), id = this.picked();
     return tables.find(t => t.table.id === id) ?? tables[0] ?? null;

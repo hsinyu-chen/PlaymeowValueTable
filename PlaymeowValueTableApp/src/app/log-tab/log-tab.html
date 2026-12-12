@@ -9,7 +9,7 @@
     <thead><tr><th i18n>時間</th><th i18n>表</th><th i18n>列</th><th i18n>欄位</th><th i18n>變化</th><th i18n>來源</th></tr></thead>
     <tbody>
       @for (r of view(); track r.e) {
-        <tr class="row" [class.sel]="store.selected() === r.e.path" (click)="store.select(r.e.path)">
+        <tr class="row" [class.sel]="store.selected()?.cell === r.e.path" (click)="store.select({ cell: r.e.path })">
           <td class="dim">{{ r.e.time }}</td>
           <td>{{ r.p.tableTitle }}</td>
           <td>{{ r.p.rowLabel }}</td>

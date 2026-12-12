@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { ErrorBody, GameState, PinArgs, ReadyValues, Reply, Values } from '../../../shared/api';
+import type { ErrorBody, GameState, PinArgs, ReadyValues, Reply, TransformTarget, Values } from '../../../shared/api';
 import { type Compatibility, HelloGate } from '../../../shared/compat';
 import { errorText } from '../../../shared/errors';
 import { translateValues } from '../../../shared/titles';
@@ -37,9 +37,12 @@ export class GameStore {
     return v && this.showTranslated() ? translateValues(v) : v;
   });
   readonly index = computed(() => buildIndex(this.values()));
-  readonly settings = computed(() => settingEntries(this.values(), this.index()));
-  /** Selecting the same cell again notifies again, so views that follow the selection (the grid's table) return to it. */
-  readonly selected = signal<string | null>(null, { equal: () => false });
+  readonly settings = computed(() => settingEntries(this.values()));
+  /**
+   * A field (the panel shows its field transform) or a cell (value, lock and its cell transform). Selecting the same one
+   * again notifies again, so views that follow the selection (the grid's table) return to it.
+   */
+  readonly selected = signal<TransformTarget | null>(null, { equal: () => false });
   /** Pinned cell paths in pin order, kept by the mod per game install. */
   readonly pins = computed<readonly string[]>(() => this.values()?.pins ?? []);
 
@@ -114,8 +117,8 @@ export class GameStore {
     return v;
   }
 
-  select(path: string) {
-    if (path) this.selected.set(path);
+  select(target: TransformTarget) {
+    this.selected.set(target);
   }
 
   /** Runs a write, reports it, then reloads the values. Resolves to whether the write succeeded. */

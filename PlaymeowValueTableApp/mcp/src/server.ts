@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import type {
-  GameState, LogReply, PinArgs, ReadyValues, SetArgs, Sources, TitlesArgs, Transform, TransformArgs, Values,
+  GameState, LogReply, PinArgs, ReadyValues, SetArgs, Sources, TitlesArgs, Transform, TransformArgs, TransformTarget, Transforms, Values,
 } from '../../shared/api';
 import { CLIENT_VERSION } from '../../shared/compat';
 import { NEXT_CONDITIONS, START_CONDITIONS, type ScanHit, type ScanSession, scanNext, scanStart } from '../../shared/scan';
@@ -11,7 +11,7 @@ import {
 } from '../../shared/titles';
 import {
   ABSOLUTE_SOURCE, type PathParts, type TransformEdit, type ValueIndex, buildIndex, cellPath, cells, describeLogSource, describeSource,
-  fieldKey, logMatches, pathParts, startingExcluded, transformArgs, transformState, valueMatches,
+  fieldKey, governingTransform, logMatches, pathParts, savedTransform, startingExcluded, targetField, transformArgs, transformState, valueMatches,
 } from '../../shared/values';
 import { GameError, callGame, knownCompatibility, listGames } from './pipe';
 import { ERROR_TEXT, sourceText, titleFileErrorText } from './texts';
@@ -25,8 +25,8 @@ const server = new McpServer(
   {
     instructions: [
       `${SCOPE} Use these tools only when the user asks to inspect or change in-game values of such a game; not for anything else.`,
-      'They read values, write sources and the write log, and they change things: set or lock a cell, pin it, or put a multiplier or a script on a field. ' +
-        'A multiplier or a script applies to every row of its field and persists for that game install, as do locks and pins.',
+      'They read values, write sources and the write log, and they change things: set or lock a cell, pin it, or put a multiplier or a script on a field or a cell. ' +
+        'A field transform applies to every row of its field; a cell transform applies to one cell and replaces its field\'s there. Both persist for that game install, as do locks and pins.',
       'For a request like "make money come in 10x faster":',
       '1. find_values with the field\'s title in the game\'s own language (titles come from the game data, e.g. 金錢 for money in a Chinese game). Results are grouped by field.',
       '2. inspect_field on the field before changing anything: its values, its current transform, locks, pins and write sources.',
@@ -34,6 +34,7 @@ const server = new McpServer(
         'If the field has no relative sources (it is only ever set outright or recomputed), a multiplier does nothing: use set_value or set_lock instead. ' +
         'Exclude relative sources that should not scale.',
       '4. Use a script (a C# expression whose value is written) for anything else, e.g. a floor, or acting on direct sets and recomputes.',
+      'To change one row only (e.g. one character\'s affection), give set_transform the cell instead of the field.',
       'Tell the user what you changed and how to undo it (set_transform with effect "none", set_lock off, pin off). Values written by set_value reach the save within seconds.',
       'Table, field and row titles are the game\'s own, in its language. Users may have translated them: tools then show "<translation> (<original>)", and searches match either. ' +
         'To translate the value table\'s names (e.g. "translate this game\'s value table into English"), use export_names, then import_names.',
@@ -48,6 +49,12 @@ const scans = new Map<string, { session: ScanSession; hits: ScanHit[] }>();
 const game = z.string().optional().describe('Game id from list_games. Optional when exactly one game is running.');
 const fieldArg = z.string().describe('Field key "<table>.<field>", i.e. the middle of a path db.<table>.<field>.<row>.');
 const pathArg = z.string().describe('Cell path db.<table>.<field>.<row>, from find_values or inspect_field.');
+/** Which transform acts on a cell's writes: its own cell transform, its field's, or none. */
+const governedBy = (values: Transforms, path: string) => {
+  const g = governingTransform(values, path);
+  return g ? (g.target.cell !== undefined ? 'cell' : 'field') : null;
+};
+const CELL_PATH = /^db\.[^.]+\.[^.]+\.[^.]+$/;
 
 type Result = { content: { type: 'text'; text: string }[]; isError?: boolean };
 const ok = (data: unknown): Result => ({ content: [{ type: 'text', text: JSON.stringify(data) }] });
@@ -114,7 +121,7 @@ const fieldNamed = (p: PathParts) => named(`${p.tableTitle}.${p.fieldTitle}`,
 const cut = (s: string | null) => (s !== null && s.length > LOG_TEXT_MAX ? s.slice(0, LOG_TEXT_MAX) + '…' : s);
 
 /** A transform as tools show it: the effect, its filter, and whether it acts on direct sets / recomputes. */
-function transformView(t: Transform | undefined) {
+function transformView(t: Transform | null | undefined) {
   if (!t) return null;
   const base = {
     excluded: t.excluded.filter(k => k !== ABSOLUTE_SOURCE),
@@ -149,8 +156,8 @@ server.registerTool(
   {
     description:
       `${SCOPE} Searches numeric db cells by table, row or field title (translated or original) or id, or path (case-insensitive), and groups the matches by field. ` +
-      'Each field lists its key "<table>.<field>", titles, how the game writes it, whether it has a multiplier or a script, ' +
-      'and its matching cells (path db.<table>.<field>.<row>, row, value, lock, pin).',
+      'Each field lists its key "<table>.<field>", titles, how the game writes it, whether it has a field transform (multiplier or script), ' +
+      'and its matching cells (path db.<table>.<field>.<row>, row, value, lock, pin, and governedBy: whether its own cell transform, its field\'s or none acts on its writes).',
     inputSchema: z.object({
       game,
       query: z.string().min(1).describe('Text to look for in table/row/field titles, ids or the path.'),
@@ -177,7 +184,10 @@ server.registerTool(
         groups.set(key, g);
       }
       if (++g.cells <= cellsPerField)
-        g.paths.push({ path: c.path, row: titlesOf(pathParts(idx, c.path)).row, value: c.value, lock: values.locks[c.path] ?? null, pinned: pins.has(c.path) });
+        g.paths.push({
+          path: c.path, row: titlesOf(pathParts(idx, c.path)).row, value: c.value, lock: values.locks[c.path] ?? null, pinned: pins.has(c.path),
+          governedBy: governedBy(values, c.path),
+        });
     }
     const fields = [...groups.values()];
     return ok({ cells: total, fieldCount: fields.length, fields: fields.slice(0, limit) });
@@ -188,7 +198,8 @@ server.registerTool(
   'inspect_field',
   {
     description:
-      `${SCOPE} One field's full state: type, range, every row's value with its lock and pin, the transform (multiplier or script, ` +
+      `${SCOPE} One field's full state: type, range, every row's value with its lock, pin and governedBy (whether its own cell transform, ` +
+      'the field\'s or none acts on its writes), the field transform and every cell transform of the field (multiplier or script, ' +
       'its excluded sources, whether a script acts on direct sets, whether it applies to no source, script errors), ' +
       'the game\'s write sources with counts, and the mod\'s script engine and data file errors. Read it before changing the field.',
     inputSchema: z.object({
@@ -220,9 +231,14 @@ server.registerTool(
       rowCount: rows.length,
       rows: rows.slice(0, maxRows).map(r => {
         const path = cellPath(table.id, f.id, r.id);
-        return { path, row: titlesOf(pathParts(idx, path)).row, value: r.cells[f.id], lock: values.locks[path] ?? null, pinned: values.pins.includes(path) };
+        return {
+          path, row: titlesOf(pathParts(idx, path)).row, value: r.cells[f.id], lock: values.locks[path] ?? null, pinned: values.pins.includes(path),
+          governedBy: governedBy(values, path),
+        };
       }),
       transform: transformView(t),
+      cellTransforms: Object.entries(values.cellTransforms).filter(([p]) => fieldKey(p) === field)
+        .map(([path, ct]) => ({ path, row: titlesOf(pathParts(idx, path)).row, transform: transformView(ct) })),
       locks: Object.entries(values.locks).filter(([p]) => paths.has(p)).map(([path, value]) => ({ path, value })),
       pins: values.pins.filter(p => paths.has(p)),
       writeSources: {
@@ -269,38 +285,47 @@ server.registerTool(
   'set_transform',
   {
     description:
-      `${SCOPE} Sets the field's one transform, for every row. Partial: anything omitted keeps the field's saved state. ` +
+      `${SCOPE} Sets the transform of a field (field transform, every row) or of one cell (cell transform); pass field or cell, not both. ` +
+      'A cell transform replaces its field\'s for that cell entirely: a source it excludes, or a script failure, keeps the game\'s value there. ' +
+      'Partial: anything omitted keeps the target\'s own saved state; a new cell transform starts empty, not from its field\'s. ' +
       'effect "multiplier" scales the game\'s "self ± …" changes (inc for gains, dec for losses; null leaves that direction alone); ' +
       'effect "script" writes the value of a C# expression (variables old, next, delta, source, row; field("<field>"), get("db.<table>.<field>.<row>"), Math.*), ' +
-      'compiled by the mod, which rejects one that does not compile; effect "none" removes the transform and takes no other argument. ' +
+      'compiled by the mod, which rejects one that does not compile; effect "none" removes the target\'s transform and takes no other argument ' +
+      '(a cell transform can be removed after its cell is gone). ' +
       'excluded lists relative source keys (from inspect_field) the transform skips. directSets (script only) runs the script also on direct sets and recomputes; ' +
       'a new script starts without them. Returns the saved transform.',
     inputSchema: z.object({
       game,
-      field: fieldArg,
+      field: fieldArg.optional(),
+      cell: z.string().optional().describe('Cell path db.<table>.<field>.<row> (from find_values or inspect_field), for a transform on that cell only.'),
       effect: z.enum(['multiplier', 'script', 'none']).optional().describe('Omitted: the saved effect, or the one inc/dec/script implies.'),
       inc: z.number().nullable().optional().describe('Multiplier for increases; null = leave increases alone.'),
       dec: z.number().nullable().optional().describe('Multiplier for decreases; null = leave decreases alone.'),
       script: z.string().optional().describe('C# expression; its value is written.'),
-      excluded: z.array(z.string()).optional().describe('Every relative source key to skip; replaces the saved list.'),
+      excluded: z.array(z.string()).optional().describe('Every relative source key (of the field) to skip; replaces the saved list.'),
       directSets: z.boolean().optional().describe('Script only: also run on direct sets and recomputes.'),
     }),
     annotations: { ...WRITE, idempotentHint: true },
   },
-  ({ game: requested, field, effect, inc, dec, script, excluded, directSets }) => guarded(async () => {
+  ({ game: requested, field, cell, effect, inc, dec, script, excluded, directSets }) => guarded(async () => {
+    if ((field === undefined) === (cell === undefined)) return fail('Pass field (every row) or cell (one cell), exactly one.');
+    if (cell !== undefined && !CELL_PATH.test(cell)) return fail(`"${cell}" is not a cell path db.<table>.<field>.<row>.`);
+    const target: TransformTarget = cell !== undefined ? { cell } : { field: field! };
     const g = resolveGame(requested);
     const values = await readyValues(g);
-    knownField(buildIndex(values), field);
-    const saved = values.transforms[field] ?? null;
+    // Removing a cell's transform takes any cell path, also one whose cell is gone.
+    if (cell === undefined || effect !== 'none') knownField(buildIndex(values), targetField(target));
+    if (cell !== undefined && effect !== 'none') knownCell(values, cell);
+    const saved = savedTransform(values, target);
     if (effect === 'none') {
       if ([inc, dec, script, excluded, directSets].some(x => x !== undefined)) return fail('effect "none" removes the transform; pass no other setting with it.');
-      await callGame(g, 'transform', { field } satisfies TransformArgs);
-      return ok({ field, transform: null });
+      await callGame(g, 'transform', { ...target } satisfies TransformArgs);
+      return ok({ ...target, transform: null });
     }
     const multiplierGiven = inc !== undefined || dec !== undefined;
     if (multiplierGiven && script !== undefined) return fail('Give inc/dec (multiplier) or script, not both.');
     const kind = effect ?? (script !== undefined ? 'script' : multiplierGiven ? 'multiplier' : saved ? (saved.script ? 'script' : 'multiplier') : null);
-    if (!kind) return fail('The field has no transform: give effect "multiplier" with inc/dec, or effect "script" with script.');
+    if (!kind) return fail(`The ${cell !== undefined ? 'cell' : 'field'} has no transform of its own: give effect "multiplier" with inc/dec, or effect "script" with script.`);
     if (kind === 'multiplier' && script !== undefined) return fail('script goes with effect "script".');
     if (kind === 'script' && multiplierGiven) return fail('inc/dec go with effect "multiplier".');
     if (kind === 'multiplier' && directSets !== undefined) return fail('directSets is for scripts: a multiplier never acts on direct sets or recomputes.');
@@ -316,11 +341,11 @@ server.registerTool(
       edit = { effect: 'script', source };
     }
 
-    const sources = await callGame<Sources>(g, 'sources', { field });
+    const sources = await callGame<Sources>(g, 'sources', { field: targetField(target) });
     if (!sources.indexed && (excluded !== undefined || directSets !== undefined))
       return fail('The game\'s data was not indexed, so the field\'s write sources are unknown and cannot be chosen: ' +
         'set the transform without excluded and directSets (it keeps its saved exclusions).');
-    const next = startingExcluded(saved);
+    const next = startingExcluded(values, target);
     if (excluded !== undefined) {
       const known = new Set(sources.relative.map(r => r.key));
       const unknown = excluded.filter(k => !known.has(k));
@@ -334,8 +359,8 @@ server.registerTool(
       if (directSets) next.delete(ABSOLUTE_SOURCE);
       else next.add(ABSOLUTE_SOURCE);
     }
-    const reply = await callGame<{ transforms: Record<string, Transform> }>(g, 'transform', transformArgs(field, edit, next, sources, saved));
-    return ok({ field, transform: transformView(reply.transforms[field]) });
+    const reply = await callGame<Transforms>(g, 'transform', transformArgs(values, target, edit, next, sources));
+    return ok({ ...target, transform: transformView(savedTransform(reply, target)) });
   }),
 );
 

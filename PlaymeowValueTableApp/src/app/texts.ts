@@ -91,6 +91,9 @@ const ruleSummary = ({ multiplier: m, excluded }: MultiplierTransform) =>
   $localize`增加 ${factorText(m.inc)}:increase:、減少 ${factorText(m.dec)}:decrease:` +
   (excluded.length ? $localize`、排除 ${excluded.length}:count: 個來源` : '');
 
+/** The name of a transform by what it belongs to. */
+export const TRANSFORM_NAME = { field: $localize`整欄設定`, cell: $localize`單格設定` } as const;
+
 /** A transform's one-line state for the settings strip and the panel header; title is why it is bad, if it is. */
 export function transformStatus(t: Transform) {
   const inactive = transformInactive(t), why = inactive && inactiveText(inactive);
