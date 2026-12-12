@@ -15,6 +15,11 @@ npm run build
 
 `build` runs the Angular production build (`dist\`), the MCP bundle and `cargo build --release --manifest-path src-tauri/Cargo.toml`.
 
+Build notes:
+- `src-tauri\capabilities\` must exist, even empty (the app's commands need no capability). Git does not keep empty folders, so create it after a fresh clone; without it every cargo build reruns the Tauri build script (about 28 s instead of under 1 s).
+- `src-tauri\build.rs` declares `cargo:rerun-if-changed=../dist`, so a new file in the Angular output rebuilds the embedded assets.
+- CSP: Tauri inserts a nonce into `style-src`, and with a nonce present the browser ignores `'unsafe-inline'`, which Angular's inline component styles need. `dangerousDisableAssetCspModification: ["style-src"]` stops the nonce for styles only; script hashes and nonces stay.
+
 ## Run
 
 `src-tauri\target\release\playmeow-value-table.exe`. It lists running games by pipe name and connects when one runs.
@@ -28,3 +33,9 @@ claude mcp add -s user playmeow -- node H:\ModWorks\Playmeow\PlaymeowValueTableA
 ```
 
 Its tools are read-only: `list_games`, `find_values`, `field_sources`, `write_log`, `scan`.
+
+## Testing with CDP
+
+- Set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` before starting the exe to drive the WebView over CDP.
+- A synthetic `element.click()` carries no user activation, so `navigator.clipboard.writeText` raises a WebView2 permission prompt, and an Allow is saved in the app's WebView2 profile. Stub `navigator.clipboard.writeText` in the page and assert its argument instead. (`navigator.permissions.query` reports `clipboard-write: granted`, so real clicks need no prompt.)
+- Against a running game, send read-only ops only (`state`, `values`, `log`, `sources`); exercise writes against a fake pipe server.
