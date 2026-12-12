@@ -8,6 +8,7 @@
 }
 
 :host(.rule) { background: #1d3a52; color: var(--accent); }
+:host(.script) { background: #33294d; color: #b9a2f0; }
 :host(.lock) { background: #4a4028; color: var(--warn); }
 :host(.mixed) { color: var(--warn); }
 :host(.absolute), :host(.none) { color: var(--dim); }

@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { GameState, ReadyValues, Reply, Values } from '../../../shared/api';
+import type { ErrorBody, GameState, ReadyValues, Reply, Values } from '../../../shared/api';
 import { ERROR_TEXT } from '../../../shared/errors';
 import { buildIndex } from '../../../shared/values';
 import { callGame } from '../tauri';
@@ -55,8 +55,9 @@ export class GameStore {
     }
     const reply = JSON.parse(line) as Reply<T>;
     if (reply.status >= 400) {
-      const code = (reply.body as { error?: string } | null)?.error;
-      throw new Error((code && ERROR_TEXT[code]) || code || '錯誤 ' + reply.status);
+      const { error: code, message } = (reply.body as Partial<ErrorBody> | null) ?? {};
+      const text = (code && ERROR_TEXT[code]) || code || '錯誤 ' + reply.status;
+      throw new Error(message ? `${text}：${message}` : text);
     }
     return reply.body as T;
   }

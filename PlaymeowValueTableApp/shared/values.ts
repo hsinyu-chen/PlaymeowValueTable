@@ -1,6 +1,8 @@
 import type { Field, LogEntry, ReadyValues, Row, Table, WriteShape } from './api';
 
 const ID_FIELD = 'id';
+/** Source key of every write that is not "self ± …" (FormulaClassifier.AbsoluteSource in the mod). */
+export const ABSOLUTE_SOURCE = 'absolute';
 
 export type Shape = Exclude<WriteShape, null>;
 
@@ -101,8 +103,8 @@ export function fieldTitle(idx: ValueIndex, key: string): string {
 /** Text for a write-source key: the operator plus the referenced fields, "const", "absolute" or "other". */
 export function sourceText(idx: ValueIndex, src: string | null): string {
   if (!src) return '';
-  if (src === 'absolute') return '直接設值／重算';
-  if (src === 'other') return '資料表操作';
+  if (src === ABSOLUTE_SOURCE) return '直接設值／重算';
+  if (src === 'other') return '非工作寫入';
   const op = src[0], tail = src.slice(2);
   return op + ' ' + (tail === 'const' ? '固定值' : tail.split(',').map(k => fieldTitle(idx, k)).join('、'));
 }

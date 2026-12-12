@@ -25,7 +25,8 @@ public static class Api
     };
 
     static ApiResponse Ok(object o) => new(200, JsonSerializer.Serialize(o, Json));
-    static ApiResponse Fail(int status, string error) => new(status, JsonSerializer.Serialize(new { error }, Json));
+    static ApiResponse Fail(int status, string error, string message = null) =>
+        new(status, message == null ? JsonSerializer.Serialize(new { error }, Json) : JsonSerializer.Serialize(new { error, message }, Json));
 
     public static ApiResponse Handle(ApiRequest req)
     {
@@ -38,6 +39,7 @@ public static class Api
                 "log" => LogSince(req.Args),
                 "sources" => Sources(req.Args),
                 "rule" => PutRule(req.Args),
+                "script" => PutScript(req.Args),
                 "set" => SetValue(req.Args),
                 "lock" => Lock(req.Args),
                 _ => Fail(404, "unknown-op"),
@@ -57,6 +59,7 @@ public static class Api
         epoch = GameState.Epoch,
         names = GameJson.Captured && GameJson.FieldTitles.Count > 0,
         namesError = GameJson.Error,
+        scriptEngineError = ScriptCompiler.Unavailable,
         logSeq = WriteHooks.LastSeq,
     });
 
@@ -83,8 +86,17 @@ public static class Api
             }),
             rows = t.Rows.Select(r => new { id = r.Id, label = r.Label, cells = r.Cells }),
         });
-        return Ok(new { ready = true, epoch = GameState.Epoch, tables, rules = Rules.All, locks = Rules.Locks });
+        return Ok(new { ready = true, epoch = GameState.Epoch, tables, rules = Rules.All, scripts = ScriptsView(), locks = Rules.Locks });
     }
+
+    // inactive = why the script does not run (null when it does); errors / lastError = failed runs since it was saved or loaded.
+    static Dictionary<string, object> ScriptsView() => Rules.Scripts.ToDictionary(kv => kv.Key, kv => (object)new
+    {
+        source = kv.Value.Source,
+        inactive = kv.Value.Inactive,
+        errors = kv.Value.Errors,
+        lastError = kv.Value.LastError,
+    });
 
     // "relative" = only ±self writes, "mixed" = ±self plus resets/recomputes, "absolute" = never ±self,
     // "none" = no bind job writes it, null = the game JSON was not indexed.
@@ -129,8 +141,7 @@ public static class Api
     static ApiResponse PutRule(JsonElement args)
     {
         var field = Str(args, "field");
-        var info = field == null ? null : GameState.Field(field);
-        if (info == null || !info.Numeric || info.Field == "id") return Fail(400, "bad-field");
+        if (!EditableField(field)) return Fail(400, "bad-field");
         double? inc = Num(args, "inc"), dec = Num(args, "dec");
         if (HasNonNumber(args, "inc") || HasNonNumber(args, "dec") || Math.Abs(inc ?? 0) > MaxModifier || Math.Abs(dec ?? 0) > MaxModifier)
             return Fail(400, "bad-modifier");
@@ -138,8 +149,37 @@ public static class Api
         if (args.ValueKind == JsonValueKind.Object && args.TryGetProperty("excluded", out var ex) && ex.ValueKind == JsonValueKind.Array)
             foreach (var e in ex.EnumerateArray())
                 if (e.ValueKind == JsonValueKind.String) excluded.Add(e.GetString());
-        Rules.Put(field, new Rule { Inc = inc, Dec = dec, Excluded = excluded });
+        var rule = new Rule { Inc = inc, Dec = dec, Excluded = excluded };
+        if (!rule.IsEmpty && Rules.Scripts.ContainsKey(field)) return Fail(409, "has-script");
+        Rules.Put(field, rule);
         return Ok(new { rules = Rules.All });
+    }
+
+    // "script" is trimmed; "" removes the field's script. It is compiled here, so a saved script always compiled.
+    static ApiResponse PutScript(JsonElement args)
+    {
+        var field = Str(args, "field");
+        if (!EditableField(field)) return Fail(400, "bad-field");
+        var source = Str(args, "script")?.Trim();
+        if (source == null) return Fail(400, "bad-request", "\"script\" must be a string; \"\" removes the script.");
+        if (source.Length == 0)
+        {
+            if (Rules.Scripts.ContainsKey(field)) Rules.PutScript(field, null);
+            return Ok(new { scripts = ScriptsView() });
+        }
+        if (Rules.All.ContainsKey(field)) return Fail(409, "has-rule");
+        var compiled = ScriptCompiler.Compile(source);
+        if (compiled.Status == CompileStatus.EngineUnavailable) return Fail(503, "no-script-engine", compiled.Message);
+        if (compiled.Status == CompileStatus.BadScript) return Fail(400, "bad-script", compiled.Message);
+        Rules.PutScript(field, new Script(field, source, compiled));
+        return Ok(new { scripts = ScriptsView() });
+    }
+
+    // Multipliers and scripts go on numeric game fields only, never on "id".
+    static bool EditableField(string field)
+    {
+        var info = field == null ? null : GameState.Field(field);
+        return info != null && info.Numeric && info.Field != "id";
     }
 
     static ApiResponse SetValue(JsonElement args)

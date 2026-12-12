@@ -26,8 +26,8 @@ export class ValueGrid {
     return rows === 1 || this.fields().length >= TRANSPOSE_RATIO * rows;
   });
   protected readonly tags = computed(() => {
-    const id = this.table().table.id, rules = this.store.values()?.rules ?? {};
-    return new Map(this.fields().map(f => [f.id, fieldTags(f, !!rules[`${id}.${f.id}`])]));
+    const id = this.table().table.id, values = this.store.values();
+    return new Map(this.fields().map(f => [f.id, fieldTags(f, `${id}.${f.id}`, values)]));
   });
   protected readonly pinned = computed(() => new Set(this.store.pins()));
 

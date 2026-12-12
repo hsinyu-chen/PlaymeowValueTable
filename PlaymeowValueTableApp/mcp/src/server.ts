@@ -78,7 +78,8 @@ server.registerTool(
   {
     description:
       `${SCOPE} Searches numeric db cells by table, row or field title/id or path (case-insensitive). ` +
-      'Returns the path db.<table>.<field>.<row>, titles, current value, how the game writes the field, and whether a rule or lock applies.',
+      'Returns the path db.<table>.<field>.<row>, titles, current value, how the game writes the field, ' +
+      'and whether a multiplier rule, a script or a lock applies.',
     inputSchema: z.object({
       game,
       query: z.string().min(1).describe('Text to look for in table/row/field titles, ids or the path.'),
@@ -103,6 +104,7 @@ server.registerTool(
         value: c.value,
         writes: c.field.writes,
         rule: !!values.rules[fieldKey(c.path)],
+        script: !!values.scripts[fieldKey(c.path)],
         lock: values.locks[c.path] !== undefined,
       });
     }

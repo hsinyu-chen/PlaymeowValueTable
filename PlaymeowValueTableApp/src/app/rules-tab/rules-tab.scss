@@ -4,3 +4,12 @@ h3 {
 
   &.gap { margin-top: 16px; }
 }
+
+td.src {
+  font-family: Consolas, monospace;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+td.bad { color: var(--bad); }

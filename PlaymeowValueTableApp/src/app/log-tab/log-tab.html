@@ -14,7 +14,7 @@
           <td>{{ r.p.tableTitle }}</td>
           <td>{{ r.p.rowLabel }}</td>
           <td>{{ r.p.fieldTitle }}</td>
-          <td [class]="r.trend">{{ r.e.old }} → {{ r.e.new }}@if (r.e.final != null) { → <b>{{ r.e.final }}</b> <app-tag kind="applied" />}</td>
+          <td [class]="r.trend">{{ r.e.old }} → {{ r.e.new }}@if (r.e.final != null) { → <b>{{ r.e.final }}</b>}@if (r.e.origin === 'rule') {<app-tag kind="applied" />}</td>
           <td class="small">{{ r.source }}</td>
         </tr>
       }

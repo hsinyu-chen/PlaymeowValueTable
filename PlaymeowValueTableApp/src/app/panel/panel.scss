@@ -32,6 +32,50 @@ h3 {
 .bar.actions { margin-top: 8px; }
 .note { margin-top: 4px; }
 
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+
+  &:disabled { opacity: 0.5; }
+}
+
+.hint { color: var(--warn); margin-bottom: 6px; }
+.bad { color: var(--bad); margin-bottom: 6px; word-break: break-word; }
+
+textarea {
+  width: 100%;
+  font: 12px/1.4 Consolas, monospace;
+  background: #12141a;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px;
+  resize: vertical;
+
+  &:disabled { opacity: 0.5; }
+}
+
+details {
+  margin-top: 4px;
+
+  summary { cursor: pointer; }
+  ul { margin: 4px 0; padding-left: 18px; }
+}
+
+code { font-family: Consolas, monospace; color: var(--text); }
+
+code.key {
+  cursor: copy;
+  user-select: all;
+  background: var(--line);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.key-row { padding: 2px 0; word-break: break-all; }
+
 label.src {
   display: flex;
   gap: 6px;

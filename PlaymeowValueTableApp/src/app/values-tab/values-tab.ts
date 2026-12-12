@@ -43,7 +43,7 @@ export class ValuesTab {
   protected readonly shapes = SHAPES;
   protected readonly hiddenShapes = signal<ReadonlySet<Shape>>(new Set());
   protected readonly legendOpen = signal(false);
-  protected readonly legend = (['mixed', 'absolute', 'none', 'rule', 'lock'] as const).map(kind => ({ kind, text: TAGS[kind].legend }));
+  protected readonly legend = (['mixed', 'absolute', 'none', 'rule', 'script', 'lock'] as const).map(kind => ({ kind, text: TAGS[kind].legend }));
 
   private readonly filters = computed<FieldFilters>(() => ({ onlyNumeric: this.onlyNumeric(), hiddenShapes: this.hiddenShapes() }));
 
@@ -104,7 +104,7 @@ export class ValuesTab {
   private listRow(path: string): ListRow {
     const values = this.store.values();
     const p = pathParts(this.store.index(), path);
-    const tags = p.fieldInfo ? fieldTags(p.fieldInfo, !!values?.rules[fieldKey(path)]) : [];
+    const tags = p.fieldInfo ? fieldTags(p.fieldInfo, fieldKey(path), values) : [];
     if (values?.locks[path] !== undefined) tags.push('lock');
     return { path, p, tags, pinned: this.store.pins().includes(path) };
   }

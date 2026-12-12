@@ -31,11 +31,21 @@ export interface Rule {
   excluded: string[];
 }
 
+export interface Script {
+  source: string;
+  /** Why the script does not run (engine unavailable, no longer compiles, field also has a multiplier); null when it runs. */
+  inactive: string | null;
+  /** Failed runs since the script was saved or loaded; each kept the game's value. */
+  errors: number;
+  lastError: string | null;
+}
+
 export interface ReadyValues {
   ready: true;
   epoch: number;
   tables: Table[];
   rules: Record<string, Rule>;
+  scripts: Record<string, Script>;
   locks: Record<string, string>;
 }
 
@@ -47,6 +57,8 @@ export interface GameState {
   epoch: number;
   names: boolean;
   namesError: string | null;
+  /** Set once the script engine failed to load; scripts are inactive until the game restarts. */
+  scriptEngineError: string | null;
   logSeq: number;
 }
 
@@ -79,7 +91,13 @@ export interface Sources {
   absolute: number;
 }
 
+export interface ErrorBody {
+  error: string;
+  /** Details from the mod, e.g. a script's compile error with its position. */
+  message?: string;
+}
+
 export interface Reply<T> {
   status: number;
-  body: T | { error: string };
+  body: T | ErrorBody;
 }

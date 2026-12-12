@@ -1,15 +1,16 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
 import type { Rule, Sources } from '../../../shared/api';
-import { fieldKey, pathParts, sourceText } from '../../../shared/values';
+import { ABSOLUTE_SOURCE, fieldKey, pathParts, sourceText } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { ToastService } from '../toast';
 
 const NO_RULE: Rule = { inc: null, dec: null, excluded: [] };
 
 /**
- * The selected cell: set value, lock, and the field's multiplier rule.
+ * The selected cell: set value, lock, and the field's multiplier or script.
  * Inputs are drafts: a refresh never replaces them; they reset when the selection changes,
- * after this panel's own write, or when the saved rule itself changes.
+ * after this panel's own write, or when the saved rule or script itself changes.
+ * A field has a multiplier or a script: each section is locked while the other exists, but its clear button never is.
  */
 @Component({
   selector: 'app-panel',
@@ -37,6 +38,12 @@ export class Panel {
     const field = this.field();
     return (field && this.store.values()?.rules[field]) || NO_RULE;
   });
+  protected readonly hasRule = computed(() => this.rule() !== NO_RULE);
+  protected readonly script = computed(() => {
+    const field = this.field();
+    return (field && this.store.values()?.scripts[field]) || null;
+  });
+  protected readonly engineError = computed(() => this.store.state()?.scriptEngineError ?? null);
   protected readonly pinned = computed(() => {
     const path = this.path();
     return !!path && this.store.pins().includes(path);
@@ -57,6 +64,8 @@ export class Panel {
     source: this.ruleKey,
     computation: () => new Set(untracked(() => this.rule().excluded)),
   });
+  private readonly scriptKey = computed(() => `${this.cellKey()}|${this.script()?.source ?? ''}`);
+  protected readonly scriptDraft = linkedSignal({ source: this.scriptKey, computation: () => untracked(() => this.script()?.source ?? '') });
 
   protected readonly sources = resource({
     params: () => (this.parts()?.fieldInfo?.numeric ? this.field() ?? undefined : undefined),
@@ -67,6 +76,14 @@ export class Panel {
     const s = this.sources.hasValue() ? this.sources.value() : undefined;
     const idx = this.store.index();
     return s?.relative.map(r => ({ key: r.key, text: sourceText(idx, r.key), count: r.count })) ?? [];
+  });
+
+  /** Every source key a script on this field can see, including "absolute" for resets and recomputations. */
+  protected readonly scriptSources = computed(() => {
+    const s = this.sources.hasValue() ? this.sources.value() : undefined;
+    const rows = this.sourceRows();
+    const absolute = { key: ABSOLUTE_SOURCE, text: sourceText(this.store.index(), ABSOLUTE_SOURCE), count: s?.absolute ?? 0 };
+    return absolute.count ? [...rows, absolute] : rows;
   });
 
   protected togglePin() {
@@ -115,6 +132,25 @@ export class Panel {
   protected clearRule() {
     const field = this.field();
     if (field) void this.write(() => this.store.api('rule', { field, inc: null, dec: null, excluded: [] }), '倍率已清除');
+  }
+
+  protected saveScript() {
+    const field = this.field(), script = this.scriptDraft().trim();
+    if (field) void this.write(() => this.store.api('script', { field, script }), script ? '腳本已儲存' : '腳本已清除');
+  }
+
+  protected clearScript() {
+    const field = this.field();
+    if (field) void this.write(() => this.store.api('script', { field, script: '' }), '腳本已清除');
+  }
+
+  protected async copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.ok('已複製 ' + text);
+    } catch {
+      this.toast.error('無法複製，請手動選取');
+    }
   }
 
   private async write(call: () => Promise<unknown>, done: string) {

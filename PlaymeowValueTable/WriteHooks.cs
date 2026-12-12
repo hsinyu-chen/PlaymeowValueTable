@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using Render.Models;
@@ -15,11 +14,10 @@ public sealed class LogEntry
     public string Path, Old, New, Final, Source, Origin;
 }
 
-// Bind jobs (Db.RunJob) carry the formula, so modifiers are applied there; Db.Set only enforces locks
-// and records the write log. All hooks run on the main thread.
+// Bind jobs (Db.RunJob) carry the formula, so multipliers and scripts are applied there; Db.Set only enforces
+// locks and records the write log. All hooks run on the main thread.
 public static class WriteHooks
 {
-    public const string AbsoluteSource = "absolute";
     const int LogCapacity = 2000;
 
     static readonly LinkedList<LogEntry> Log = new();
@@ -29,9 +27,9 @@ public static class WriteHooks
 
     sealed class PendingWrite
     {
-        public string Path, FieldKey;
+        public string Path, FieldKey, Source;
         public double Old;
-        public Rule Rule;
+        public ITransform Transform;
     }
 
     [HarmonyPatch(typeof(Db), nameof(Db.RunJob))]
@@ -43,10 +41,11 @@ public static class WriteHooks
             __state = Guard.Run("RunJob prefix", () => Classify(job, isCgPlaying), null);
         }
 
+        // The source stays set while the transform writes, so a rewrite logged on its own keeps it.
         static void Postfix(PendingWrite __state)
         {
-            _currentSource = null;
             if (__state != null) Guard.Run("RunJob postfix", () => Apply(__state));
+            _currentSource = null;
         }
     }
 
@@ -57,47 +56,26 @@ public static class WriteHooks
         if (field == null) return null;
         var from = job.from?.from;
         var formula = from != null && from.Type == JTokenType.String ? from.ToString() : null;
-        var source = FormulaClassifier.RelativeSourceKey(to, formula);
-        _currentSource = source ?? AbsoluteSource;
-        if (source == null)
-        {
-            Rules.ClearCarry(to);
-            return null;
-        }
-        // A locked cell is rewritten to the lock value by the Set hook; scaling that would undo the lock.
+        var source = FormulaClassifier.RelativeSourceKey(to, formula) ?? FormulaClassifier.AbsoluteSource;
+        _currentSource = source;
+        if (source == FormulaClassifier.AbsoluteSource) Rules.ClearCarry(to);
+        // A locked cell is rewritten to the lock value by the Set hook; transforming that would undo the lock.
         if (isCgPlaying || Rules.TryGetLock(to, out _)) return null;
-        if (!Rules.TryGet(field, out var rule) || rule.IsEmpty || rule.Excluded.Contains(source)) return null;
+        var transform = Rules.TransformOf(field);
+        if (transform == null || !transform.Applies(source)) return null;
         var info = GameState.Field(field);
         if (info == null || !info.Numeric || !GameState.TryNumber(GameState.Get(to), out var old)) return null;
-        return new PendingWrite { Path = to, FieldKey = field, Old = old, Rule = rule };
+        return new PendingWrite { Path = to, FieldKey = field, Source = source, Old = old, Transform = transform };
     }
 
-    // Cap on one scaled change, well inside double's exact-integer range.
-    const double MaxScaledDelta = 1e15;
-
-    // Scales the delta the engine actually committed (after its own truncation and min/max clamp).
+    // Works on the value the engine actually committed (after its own truncation and min/max clamp).
     static void Apply(PendingWrite w)
     {
         var current = GameState.Get(w.Path);
-        if (!GameState.TryNumber(current, out var now)) return;
-        var delta = now - w.Old;
-        if (delta == 0) return;
-        var modifier = delta > 0 ? w.Rule.Inc : w.Rule.Dec;
-        if (modifier == null) return;
-        var scaled = Math.Clamp(delta * modifier.Value, -MaxScaledDelta, MaxScaledDelta);
-
-        string target;
-        if (GameState.Field(w.FieldKey).IsInteger)
-        {
-            var final = Math.Clamp(w.Old + Rules.TakeWhole(w.Path, scaled), int.MinValue, int.MaxValue);
-            // Db.Set keeps only the leading digits of an integer string, so it must never see an exponent.
-            target = ((long)final).ToString(CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            target = (w.Old + scaled).ToString("0.###############", CultureInfo.InvariantCulture);
-        }
-        if (target != current) ModWrite(w.Path, target, "rule");
+        if (!GameState.TryNumber(current, out var next)) return;
+        var result = w.Transform.Compute(new TransformInput(w.Path, w.Old, next, w.Source));
+        var target = Transforms.WriteText(w.Path, GameState.Field(w.FieldKey), w.Old, next, result);
+        if (target != null && target != current) ModWrite(w.Path, target, "rule");
     }
 
     public static void ModWrite(string path, string value, string origin)
@@ -149,7 +127,8 @@ public static class WriteHooks
             Path = path,
             Old = old,
             New = now,
-            Source = _modOrigin == null ? _currentSource ?? "other" : null,
+            // A rule rewrite logged on its own (the game's write changed nothing) keeps the job's source.
+            Source = _modOrigin == null ? _currentSource ?? "other" : _currentSource,
             Origin = _modOrigin ?? "game",
         });
         if (Log.Count > LogCapacity) Log.RemoveFirst();

@@ -14,12 +14,16 @@
       https://nuget.samboy.dev/v3/index.json
     </RestoreAdditionalProjectSources>
     <RootNamespace>PlaymeowValueTable</RootNamespace>
+    <!-- DynamicExpresso.Core.dll ships next to the plugin dll; its satellite resource folders are not needed. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
+    <PackageReference Include="DynamicExpresso.Core" Version="2.19.6" />
   </ItemGroup>
 
   <!-- Built against s17's interop; any game on the same Playmeow runtime build binds to the same members. -->

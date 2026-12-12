@@ -1,3 +1,4 @@
+using System.IO;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
@@ -13,7 +14,7 @@ public class Plugin : BasePlugin
     public override void Load()
     {
         Log = base.Log;
-        Rules.Init(Config);
+        Rules.Init(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".data.json"));
 
         Harmony.CreateAndPatchAll(typeof(Plugin).Assembly, MyPluginInfo.PLUGIN_GUID);
         AddComponent<MainThreadPump>();

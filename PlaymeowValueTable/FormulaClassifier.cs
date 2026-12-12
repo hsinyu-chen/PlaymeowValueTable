@@ -8,6 +8,9 @@ namespace PlaymeowValueTable;
 // Shared by the load-time source index and the runtime RunJob hook so both group writes identically.
 public static class FormulaClassifier
 {
+    // Source key of every write that is not "=${self} ± …".
+    public const string AbsoluteSource = "absolute";
+
     static readonly Regex Ref = new(@"\$\{([^}]*)\}", RegexOptions.Compiled);
 
     // Source key of a self-relative "=${self} ± expr" write, or null when the write is a reset,

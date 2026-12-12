@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { connect } from 'node:net';
-import type { Reply } from '../../shared/api';
+import type { ErrorBody, Reply } from '../../shared/api';
 import { ERROR_TEXT } from '../../shared/errors';
 
 // Must match PipeServer.Prefix in the mod and PIPE_PREFIX in src-tauri/src/main.rs.
@@ -29,9 +29,10 @@ export async function callGame<T>(game: string, op: string, args: object = {}): 
     throw new GameError('The game sent a reply that is not JSON.');
   }
   if (reply.status !== 200) {
-    const code = (reply.body as { error?: string } | null)?.error ?? String(reply.status);
+    const body = (reply.body as Partial<ErrorBody> | null) ?? {};
+    const code = body.error ?? String(reply.status);
     const text = ERROR_TEXT[code];
-    throw new GameError(`The game answered ${reply.status} ${code}${text ? ` (${text})` : ''}.`);
+    throw new GameError(`The game answered ${reply.status} ${code}${text ? ` (${text})` : ''}.${body.message ? ' ' + body.message : ''}`);
   }
   return reply.body as T;
 }

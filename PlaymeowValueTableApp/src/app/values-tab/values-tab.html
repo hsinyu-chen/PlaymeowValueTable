@@ -17,7 +17,7 @@
   <div class="legend small dim">
     <div>加減（沒有標記）：倍率完整作用</div>
     @for (l of legend; track l.kind) {<div><app-tag [kind]="l.kind" /> {{ l.text }}</div>}
-    <div>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入。</div>
+    <div>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入；腳本作用在遊戲工作的每次寫入，包含重設與重算。</div>
   </div>
 }
 @if (store.values()) {
