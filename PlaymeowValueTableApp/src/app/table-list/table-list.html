@@ -1,5 +1,5 @@
 @for (e of entries(); track e.id) {
-  <div class="entry" [class.on]="e.id === current()" [title]="e.id" (click)="pick.emit(e.id)">
+  <div class="entry" [class.on]="e.id === current()" [title]="e.tip" (click)="pick.emit(e.id)">
     <div class="name">
       <span class="t">{{ e.title }}</span>
       @if (e.multiplier) {<span class="mk multiplier" title="有欄位設了倍率">倍率</span>}

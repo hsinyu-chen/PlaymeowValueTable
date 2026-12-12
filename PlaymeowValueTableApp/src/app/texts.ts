@@ -1,4 +1,5 @@
 import type { ErrorTexts } from '../../shared/errors';
+import { TITLE_MAX_LENGTH, type TitleFileError } from '../../shared/titles';
 import type { SourceDescription } from '../../shared/values';
 
 /** The app's wording of the error codes of the mod's API, the pipe client and the scan engine. */
@@ -29,5 +30,19 @@ export function sourceText(d: SourceDescription | null): string {
     case 'other': return '非工作寫入';
     case 'set': return d.client === 'mcp' ? 'MCP 設值' : '面板設值';
     case 'relative': return d.op + ' ' + (d.refs.length ? d.refs.map(r => r.title).join('、') : '固定值');
+  }
+}
+
+/** Why a pasted title file cannot be imported. */
+export function titleFileErrorText(e: TitleFileError): string {
+  switch (e.error) {
+    case 'not-title-file': return '這不是名稱翻譯檔（缺少 "format": "playmeow-titles"）';
+    case 'newer-title-file': return `這個名稱翻譯檔是第 ${e.version} 版，這個 app 只讀到第 ${e.supported} 版，請更新 app`;
+    case 'bad-title-entry':
+      switch (e.reason) {
+        case 'empty-original': return '有一項的原文是空的';
+        case 'not-text': return `「${e.original}」的翻譯不是文字`;
+        case 'too-long': return `「${e.original}」的翻譯超過 ${TITLE_MAX_LENGTH} 個字`;
+      }
   }
 }

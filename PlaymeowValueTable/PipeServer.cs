@@ -16,6 +16,7 @@ public static class PipeServer
     // Must match PIPE_PREFIX in the app's src-tauri/src/main.rs and mcp/src/pipe.ts.
     public const string Prefix = "PlaymeowValueTable-";
     const int Instances = 4;
+    // The app's shared/titles.ts (BATCH_BYTES) keeps each titles batch under this.
     const int MaxRequest = 64 * 1024;
     const int IoTimeoutMs = 5000;
     const int MainThreadTimeoutMs = 3000;

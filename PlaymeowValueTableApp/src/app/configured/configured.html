@@ -6,7 +6,7 @@
         <td></td>
         <td>{{ e.p.tableTitle }}</td>
         <td>所有列</td>
-        <td [title]="info.id">{{ e.p.fieldTitle }}</td>
+        <td [title]="titleTip(info)">{{ e.p.fieldTitle }}</td>
         <td></td>
         <td><span class="item" [class.bad]="e.status.bad" [title]="e.status.title"><app-tag [kind]="e.status.kind" /> {{ e.status.text }}</span></td>
       </tr>

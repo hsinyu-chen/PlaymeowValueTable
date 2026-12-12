@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { cellPath, fieldKey, firstCellPath, pathParts, transformStatus } from '../../../shared/values';
+import { cellPath, fieldKey, firstCellPath, pathParts, titleTip, transformStatus } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
 import { GameStore } from '../game/game-store';
 import { ListHead } from '../list-head/list-head';
@@ -14,6 +14,7 @@ import { Tag } from '../tag/tag';
 })
 export class Configured {
   protected readonly store = inject(GameStore);
+  protected readonly titleTip = titleTip;
 
   protected readonly entries = computed(() => {
     const idx = this.store.index();

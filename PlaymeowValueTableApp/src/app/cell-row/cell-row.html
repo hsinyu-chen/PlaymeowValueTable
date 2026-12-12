@@ -4,7 +4,7 @@
 @if (exists()) {
   <td>{{ p().tableTitle }}</td>
   <td>{{ p().rowLabel }}</td>
-  <td [title]="p().fieldInfo?.id">{{ p().fieldTitle }}</td>
+  <td [title]="p().fieldInfo ? titleTip(p().fieldInfo!) : null">{{ p().fieldTitle }}</td>
   <td class="v">{{ p().value }}</td>
   <td>@for (t of tags(); track t) {<app-tag [kind]="t" />}@if (locked() !== undefined) {<app-tag kind="lock">（{{ locked() }}）</app-tag>}<ng-content /></td>
 } @else {

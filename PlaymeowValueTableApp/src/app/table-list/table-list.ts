@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { type VisibleTable, tableSize, tableTitle } from '../../../shared/values';
+import { type VisibleTable, tableSize, tableTitle, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 
 /** "db.<table>.<field>.<row>" → "<table>". */
@@ -32,6 +32,7 @@ export class TableList {
       return [{
         id: table.id,
         title: tableTitle(table),
+        tip: titleTip(table),
         size: tableSize(t),
         match,
         multiplier: multiplied.has(table.id),

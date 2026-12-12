@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { ErrorBody, GameState, PinArgs, ReadyValues, Reply, Values } from '../../../shared/api';
 import { errorText } from '../../../shared/errors';
+import { translateValues } from '../../../shared/titles';
 import { buildIndex, pathParts, settingEntries } from '../../../shared/values';
 import { callGame } from '../tauri';
 import { ERROR_TEXT } from '../texts';
@@ -9,6 +10,7 @@ import { ToastService } from '../toast';
 const STATE_POLL_MS = 3000;
 /** localStorage key prefix of pins kept by the app; they move into the mod on the first connection that has the key. */
 const LOCAL_PINS_KEY = 'pins:';
+const SHOW_TRANSLATED_KEY = 'showTranslatedTitles';
 
 /** Per-game state, provided by the game view: switching games destroys it with the view. */
 @Injectable()
@@ -21,7 +23,15 @@ export class GameStore {
 
   readonly state = signal<GameState | null>(null);
   readonly stateError = signal<string | null>(null);
-  readonly values = signal<ReadyValues | null>(null);
+  /** The values as the mod sent them, with the game's own titles. */
+  readonly loaded = signal<ReadyValues | null>(null);
+  /** Whether views show translated titles; an app-wide display preference. */
+  readonly showTranslated = signal(localStorage.getItem(SHOW_TRANSLATED_KEY) !== 'false');
+  /** The values every view shows: translated titles applied once per load, unless the originals are chosen. */
+  readonly values = computed(() => {
+    const v = this.loaded();
+    return v && this.showTranslated() ? translateValues(v) : v;
+  });
   readonly index = computed(() => buildIndex(this.values()));
   readonly settings = computed(() => settingEntries(this.values(), this.index()));
   /** Selecting the same cell again notifies again, so views that follow the selection (the grid's table) return to it. */
@@ -38,6 +48,11 @@ export class GameStore {
     this.game = game;
     this.pinsMoveDue = true;
     void this.refreshState();
+  }
+
+  setShowTranslated(on: boolean) {
+    localStorage.setItem(SHOW_TRANSLATED_KEY, String(on));
+    this.showTranslated.set(on);
   }
 
   togglePin(path: string) {
@@ -91,7 +106,7 @@ export class GameStore {
   async loadValues(): Promise<Values> {
     const seq = ++this.valuesSeq;
     const v = await this.api<Values>('values');
-    if (seq === this.valuesSeq) this.values.set(v.ready ? v : null);
+    if (seq === this.valuesSeq) this.loaded.set(v.ready ? v : null);
     return v;
   }
 
@@ -119,9 +134,9 @@ export class GameStore {
       const s = await this.api<GameState>('state');
       this.state.set(s);
       this.stateError.set(null);
-      const v = this.values();
+      const v = this.loaded();
       if (s.ready && (!v || v.epoch !== s.epoch || v.revision !== s.revision)) await this.loadValues();
-      if (this.pinsMoveDue && this.values()) await this.movePins();
+      if (this.pinsMoveDue && this.loaded()) await this.movePins();
     } catch (e) {
       this.stateError.set((e as Error).message);
     } finally {

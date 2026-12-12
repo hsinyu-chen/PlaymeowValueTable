@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { fieldKey, pathParts } from '../../../shared/values';
+import { fieldKey, pathParts, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { Tag, fieldTags } from '../tag/tag';
 
@@ -26,6 +26,7 @@ export class CellRow {
   });
   protected readonly locked = computed(() => this.store.values()?.locks[this.path()]);
   protected readonly pinned = computed(() => this.store.pins().includes(this.path()));
+  protected readonly titleTip = titleTip;
 
   protected select() {
     if (this.exists()) this.store.select(this.path());

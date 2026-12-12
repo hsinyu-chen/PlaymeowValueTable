@@ -1,4 +1,5 @@
 <app-header>
+  <app-titles-dialog />
   <span class="dim">{{ store.state()?.game }}</span>
   <span class="pill" [class]="status().kind">{{ status().text }}</span>
   @if (namesMissing()) {

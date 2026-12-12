@@ -1,0 +1,41 @@
+<button class="b" [disabled]="!store.loaded()" title="把表、欄位和列的名稱翻譯成其他語言" (click)="open()">名稱翻譯</button>
+<dialog #dialog>
+  <h2>名稱翻譯</h2>
+  <p class="dim small">遊戲裡表、欄位和列的名稱是遊戲自己的原文。可以匯出名稱，自己或用 AI 翻譯後再匯入；翻譯存在這個遊戲的 mod 設定檔裡。翻譯時保留每一項的原文（冒號左邊）不變，只填右邊。右邊空白代表未翻譯，不會刪掉已有的翻譯；要刪除某個翻譯，把右邊改成 <code>null</code>（不加引號）。</p>
+  @if (counts(); as c) {
+    <div class="bar">
+      <span>已翻譯 {{ c.translated }} / {{ c.total }} 個名稱</span>
+      <label><input #show type="checkbox" [checked]="store.showTranslated()" (change)="store.setShowTranslated(show.checked)"> 顯示翻譯後的名稱</label>
+    </div>
+    <h3>匯出</h3>
+    <div class="bar">
+      <label><input type="radio" name="scope" [checked]="scope() === 'untranslated'" (change)="scope.set('untranslated')"> 只匯出未翻譯的</label>
+      <label><input type="radio" name="scope" [checked]="scope() === 'all'" (change)="scope.set('all')"> 全部</label>
+      <label title="跳過只出現在文字欄位、範本等地方的名稱"><input #num type="checkbox" [checked]="numericOnly()" (change)="numericOnly.set(num.checked)"> 只含數值相關的名稱</label>
+      <button class="b" (click)="copy()">複製到剪貼簿</button>
+    </div>
+    <h3>匯入</h3>
+    <textarea #paste rows="8" spellcheck="false" placeholder="貼上名稱翻譯檔（JSON）" [value]="text()" (input)="text.set(paste.value)"></textarea>
+    @if (preview(); as p) {
+      @if (p.error) {
+        <div class="bad small">{{ p.error }}</div>
+      } @else if (p.plan; as plan) {
+        <div class="small preview">
+          會套用 <b>{{ plan.apply }}</b> 個、刪除 <b>{{ plan.deletions }}</b> 個翻譯
+          @if (plan.unchanged) {<span class="dim">；{{ plan.unchanged }} 個與目前相同</span>}
+          @if (plan.blank) {<span class="dim">；{{ plan.blank }} 個空白略過</span>}
+          @if (plan.notInGame) {<span class="dim">；{{ plan.notInGame }} 個不屬於這個遊戲，不會匯入</span>}
+          @if (plan.game && plan.game !== store.state()?.game) {<span class="dim">（檔案來自 {{ plan.game }}）</span>}
+        </div>
+      }
+    }
+    <div class="bar actions">
+      @if (progress(); as pr) {<span class="dim small">匯入中 {{ pr.done }} / {{ pr.total }} 批…</span>}
+      <button class="b primary" [disabled]="!preview()?.batches?.length || !!progress()" (click)="import()">匯入</button>
+      <button class="b" (click)="close()">關閉</button>
+    </div>
+  } @else {
+    <p class="dim">遊戲資料尚未就緒。</p>
+    <div class="bar actions"><button class="b" (click)="close()">關閉</button></div>
+  }
+</dialog>

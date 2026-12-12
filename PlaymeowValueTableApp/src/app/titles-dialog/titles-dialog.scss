@@ -1,0 +1,40 @@
+dialog {
+  width: 40rem;
+  max-width: calc(100vw - 2rem);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px;
+
+  &::backdrop { background: rgb(0 0 0 / 50%); }
+}
+
+h2 {
+  font-size: 1.125rem;
+  margin: 0 0 8px;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 12px 0 6px;
+}
+
+textarea {
+  width: 100%;
+  font: 0.875rem/1.4 Consolas, monospace;
+  background: #12141a;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 8px;
+  resize: vertical;
+}
+
+.preview { margin-top: 6px; }
+.bad { color: var(--bad); margin-top: 6px; }
+
+.actions {
+  justify-content: flex-end;
+  margin: 12px 0 0;
+}

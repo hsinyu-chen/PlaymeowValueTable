@@ -10,12 +10,16 @@ export interface Field {
   max: string | null;
   numeric: boolean;
   writes: WriteShape;
+  /** The game's own title when the client shows a translation in its place (translateValues); never sent by the mod. */
+  original?: string | null;
 }
 
 export interface Row {
   id: string;
   label: string | null;
   cells: Record<string, string>;
+  /** The game's own label when the client shows a translation in its place (translateValues); never sent by the mod. */
+  original?: string | null;
 }
 
 export interface Table {
@@ -23,6 +27,8 @@ export interface Table {
   title: string | null;
   fields: Field[];
   rows: Row[];
+  /** The game's own title when the client shows a translation in its place (translateValues); never sent by the mod. */
+  original?: string | null;
 }
 
 /** Scales the change of "self ± …" writes; null leaves that direction untouched. */
@@ -69,6 +75,11 @@ export interface SetArgs {
 
 export type Client = 'app' | 'mcp';
 
+/** Args of the `titles` op: merges a batch; a null or blank translation deletes. Requests over 64 KB are dropped, so split with titleBatches. */
+export interface TitlesArgs {
+  entries: Record<string, string | null>;
+}
+
 /** Args of the `pin` op: idempotent; pinning needs an existing cell of any type, unpinning takes any path. */
 export interface PinArgs {
   path: string;
@@ -84,6 +95,8 @@ export interface ReadyValues {
   locks: Record<string, string>;
   /** Pinned cell paths in pin order; a pin may name a cell that no longer exists. */
   pins: string[];
+  /** Title translations: the game's original table/field title or row label, verbatim → its translation. */
+  titles: Record<string, string>;
 }
 
 export type Values = { ready: false } | ReadyValues;
@@ -92,7 +105,7 @@ export interface GameState {
   game: string | null;
   ready: boolean;
   epoch: number;
-  /** Bumped by every saved change to transforms, locks or pins, from any client; a script's run errors do not bump it. */
+  /** Bumped by every saved change to transforms, locks, pins or titles, from any client; a script's run errors do not bump it. */
   revision: number;
   names: boolean;
   namesError: string | null;

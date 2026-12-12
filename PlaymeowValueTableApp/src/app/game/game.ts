@@ -3,6 +3,7 @@ import { Header } from '../header/header';
 import { LogTab } from '../log-tab/log-tab';
 import { Panel } from '../panel/panel';
 import { ScanTab } from '../scan-tab/scan-tab';
+import { TitlesDialog } from '../titles-dialog/titles-dialog';
 import { ValuesTab } from '../values-tab/values-tab';
 import { GameStore } from './game-store';
 
@@ -11,7 +12,7 @@ type TabId = 'values' | 'scan' | 'log';
 /** Everything for one connected game. The shell recreates it per game, which resets all per-game state. */
 @Component({
   selector: 'app-game',
-  imports: [Header, ValuesTab, ScanTab, LogTab, Panel],
+  imports: [Header, ValuesTab, ScanTab, LogTab, Panel, TitlesDialog],
   providers: [GameStore],
   templateUrl: './game.html',
   styleUrl: './game.scss',

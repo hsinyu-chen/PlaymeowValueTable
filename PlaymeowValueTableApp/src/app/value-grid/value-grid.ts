@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import type { Field, Row } from '../../../shared/api';
-import { type VisibleTable, cellPath, fieldTitleOf, firstCellPath, rowLabel } from '../../../shared/values';
+import { type VisibleTable, cellPath, fieldTitleOf, firstCellPath, rowLabel, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { Tag, fieldTags } from '../tag/tag';
 
@@ -33,6 +33,7 @@ export class ValueGrid {
 
   protected readonly fieldTitle = fieldTitleOf;
   protected readonly rowLabel = rowLabel;
+  protected readonly titleTip = titleTip;
 
   protected path(row: Row, field: Field) {
     return cellPath(this.table().table.id, field.id, row.id);

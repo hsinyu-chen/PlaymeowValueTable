@@ -16,6 +16,7 @@ app 介面只有繁體中文。
   - **倍率**：分別設定增加和減少的倍率（例如金錢每次增加都 ×10）。只有「目前值 ± 某數」這類增減會乘上倍率；直接設定、重算或相乘的寫入不受影響。
   - 或 **腳本**：一行 C# 運算式，寫入的是它算出來的值，例如 `old + delta * 2` 或 `Math.Max(next, old)`。可以用 `old`、`next`、`delta`、`source`、`row`、其他格的值和 `Math.*`。
   - 每個設定只套用到你勾選的寫入來源（會寫這個欄位的遊戲公式）。
+- **名稱翻譯**：遊戲的表、欄位和列名稱是遊戲本身的語言。可以把它們複製成 JSON 檔，自己或用 AI 翻譯後貼回來，app 就會顯示翻譯後的名稱（也可以切回原文）。
 - **寫入紀錄**：即時列出遊戲的寫入，包含舊值 → 新值，以及是哪條公式寫的。
 - **掃描**：類似 Cheat Engine，找出遊戲裡看到的某個數字存在哪一格：開始掃描、在遊戲裡讓數字變動，再逐步篩選（有變、增加、減少、等於……）。
 - **MCP server**：給 Claude 等 AI 助理用的 [MCP](https://modelcontextprotocol.io) server。可以列出執行中的遊戲、搜尋數值、檢視某個欄位、查它的寫入來源、讀寫入紀錄、依數值的變化掃描，也可以設值、鎖定、釘選格子，以及設定欄位的倍率或腳本。
@@ -49,11 +50,11 @@ app 介面只有繁體中文。
 
 app 有三個分頁：值表、掃描、寫入紀錄。點選一格後，在右側面板設值、鎖定或做整欄設定。
 
-整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`，釘選存在同一個資料夾的 `PlaymeowValueTable.pins.json`。
+整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`，釘選存在同一個資料夾的 `PlaymeowValueTable.pins.json`，名稱翻譯存在 `PlaymeowValueTable.titles.json`。
 
 ## 解除安裝
 
-刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定、鎖定和釘選，刪除 `BepInEx\config\PlaymeowValueTable.data.json` 和 `PlaymeowValueTable.pins.json`。
+刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定、鎖定、釘選和名稱翻譯，刪除 `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json` 和 `PlaymeowValueTable.titles.json`。
 
 如果 BepInEx 是用 `with-BepInEx` 套件裝的，要移除 BepInEx 就再從遊戲資料夾刪除 `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version` 和 `changelog.txt`。
 

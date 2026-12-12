@@ -2,7 +2,7 @@ import type {
   Client, Field, LogEntry, MultiplierTransform, ReadyValues, Row, ScriptTransform, Sources, Table, Transform, TransformArgs, WriteShape,
 } from './api';
 
-const ID_FIELD = 'id';
+export const ID_FIELD = 'id';
 /** Source key of every write that is not "self ± …" (FormulaClassifier.AbsoluteSource in the mod). */
 export const ABSOLUTE_SOURCE = 'absolute';
 /** Log source of a game write outside any bind job. */
@@ -33,6 +33,10 @@ export interface PathParts {
   tableTitle: string;
   fieldTitle: string;
   rowLabel: string;
+  /** The game's own texts where a translation is shown above; null when it is not translated. */
+  tableOriginal: string | null;
+  fieldOriginal: string | null;
+  rowOriginal: string | null;
   fieldInfo: Field | undefined;
   value: string | undefined;
 }
@@ -68,6 +72,8 @@ export const tableSize = ({ table, fields }: VisibleTable) => `size: ${table.row
 export const tableTitle =(t: Pick<Table, 'id' | 'title'>) => t.title || t.id;
 export const fieldTitleOf = (f: Pick<Field, 'id' | 'title'>) => f.title || f.id;
 export const rowLabel = (r: Pick<Row, 'id' | 'label'>) => r.label || '#' + r.id;
+/** A title's tooltip: its id, after the game's own text when a translation is shown. */
+export const titleTip = (x: { id: string; original?: string | null }) => (x.original ? `${x.original} · ${x.id}` : x.id);
 
 /** Whether a field shows under the value filters; "id" never does. */
 export function fieldVisible(f: Field, filters: FieldFilters): boolean {
@@ -85,6 +91,9 @@ export function pathParts(idx: ValueIndex, path: string): PathParts {
     tableTitle: tableTitle(t?.table ?? { id: table, title: null }),
     fieldTitle: fieldTitleOf(f ?? { id: field, title: null }),
     rowLabel: rowLabel(r ?? { id: row, label: null }),
+    tableOriginal: t?.table.original ?? null,
+    fieldOriginal: f?.original ?? null,
+    rowOriginal: r?.original ?? null,
     fieldInfo: f,
     value: r?.cells[field],
   };
@@ -210,10 +219,10 @@ const includes = (query: string, items: (string | null | undefined)[]) => {
   return !q || items.some(x => !!x && x.toLowerCase().includes(q));
 };
 
-/** Value search: table title/id, row label, field title/id and path, case-insensitive; an empty query matches all. */
+/** Value search: table title/id, row label, field title/id (translated and original) and path, case-insensitive; an empty query matches all. */
 export const valueMatches = (query: string, c: Cell) =>
-  includes(query, [c.table.title, c.table.id, c.row.label, c.field.title, c.field.id, c.path]);
+  includes(query, [c.table.title, c.table.original, c.table.id, c.row.label, c.row.original, c.field.title, c.field.original, c.field.id, c.path]);
 
-/** Log filter: table, row and field titles, path and source text, case-insensitive; an empty query matches all. */
+/** Log filter: table, row and field titles (translated and original), path and source text, case-insensitive; an empty query matches all. */
 export const logMatches = (query: string, p: PathParts, path: string, source: string) =>
-  includes(query, [p.tableTitle, p.rowLabel, p.fieldTitle, path, source]);
+  includes(query, [p.tableTitle, p.tableOriginal, p.rowLabel, p.rowOriginal, p.fieldTitle, p.fieldOriginal, path, source]);

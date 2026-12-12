@@ -3,9 +3,9 @@
 Desktop UI (Tauri 2 + Angular) and an MCP server for the PlaymeowValueTable BepInEx mod (`..\PlaymeowValueTable`).
 
 - `src\` — Angular app; `src-tauri\` — Rust shell (lists the mod's pipes and passes request lines through).
-- `shared\` — pure TypeScript used by both the app and the MCP server (titles, filters, scan engine, the transform editing policy). It returns codes and structured data; each client words them in its own text table (`src\app\texts.ts`, `mcp\src\texts.ts`).
+- `shared\` — pure TypeScript used by both the app and the MCP server (titles and their translations, the title interchange file, filters, scan engine, the transform editing policy). It returns codes and structured data; each client words them in its own text table (`src\app\texts.ts`, `mcp\src\texts.ts`).
 - `mcp\` — MCP server over stdio, bundled into `mcp\dist\server.mjs`.
-- The mod's pipe ops and their shapes are typed in `shared\api.ts`. Writes are `set`, `lock`, `pin` and `transform`: one multiplier or script per field behind one source filter, listed in `values.transforms` (details in `..\PlaymeowValueTable\NOTES.md`). Pins live in the mod (`values.pins`); pins an older app kept in localStorage move there on the first connection.
+- The mod's pipe ops and their shapes are typed in `shared\api.ts`. Writes are `set`, `lock`, `pin`, `titles` (title translations, `values.titles`) and `transform`: one multiplier or script per field behind one source filter, listed in `values.transforms` (details in `..\PlaymeowValueTable\NOTES.md`). Pins live in the mod (`values.pins`); pins an older app kept in localStorage move there on the first connection.
 
 ## Build
 

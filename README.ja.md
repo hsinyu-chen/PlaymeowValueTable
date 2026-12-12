@@ -16,6 +16,7 @@ Playmeow エンジン（Unity IL2CPP）製のゲーム向けの BepInEx 6 MOD �
   - **倍率**：増加時・減少時それぞれの倍率（例：お金が増えるたびに ×10）。倍率がかかるのは「現在値 ± 何か」という増減だけで、値の直接設定・再計算・乗算による書き込みには影響しません。
   - または **スクリプト**：C# の式を 1 つ書くと、その結果が代わりに書き込まれます。例：`old + delta * 2`、`Math.Max(next, old)`。`old`、`next`、`delta`、`source`、`row`、ほかのセルの値、`Math.*` が使えます。
   - 変換は、選択したままにした書き込み元（そのフィールドに書き込むゲームの数式）にだけ適用されます。
+- **名前の翻訳**：テーブル・フィールド・行の名前はゲーム自身の言語です。JSON ファイルとしてコピーし、自分で、または AI で翻訳して貼り付けると、アプリは翻訳後の名前を表示します（原文表示にも切り替えられます）。
 - **書き込みログ**：ゲームの書き込みを、旧値 → 新値と書き込んだ数式つきでリアルタイムに一覧表示します。
 - **スキャン**：Cheat Engine のように、ゲーム内で見える数値がどのセルにあるかを探します。スキャンを開始し、ゲーム内で数値を変化させてから絞り込みます（変化した、増えた、減った、等しい……）。
 - **MCP サーバー**：Claude などの AI アシスタント向けの [MCP](https://modelcontextprotocol.io) サーバー。起動中のゲームの一覧、数値の検索、フィールドの詳細と書き込み元、書き込みログの参照、値の変化によるスキャンに加えて、セルの値の設定・ロック・ピン留めと、フィールドの倍率やスクリプトの設定ができます。
@@ -49,11 +50,11 @@ BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲーム
 
 アプリには 值表（数値テーブル）、掃描（スキャン）、寫入紀錄（書き込みログ）の 3 つのタブがあります。セルを選ぶと、右側のパネルで値の設定、ロック、変換ができます。
 
-変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に、ピン留めは同じフォルダの `PlaymeowValueTable.pins.json` に保存されます。
+変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に、ピン留めは同じフォルダの `PlaymeowValueTable.pins.json` に、名前の翻訳は `PlaymeowValueTable.titles.json` に保存されます。
 
 ## アンインストール
 
-`BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換、ロック、ピン留めの設定も消す場合は `BepInEx\config\PlaymeowValueTable.data.json` と `PlaymeowValueTable.pins.json` も削除します。
+`BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換、ロック、ピン留め、名前の翻訳も消す場合は `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json`、`PlaymeowValueTable.titles.json` も削除します。
 
 `with-BepInEx` パッケージで入れた BepInEx を削除するには、さらにゲームフォルダから `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` を削除します。
 
