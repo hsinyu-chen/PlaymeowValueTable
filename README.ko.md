@@ -50,11 +50,11 @@ BepInEx를 직접 설치하려면 위 링크의 BepInEx를 게임 폴더에 압�
 
 앱에는 Values(값 테이블), Scan(스캔), Write log(쓰기 로그)의 세 탭이 있습니다. 셀을 선택하면 오른쪽 패널에서 값 설정, 잠금, 변환을 할 수 있습니다.
 
-변환과 잠금은 게임마다 `<게임 폴더>\BepInEx\config\PlaymeowValueTable.data.json`에, 고정(핀)은 같은 폴더의 `PlaymeowValueTable.pins.json`에, 수치 테이블 이름 번역은 `PlaymeowValueTable.titles.json`에 저장됩니다.
+변환과 잠금은 게임마다 `<게임 폴더>\BepInEx\config\PlaymeowValueTable.data.json`에, 고정(핀)은 같은 폴더의 `PlaymeowValueTable.pins.json`에, 수치 테이블 이름 번역은 `PlaymeowValueTable.names.json`에 저장됩니다.
 
 ## 제거
 
-`BepInEx\plugins\PlaymeowValueTable\` 폴더를 삭제합니다. 변환, 잠금, 고정, 수치 테이블 이름 번역도 지우려면 `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json`, `PlaymeowValueTable.titles.json`도 삭제합니다.
+`BepInEx\plugins\PlaymeowValueTable\` 폴더를 삭제합니다. 변환, 잠금, 고정, 수치 테이블 이름 번역도 지우려면 `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json`, `PlaymeowValueTable.names.json`도 삭제합니다.
 
 `with-BepInEx` 패키지로 설치한 BepInEx를 제거하려면 게임 폴더에서 `BepInEx\`, `dotnet\`, `licenses\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`도 삭제합니다.
 
@@ -97,7 +97,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <경로>\server.mjs
 ```
 
-Claude Desktop 설정 방법은 zip 안의 README에 있습니다. 읽기 도구: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan`, `export_titles`. 쓰기 도구: `set_transform`, `set_value`, `set_lock`, `pin`, `import_titles`. 모드를 설치한 게임이 실행 중이어야 합니다.
+Claude Desktop 설정 방법은 zip 안의 README에 있습니다. 읽기 도구: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan`, `export_names`. 쓰기 도구: `set_transform`, `set_value`, `set_lock`, `pin`, `import_names`. 모드를 설치한 게임이 실행 중이어야 합니다.
 
 ## 소스에서 빌드
 

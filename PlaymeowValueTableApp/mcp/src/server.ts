@@ -36,7 +36,7 @@ const server = new McpServer(
       '4. Use a script (a C# expression whose value is written) for anything else, e.g. a floor, or acting on direct sets and recomputes.',
       'Tell the user what you changed and how to undo it (set_transform with effect "none", set_lock off, pin off). Values written by set_value reach the save within seconds.',
       'Table, field and row titles are the game\'s own, in its language. Users may have translated them: tools then show "<translation> (<original>)", and searches match either. ' +
-        'To translate them (e.g. "translate this game\'s value table into English"), use export_titles, then import_titles.',
+        'To translate the value table\'s names (e.g. "translate this game\'s value table into English"), use export_names, then import_names.',
     ].join('\n'),
   },
 );
@@ -488,21 +488,21 @@ server.registerTool(
 );
 
 server.registerTool(
-  'export_titles',
+  'export_names',
   {
     description:
-      `${SCOPE} Exports the game's table, field and row titles, in the game's own language, as a title file for translating: ` +
-      'document = {format, version, game, titles: {"<original>": "<translation, or empty when untranslated>"}}, paged by offset/limit. ' +
+      `${SCOPE} Exports the value table names (table, field and row names, in the game's own language) as a value table translation file: ` +
+      'document = {format, version, game, names: {"<original>": "<translation, or empty when untranslated>"}}, paged by offset/limit. ' +
       'To translate the value table (e.g. "translate this game\'s value table into English"): export with scope "untranslated", ' +
-      'translate every value, keeping each key exactly as given (spaces and punctuation included), and pass the document or just its titles to import_titles. ' +
-      'Imported titles drop out of "untranslated", so after an import export again from offset 0; nextOffset is for reading ahead without importing. ' +
-      '"total" counts this export\'s titles; "translated" and "titleCount" count every title of the game, whatever the scope and numericOnly.',
+      'translate every value, keeping each key exactly as given (spaces and punctuation included), and pass the document or just its names to import_names. ' +
+      'Imported names drop out of "untranslated", so after an import export again from offset 0; nextOffset is for reading ahead without importing. ' +
+      '"total" counts this export\'s names; "translated" and "nameCount" count every value table name of the game, whatever the scope and numericOnly.',
     inputSchema: z.object({
       game,
-      scope: z.enum(['untranslated', 'all']).default('untranslated').describe('"all" also lists translated titles with their translation.'),
-      numericOnly: z.boolean().default(true).describe('Only titles of numeric fields and of the tables and rows that hold them; false adds text fields and template names.'),
+      scope: z.enum(['untranslated', 'all']).default('untranslated').describe('"all" also lists translated names with their translation.'),
+      numericOnly: z.boolean().default(true).describe('Only names of numeric fields and of the tables and rows that hold them; false adds text fields and template names.'),
       offset: z.number().int().min(0).default(0),
-      limit: z.number().int().min(1).max(1000).default(300).describe('Titles per page.'),
+      limit: z.number().int().min(1).max(1000).default(300).describe('Names per page.'),
     }),
     annotations: READ_ONLY,
   },
@@ -511,40 +511,40 @@ server.registerTool(
     const values = await readyValues(g);
     const state = await callGame<GameState>(g, 'state');
     const file = buildTitleFile(values, state.game ?? g, { scope, numericOnly });
-    const entries = Object.entries(file.titles);
+    const entries = Object.entries(file.names);
     const all = gameTitles(values);
     return ok({
       total: entries.length,
       offset,
       nextOffset: offset + limit < entries.length ? offset + limit : null,
       translated: all.filter(t => Object.hasOwn(values.titles, t)).length,
-      titleCount: all.length,
-      document: { ...file, titles: Object.fromEntries(entries.slice(offset, offset + limit)) },
+      nameCount: all.length,
+      document: { ...file, names: Object.fromEntries(entries.slice(offset, offset + limit)) },
     });
   }),
 );
 
 server.registerTool(
-  'import_titles',
+  'import_names',
   {
     description:
-      `${SCOPE} Imports title translations for the game: a title file as export_titles returns it in "document", or a plain {"<original>": "<translation>"} object as titles. ` +
-      'Keys must be the original titles exactly as exported. An empty translation means untranslated and is skipped; only null deletes a stored translation. ' +
-      'Titles this game does not have are skipped, ' +
+      `${SCOPE} Imports translations of the game's value table names: a value table translation file as export_names returns it in "document", or a plain {"<original>": "<translation>"} object as names. ` +
+      'Keys must be the original names exactly as exported. An empty translation means untranslated and is skipped; only null deletes a stored translation. ' +
+      'Names this game does not have are skipped, ' +
       'so another game\'s file is fine. Translations are stored in the game install\'s mod settings and shown by the app and these tools. ' +
       'Returns how many were applied, deleted, unchanged, not in this game and blank.',
     inputSchema: z.object({
       game,
-      document: z.record(z.string(), z.unknown()).optional().describe('A title file {format: "playmeow-titles", version, game, titles}.'),
-      titles: z.record(z.string(), z.unknown()).optional().describe('Plain {"<original title>": "<translation>"}; empty is skipped, null deletes.'),
+      document: z.record(z.string(), z.unknown()).optional().describe(`A value table translation file {format: "${TITLE_FILE_FORMAT}", version, game, names}.`),
+      names: z.record(z.string(), z.unknown()).optional().describe('Plain {"<original name>": "<translation>"}; empty is skipped, null deletes.'),
     }),
     annotations: { ...WRITE, idempotentHint: true },
   },
-  ({ game: requested, document, titles }) => guarded(async () => {
-    if ((document === undefined) === (titles === undefined)) return fail('Pass either document or titles.');
+  ({ game: requested, document, names }) => guarded(async () => {
+    if ((document === undefined) === (names === undefined)) return fail('Pass either document or names.');
     const g = resolveGame(requested);
     const values = await readyValues(g);
-    const plan = parseTitleFile(document ?? { format: TITLE_FILE_FORMAT, version: TITLE_FILE_VERSION, titles }, values);
+    const plan = parseTitleFile(document ?? { format: TITLE_FILE_FORMAT, version: TITLE_FILE_VERSION, names }, values);
     if ('error' in plan) return fail(titleFileErrorText(plan));
     const batches = titleBatches(plan.entries);
     for (const [i, entries] of batches.entries()) {

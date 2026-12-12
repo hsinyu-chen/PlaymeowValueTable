@@ -45,10 +45,10 @@ public sealed class SavedPins : SavedFile
     public List<string> Pins { get; set; }
 }
 
-// Title translations: original title → translation.
+// Value table translations: original title → translation, saved under "names".
 public sealed class SavedTitles : SavedFile
 {
-    public Dictionary<string, string> Titles { get; set; }
+    [JsonPropertyName("names")] public Dictionary<string, string> Titles { get; set; }
 }
 
 // A change to a data file that a newer version of the mod wrote; Api answers it with 409 data-file-newer.

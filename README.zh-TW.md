@@ -50,11 +50,11 @@ app 介面有繁體中文、英文和日文，預設跟隨系統語言（其他�
 
 app 有三個分頁：值表、掃描、寫入紀錄。點選一格後，在右側面板設值、鎖定或做整欄設定。
 
-整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`，釘選存在同一個資料夾的 `PlaymeowValueTable.pins.json`，值表名稱翻譯存在 `PlaymeowValueTable.titles.json`。
+整欄設定和鎖定依遊戲分別儲存在 `<遊戲資料夾>\BepInEx\config\PlaymeowValueTable.data.json`，釘選存在同一個資料夾的 `PlaymeowValueTable.pins.json`，值表名稱翻譯存在 `PlaymeowValueTable.names.json`。
 
 ## 解除安裝
 
-刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定、鎖定、釘選和值表名稱翻譯，刪除 `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json` 和 `PlaymeowValueTable.titles.json`。
+刪除 `BepInEx\plugins\PlaymeowValueTable\` 資料夾。如果也要清掉整欄設定、鎖定、釘選和值表名稱翻譯，刪除 `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json` 和 `PlaymeowValueTable.names.json`。
 
 如果 BepInEx 是用 `with-BepInEx` 套件裝的，要移除 BepInEx 就再從遊戲資料夾刪除 `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version` 和 `changelog.txt`。
 
@@ -97,7 +97,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <路徑>\server.mjs
 ```
 
-zip 裡的 README 也有 Claude Desktop 的設定方式。讀取工具：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_titles`；寫入工具：`set_transform`、`set_value`、`set_lock`、`pin`、`import_titles`。需要有裝了 mod 的遊戲正在執行。
+zip 裡的 README 也有 Claude Desktop 的設定方式。讀取工具：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_names`；寫入工具：`set_transform`、`set_value`、`set_lock`、`pin`、`import_names`。需要有裝了 mod 的遊戲正在執行。
 
 ## 從原始碼建置
 

@@ -53,7 +53,7 @@ export class TitlesDialog {
     const v = this.store.loaded();
     if (!v) return;
     const file = buildTitleFile(v, this.store.state()?.game ?? '', { scope: this.scope(), numericOnly: this.numericOnly() });
-    const n = Object.keys(file.titles).length;
+    const n = Object.keys(file.names).length;
     try {
       await navigator.clipboard.writeText(JSON.stringify(file, null, 2));
       this.toast.ok($localize`已複製 ${n}:count: 個名稱`);

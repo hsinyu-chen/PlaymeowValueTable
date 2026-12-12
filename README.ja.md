@@ -50,11 +50,11 @@ BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲーム
 
 アプリには「数値テーブル」「スキャン」「書き込みログ」の 3 つのタブがあります。セルを選ぶと、右側のパネルで値の設定、ロック、変換ができます。
 
-変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に、ピン留めは同じフォルダの `PlaymeowValueTable.pins.json` に、数値テーブル名の翻訳は `PlaymeowValueTable.titles.json` に保存されます。
+変換とロックはゲームごとに `<ゲームフォルダ>\BepInEx\config\PlaymeowValueTable.data.json` に、ピン留めは同じフォルダの `PlaymeowValueTable.pins.json` に、数値テーブル名の翻訳は `PlaymeowValueTable.names.json` に保存されます。
 
 ## アンインストール
 
-`BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換、ロック、ピン留め、数値テーブル名の翻訳も消す場合は `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json`、`PlaymeowValueTable.titles.json` も削除します。
+`BepInEx\plugins\PlaymeowValueTable\` フォルダを削除します。変換、ロック、ピン留め、数値テーブル名の翻訳も消す場合は `BepInEx\config\PlaymeowValueTable.data.json`、`PlaymeowValueTable.pins.json`、`PlaymeowValueTable.names.json` も削除します。
 
 `with-BepInEx` パッケージで入れた BepInEx を削除するには、さらにゲームフォルダから `BepInEx\`、`dotnet\`、`licenses\`、`winhttp.dll`、`doorstop_config.ini`、`.doorstop_version`、`changelog.txt` を削除します。
 
@@ -97,7 +97,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <パス>\server.mjs
 ```
 
-Claude Desktop での設定方法は zip 内の README にあります。読み取りツール：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_titles`。書き込みツール：`set_transform`、`set_value`、`set_lock`、`pin`、`import_titles`。MOD を入れたゲームが起動している必要があります。
+Claude Desktop での設定方法は zip 内の README にあります。読み取りツール：`list_games`、`find_values`、`inspect_field`、`field_sources`、`write_log`、`scan`、`export_names`。書き込みツール：`set_transform`、`set_value`、`set_lock`、`pin`、`import_names`。MOD を入れたゲームが起動している必要があります。
 
 ## ソースからのビルド
 

@@ -50,11 +50,11 @@ Start the game. The first start with BepInEx takes longer while BepInEx generate
 
 The app has three tabs: Values, Scan and Write log. Select a cell to set, lock or transform it in the panel on the right.
 
-Transforms and locks are stored per game in `<game folder>\BepInEx\config\PlaymeowValueTable.data.json`, pins in `PlaymeowValueTable.pins.json` and value table translations in `PlaymeowValueTable.titles.json` next to it.
+Transforms and locks are stored per game in `<game folder>\BepInEx\config\PlaymeowValueTable.data.json`, pins in `PlaymeowValueTable.pins.json` and value table translations in `PlaymeowValueTable.names.json` next to it.
 
 ## Uninstall
 
-Delete the `BepInEx\plugins\PlaymeowValueTable\` folder. To also drop your transforms, locks, pins and value table translations, delete `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json` and `PlaymeowValueTable.titles.json`.
+Delete the `BepInEx\plugins\PlaymeowValueTable\` folder. To also drop your transforms, locks, pins and value table translations, delete `BepInEx\config\PlaymeowValueTable.data.json`, `PlaymeowValueTable.pins.json` and `PlaymeowValueTable.names.json`.
 
 To remove BepInEx installed by the `with-BepInEx` package, also delete `BepInEx\`, `dotnet\`, `licenses\`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` from the game folder.
 
@@ -97,7 +97,7 @@ Extract `PlaymeowValueTable-v0.1.0-mcp.zip` anywhere and register its `server.mj
 claude mcp add -s user playmeow -- node <path>\server.mjs
 ```
 
-The zip's README also shows the Claude Desktop setup. Read tools: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan` and `export_titles`. Write tools: `set_transform`, `set_value`, `set_lock`, `pin` and `import_titles`. They need a running game with the mod.
+The zip's README also shows the Claude Desktop setup. Read tools: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan` and `export_names`. Write tools: `set_transform`, `set_value`, `set_lock`, `pin` and `import_names`. They need a running game with the mod.
 
 ## Building from source
 

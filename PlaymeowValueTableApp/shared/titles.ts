@@ -3,7 +3,7 @@ import { ID_FIELD } from './values';
 
 /** Longest translation the mod stores; must match Titles.MaxLength in the mod. */
 export const TITLE_MAX_LENGTH = 200;
-export const TITLE_FILE_FORMAT = 'playmeow-titles';
+export const TITLE_FILE_FORMAT = 'playmeow-names';
 /** The interchange format this version writes and the newest it reads. */
 export const TITLE_FILE_VERSION = 1;
 /** Bytes of entries per `titles` request: the mod drops a request line over 64 KB (PipeServer.MaxRequest). */
@@ -12,12 +12,12 @@ const BATCH_BYTES = 60_000;
 /** A merge batch: original title → translation; null deletes. */
 export type TitleEntries = TitlesArgs['entries'];
 
-/** The interchange file: original title → translation, empty when untranslated; null on import deletes. `game` is informational. */
+/** The interchange file: original title → translation under "names", empty when untranslated; null on import deletes. `game` is informational. */
 export interface TitleFile {
   format: typeof TITLE_FILE_FORMAT;
   version: number;
   game: string;
-  titles: Record<string, string>;
+  names: Record<string, string>;
 }
 
 export type TitleScope = 'all' | 'untranslated';
@@ -94,12 +94,12 @@ export function buildTitleFile(values: ReadyValues, game: string, { scope, numer
     const t = stored(values, original);
     return scope === 'untranslated' && t !== undefined ? [] : [[original, t ?? '']];
   });
-  return { format: TITLE_FILE_FORMAT, version: TITLE_FILE_VERSION, game, titles: Object.fromEntries(titles) };
+  return { format: TITLE_FILE_FORMAT, version: TITLE_FILE_VERSION, game, names: Object.fromEntries(titles) };
 }
 
 /** Each version's titles in the current shape; a newer format adds its reader here and converts the older ones. */
 const READERS: Record<number, (doc: Record<string, unknown>) => unknown> = {
-  1: doc => doc['titles'],
+  1: doc => doc['names'],
 };
 
 /**

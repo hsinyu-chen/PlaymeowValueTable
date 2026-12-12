@@ -42,8 +42,8 @@ public static class Titles
         var titles = new Dictionary<string, string>();
         foreach (var (original, translation) in d.Titles ?? new())
         {
-            if (original.Length == 0) throw new JsonException("titles holds an empty original.");
-            if (string.IsNullOrWhiteSpace(translation)) throw new JsonException($"titles.{original} is null or blank.");
+            if (original.Length == 0) throw new JsonException("names holds an empty original.");
+            if (string.IsNullOrWhiteSpace(translation)) throw new JsonException($"names.{original} is null or blank.");
             titles[original] = translation.Trim();
         }
         return new SavedTitles { Titles = titles };
