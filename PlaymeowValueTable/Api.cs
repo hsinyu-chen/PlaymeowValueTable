@@ -17,6 +17,10 @@ public sealed record ApiResponse(int Status, string Json);
 public static class Api
 {
     const double MaxModifier = 1_000_000;
+    // NOTES.md, "Protocol version": bumped on any op or shape change a client may rely on, additions included.
+    const int ProtocolVersion = 1;
+    // The oldest client protocol this mod still serves correctly; raised only on an incompatible change.
+    const int MinClientProtocol = 1;
 
     static readonly JsonSerializerOptions Json = new()
     {
@@ -34,6 +38,7 @@ public static class Api
         {
             return req.Op switch
             {
+                "hello" => Ok(new { api = ProtocolVersion, minClient = MinClientProtocol, version = MyPluginInfo.PLUGIN_VERSION }),
                 "state" => State(),
                 "values" => Values(),
                 "log" => LogSince(req.Args),

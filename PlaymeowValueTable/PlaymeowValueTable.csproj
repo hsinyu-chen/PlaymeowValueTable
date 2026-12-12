@@ -4,7 +4,10 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>PlaymeowValueTable</AssemblyName>
     <Product>PlaymeowValueTable</Product>
-    <Version>0.1.0</Version>
+    <!-- The release version has one source, the app's package.json; it reaches MyPluginInfo.PLUGIN_VERSION and the hello op. -->
+    <ReleaseVersionFile>$(MSBuildThisFileDirectory)..\PlaymeowValueTableApp\package.json</ReleaseVersionFile>
+    <ReleaseVersion Condition="Exists('$(ReleaseVersionFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ReleaseVersionFile)')), '(?&lt;="version"\s*:\s*")\d+\.\d+\.\d+[^"]*').Value)</ReleaseVersion>
+    <Version>$(ReleaseVersion)</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
@@ -32,6 +35,11 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="CheckReleaseVersion" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(ReleaseVersion)' == ''"
+           Text="No release version: $(ReleaseVersionFile) is missing or has no semver &quot;version&quot;." />
+  </Target>
 
   <Target Name="CheckGameInteropDir" BeforeTargets="BeforeBuild">
     <ItemGroup Condition="'$(GameInteropDir)' != ''">

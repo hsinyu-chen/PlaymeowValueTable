@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
+import { version } from '../../package.json';
 import type {
   GameState, LogReply, PinArgs, ReadyValues, SetArgs, Sources, TitlesArgs, Transform, TransformArgs, Values,
 } from '../../shared/api';
@@ -20,7 +21,7 @@ const LOG_TEXT_MAX = 120;
 const SCOPE = 'Only for Playmeow-engine games running the PlaymeowValueTable BepInEx mod.';
 
 const server = new McpServer(
-  { name: 'playmeow', version: '0.2.0' },
+  { name: 'playmeow', version },
   {
     instructions: [
       `${SCOPE} Use these tools only when the user asks to inspect or change in-game values of such a game; not for anything else.`,

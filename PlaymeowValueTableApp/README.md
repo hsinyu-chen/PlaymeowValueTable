@@ -17,6 +17,7 @@ npm run build
 `build` runs the Angular production build (`dist\`), the MCP bundle and `cargo build --release --manifest-path src-tauri/Cargo.toml`.
 
 Build notes:
+- The release version is `version` in `package.json`: `src-tauri\tauri.conf.json` names that file as its `version`, the MCP bundle imports it, and the mod's csproj reads it. Change it with `npm version <version> --no-git-tag-version`, which keeps `package-lock.json` in step; the root READMEs name the release files and change by hand.
 - `src-tauri\capabilities\` must exist, even empty (the app's commands need no capability). Git does not keep empty folders, so create it after a fresh clone; without it every cargo build reruns the Tauri build script (about 28 s instead of under 1 s).
 - `src-tauri\build.rs` declares `cargo:rerun-if-changed=../dist`, so a new file in the Angular output rebuilds the embedded assets.
 - CSP: Tauri inserts a nonce into `style-src`, and with a nonce present the browser ignores `'unsafe-inline'`, which Angular's inline component styles need. `dangerousDisableAssetCspModification: ["style-src"]` stops the nonce for styles only; script hashes and nonces stay.
