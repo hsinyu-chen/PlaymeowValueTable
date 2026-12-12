@@ -1,6 +1,6 @@
 # Playmeow Value Table app
 
-Desktop UI (Tauri 2 + Angular) and a read-only MCP server for the PlaymeowValueTable BepInEx mod (`..\PlaymeowValueTable`).
+Desktop UI (Tauri 2 + Angular) and an MCP server for the PlaymeowValueTable BepInEx mod (`..\PlaymeowValueTable`).
 
 - `src\` — Angular app; `src-tauri\` — Rust shell (lists the mod's pipes and passes request lines through).
 - `shared\` — pure TypeScript used by both the app and the MCP server (titles, filters, scan engine, the transform editing policy). It returns codes and structured data; each client words them in its own text table (`src\app\texts.ts`, `mcp\src\texts.ts`).
@@ -33,7 +33,7 @@ The bundle needs only Node 22 or later (its esbuild target), no `node_modules`. 
 claude mcp add -s user playmeow -- node <repo>\PlaymeowValueTableApp\mcp\dist\server.mjs
 ```
 
-Its tools are read-only: `list_games`, `find_values`, `field_sources`, `write_log`, `scan`.
+Read tools: `list_games`, `find_values` (grouped by field), `inspect_field`, `field_sources`, `write_log`, `scan` (paged). Write tools: `set_transform` (partial update through the shared transform policy), `set_value` (sends `client: "mcp"`), `set_lock`, `pin`. Its text is English (`mcp\src\texts.ts`).
 
 ## Testing with CDP
 

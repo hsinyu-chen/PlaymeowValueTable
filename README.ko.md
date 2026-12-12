@@ -18,7 +18,7 @@ Playmeow 엔진(Unity IL2CPP)으로 만든 게임용 BepInEx 6 모드와 Windows
   - 변환은 선택해 둔 쓰기 출처(그 필드에 값을 쓰는 게임 공식)에만 적용됩니다.
 - **쓰기 로그**: 게임의 쓰기를 이전 값 → 새 값, 그리고 어떤 공식이 썼는지와 함께 실시간으로 보여 줍니다.
 - **스캔**: Cheat Engine처럼 게임에서 보이는 숫자가 어느 셀에 있는지 찾습니다. 스캔을 시작하고, 게임에서 숫자를 바꾼 다음 범위를 좁혀 갑니다(바뀜, 증가, 감소, 같음 …).
-- **MCP 서버**: Claude 같은 AI 어시스턴트를 위한 읽기 전용 [MCP](https://modelcontextprotocol.io) 서버입니다. 실행 중인 게임 목록, 값 검색, 필드의 쓰기 출처, 쓰기 로그 조회, 값의 변화로 스캔하기를 할 수 있습니다. 아무것도 바꿀 수 없습니다.
+- **MCP 서버**: Claude 같은 AI 어시스턴트를 위한 [MCP](https://modelcontextprotocol.io) 서버입니다. 실행 중인 게임 목록, 값 검색, 필드 상세와 쓰기 출처, 쓰기 로그 조회, 값의 변화로 스캔하기에 더해, 셀 값 설정·잠금·고정과 필드의 배율이나 스크립트 설정도 할 수 있습니다.
 
 ## 요구 사항
 
@@ -96,7 +96,7 @@ Get-FileHash .\PlaymeowValueTable-v0.1.0-app-win-x64.exe -Algorithm SHA256
 claude mcp add -s user playmeow -- node <경로>\server.mjs
 ```
 
-Claude Desktop 설정 방법은 zip 안의 README에 있습니다. 도구는 모두 읽기 전용입니다: `list_games`, `find_values`, `field_sources`, `write_log`, `scan`. 모드를 설치한 게임이 실행 중이어야 합니다.
+Claude Desktop 설정 방법은 zip 안의 README에 있습니다. 읽기 도구: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log`, `scan`. 쓰기 도구: `set_transform`, `set_value`, `set_lock`, `pin`. 모드를 설치한 게임이 실행 중이어야 합니다.
 
 ## 소스에서 빌드
 

@@ -18,7 +18,7 @@ The app's interface is in Traditional Chinese only.
   - Each transform applies only to the write sources (the game formulas that write the field) you leave selected.
 - **Write log**: a live list of the game's writes, with old → new value and the formula that wrote it.
 - **Scan**: Cheat Engine-style search for the cell behind a number you see in the game: start, change the number in the game, then narrow down (changed, increased, decreased, equal to, …).
-- **MCP server**: a read-only [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, show a field's write sources, read the write log and scan for a value by its changes. It cannot change anything.
+- **MCP server**: an [MCP](https://modelcontextprotocol.io) server for AI assistants such as Claude. It can list running games, search values, inspect a field, show its write sources, read the write log and scan for a value by its changes, and it can set, lock and pin cells and set a field's multiplier or script.
 
 ## Requirements
 
@@ -96,7 +96,7 @@ Extract `PlaymeowValueTable-v0.1.0-mcp.zip` anywhere and register its `server.mj
 claude mcp add -s user playmeow -- node <path>\server.mjs
 ```
 
-The zip's README also shows the Claude Desktop setup. The tools are read-only: `list_games`, `find_values`, `field_sources`, `write_log` and `scan`. They need a running game with the mod.
+The zip's README also shows the Claude Desktop setup. Read tools: `list_games`, `find_values`, `inspect_field`, `field_sources`, `write_log` and `scan`. Write tools: `set_transform`, `set_value`, `set_lock` and `pin`. They need a running game with the mod.
 
 ## Building from source
 
