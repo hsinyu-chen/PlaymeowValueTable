@@ -34,7 +34,7 @@ export class ValuesTab {
   protected readonly onlyNumeric = signal(true);
   protected readonly auto = signal(false);
   protected readonly shapes = SHAPES;
-  protected readonly hiddenShapes = signal<ReadonlySet<Shape>>(new Set());
+  protected readonly hiddenShapes = signal<ReadonlySet<Shape>>(new Set(['absolute', 'none']));
   protected readonly legendOpen = signal(false);
   protected readonly legend = (['mixed', 'absolute', 'none', 'multiplier', 'script', 'lock'] as const).map(kind => ({ kind, text: TAGS[kind].legend }));
 

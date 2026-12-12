@@ -220,6 +220,9 @@
     "2936226771564615453": "Setting a value and locking work on every type; a multiplier acts only on \"self ± …\" writes; a script acts on the selected write sources, with \"Direct set / recompute\" checked separately.",
     "7646235491594552646": "Pinned",
     "802986152868363736": "Showing {$shown} of {$total}; narrow the search",
-    "743784467956931526": "Matches: {$total}"
+    "743784467956931526": "Matches: {$total}",
+    "4320286395001675019": "Game not supported",
+    "1294594889564652251": "The mod does not support this game's engine and left the game unchanged",
+    "6143358680925584185": "Missing game methods: {$missing}"
   }
 }

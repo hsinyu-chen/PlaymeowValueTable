@@ -1,5 +1,5 @@
 <app-header>
-  @if (!incompatible()) {
+  @if (!blocked()) {
     <app-titles-dialog />
   }
   <span class="dim">{{ store.state()?.game }}</span>
@@ -17,7 +17,7 @@
     <span class="pill no" [title]="reason" i18n>腳本引擎無法載入，腳本不會生效</span>
   }
 </app-header>
-@if (incompatible(); as text) {
+@if (blocked(); as text) {
   <p class="blocked" role="alert">{{ text }}</p>
 } @else {
   <nav>

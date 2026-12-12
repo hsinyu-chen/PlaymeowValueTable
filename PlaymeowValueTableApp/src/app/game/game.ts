@@ -4,7 +4,7 @@ import { LogTab } from '../log-tab/log-tab';
 import { Panel } from '../panel/panel';
 import { ScanTab } from '../scan-tab/scan-tab';
 import { TitlesDialog } from '../titles-dialog/titles-dialog';
-import { compatibilityText, listText } from '../texts';
+import { compatibilityText, engineText, listText } from '../texts';
 import { ValuesTab } from '../values-tab/values-tab';
 import { GameStore } from './game-store';
 
@@ -34,13 +34,21 @@ export class Game implements OnInit {
     const c = this.store.compatibility();
     return c && !c.ok ? compatibilityText(c) : null;
   });
+  /** Why the mod left this game unpatched; null while it supports the game's engine or has not said yet. */
+  protected readonly unsupported = computed(() => {
+    const e = this.store.state()?.engine;
+    return e && !e.supported ? engineText(e) : null;
+  });
+  /** Why nothing can be done with this game. */
+  protected readonly blocked = computed(() => this.incompatible() ?? this.unsupported());
 
   protected readonly status = computed(() => {
     if (this.incompatible()) return { text: $localize`版本不相容`, kind: 'no' };
+    if (this.unsupported()) return { text: $localize`不支援這款遊戲`, kind: 'no' };
     const error = this.store.stateError(), s = this.store.state();
     if (error) return { text: error, kind: 'no' };
     if (!s) return { text: $localize`連線中…`, kind: '' };
-    // ready is set by Db.LoadByApp, which also runs at the title screen, so it does not mean a save is loaded.
+    // The engine installs its db on the title screen already, so ready does not mean a save is loaded.
     return s.ready ? { text: $localize`遊戲資料已就緒`, kind: 'ok' } : { text: $localize`遊戲資料載入中`, kind: 'warn' };
   });
   protected readonly namesMissing = computed(() => {

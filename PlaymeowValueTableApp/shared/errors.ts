@@ -4,7 +4,7 @@ import type { ScanError } from './scan';
 /** Error codes of the mod's API and the pipe clients that every client words itself; any other code shows as is. */
 export type GameErrorCode =
   | 'not-ready' | 'bad-path' | 'bad-value' | 'bad-field' | 'bad-modifier' | 'bad-request' | 'bad-script' | 'bad-client'
-  | 'no-script-engine' | 'data-file-newer' | 'unknown-op' | 'game-busy' | 'timeout';
+  | 'no-script-engine' | 'data-file-newer' | 'engine-unsupported' | 'unknown-op' | 'game-busy' | 'timeout';
 
 export type ErrorCode = GameErrorCode | IncompatibleCode | ScanError;
 

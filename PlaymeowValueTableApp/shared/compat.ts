@@ -2,7 +2,7 @@ import { version } from '../package.json';
 import type { Hello } from './api';
 
 /** The protocol version this client tree (app and MCP server) is built for; the mod's NOTES.md, "Protocol version". */
-export const CLIENT_API = 1;
+export const CLIENT_API = 2;
 /** The release version of this client tree. */
 export const CLIENT_VERSION = version;
 

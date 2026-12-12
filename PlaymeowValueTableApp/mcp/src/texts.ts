@@ -18,6 +18,7 @@ export const ERROR_TEXT: ErrorTexts = {
   'bad-client': 'the request does not name its client',
   'no-script-engine': 'the script engine could not be loaded, so scripts cannot be saved',
   'data-file-newer': 'a newer version of the mod wrote this data file, so this version does not change it',
+  'engine-unsupported': 'the mod does not support this game\'s engine, so it left the game unpatched',
   'unknown-op': 'the mod does not know this op (it may be older than this client)',
   'mod-too-old': 'the mod is too old for this MCP server; update the mod',
   'client-too-old': 'this MCP server is too old for the mod; update the MCP server, using the same release for the mod, the app and the MCP server',

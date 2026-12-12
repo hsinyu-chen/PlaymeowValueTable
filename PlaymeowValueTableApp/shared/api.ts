@@ -124,6 +124,18 @@ export interface GameState {
   /** Data files a newer version of the mod wrote: nothing was loaded from them and every change to them fails with data-file-newer. */
   newerDataFiles: NewerDataFile[];
   logSeq: number;
+  engine: EngineState;
+}
+
+/** Whether the mod supports the game's engine. When it does not, the mod patched nothing and every op but hello and state fails with engine-unsupported. */
+export interface EngineState {
+  supported: boolean;
+  /** The engine family: the name of the assembly that holds the engine's types; null when none was found. */
+  family: string | null;
+  /** Why the engine is not supported, in English; null when it is. */
+  reason: string | null;
+  /** Game methods the mod needs and the game lacks. */
+  missing: string[];
 }
 
 export interface NewerDataFile {

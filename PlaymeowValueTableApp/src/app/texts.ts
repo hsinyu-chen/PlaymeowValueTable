@@ -1,4 +1,4 @@
-import type { MultiplierTransform, Transform } from '../../shared/api';
+import type { EngineState, MultiplierTransform, Transform } from '../../shared/api';
 import { CLIENT_API, CLIENT_VERSION, type Incompatible } from '../../shared/compat';
 import type { ErrorTexts } from '../../shared/errors';
 import { TITLE_FILE_FORMAT, TITLE_MAX_LENGTH, type TitleFileError } from '../../shared/titles';
@@ -19,6 +19,7 @@ export const ERROR_TEXT: ErrorTexts = {
   'bad-client': $localize`請求沒有標明來源`,
   'no-script-engine': $localize`腳本引擎無法載入，無法儲存腳本`,
   'data-file-newer': $localize`設定檔是較新版的 mod 寫的，這個版本不會修改它`,
+  'engine-unsupported': $localize`mod 不支援這款遊戲的引擎，沒有修改遊戲`,
   'unknown-op': $localize`mod 不認得這個操作（mod 可能比 app 舊）`,
   'mod-too-old': $localize`mod 版本太舊，這個 app 無法使用，請更新 mod`,
   'client-too-old': $localize`app 版本太舊，無法搭配這個 mod，請更新 app`,
@@ -47,6 +48,10 @@ export function compatibilityText(c: Incompatible): string {
     : c.error === 'mod-too-old' ? $localize`早於版本檢查的版本` : $localize`無法辨識`;
   return $localize`${ERROR_TEXT[c.error]}:reason:。mod：${mod}:mod:；app：${CLIENT_VERSION}:appVersion:（協定 ${CLIENT_API}:appProtocol:）`;
 }
+
+/** Why the mod left the game unpatched: the game methods it lacks, else the mod's own reason as it wrote it. */
+export const engineText = (e: EngineState) =>
+  withDetail(ERROR_TEXT['engine-unsupported'], e.missing.length ? $localize`缺少遊戲方法：${listText(e.missing)}:missing:` : e.reason ?? '');
 
 /** A write source in a few words: the operator plus the fields it adds or subtracts, or what kind of write it is. */
 export function sourceText(d: SourceDescription | null): string {
