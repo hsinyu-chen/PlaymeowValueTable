@@ -4,7 +4,7 @@
 
 A BepInEx 6 mod plus a Windows desktop app for games built on the Playmeow engine (Unity IL2CPP). The mod exposes the game's value tables to the app while the game runs; the app lets you browse and change them.
 
-![The app on the values tab](docs/screenshot.png)
+![The app on the values tab](docs/screenshot.en.png)
 
 The app's interface is in English, Traditional Chinese and Japanese. It follows the system language (any Chinese shows Traditional Chinese, a language other than these three shows English); the language picked at the top right is remembered.
 

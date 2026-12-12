@@ -4,7 +4,7 @@
 
 給 Playmeow 引擎遊戲（Unity IL2CPP）用的 BepInEx 6 mod，加上一個 Windows 桌面 app。遊戲執行時，mod 把遊戲的數值表開放給 app，你可以在 app 裡瀏覽、修改。
 
-![app 的值表分頁](docs/screenshot.png)
+![app 的值表分頁](docs/screenshot.zh-TW.png)
 
 app 介面有繁體中文、英文和日文，預設跟隨系統語言（任何中文都顯示繁體中文，這三種以外的語言顯示英文）；在右上角選的語言會被記住。
 
