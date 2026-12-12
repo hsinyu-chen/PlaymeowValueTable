@@ -63,6 +63,7 @@ export interface TransformArgs {
 export interface ReadyValues {
   ready: true;
   epoch: number;
+  revision: number;
   tables: Table[];
   transforms: Record<string, Transform>;
   locks: Record<string, string>;
@@ -74,6 +75,8 @@ export interface GameState {
   game: string | null;
   ready: boolean;
   epoch: number;
+  /** Bumped by every saved transform or lock change, from any client; a script's run errors do not bump it. */
+  revision: number;
   names: boolean;
   namesError: string | null;
   /** Set once the script engine failed to load; scripts are inactive until the game restarts. */

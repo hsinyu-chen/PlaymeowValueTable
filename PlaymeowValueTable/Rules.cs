@@ -14,6 +14,8 @@ public static class Rules
 
     public static IReadOnlyDictionary<string, Transform> All => _transforms;
     public static IReadOnlyDictionary<string, string> Locks => _locks;
+    // Bumped on every saved transform or lock change; a script's run errors are status, not settings, and do not bump it.
+    public static int Revision { get; private set; }
 
     public static void Init(string dataPath)
     {
@@ -47,6 +49,7 @@ public static class Rules
         else transforms[field] = transform;
         Save(transforms, _locks);
         _transforms = transforms;
+        Revision++;
         ClearFieldCarry(field);
     }
 
@@ -59,6 +62,7 @@ public static class Rules
         else locks[path] = value;
         Save(_transforms, locks);
         _locks = locks;
+        Revision++;
     }
 
     static void Save(Dictionary<string, Transform> transforms, Dictionary<string, string> locks) =>

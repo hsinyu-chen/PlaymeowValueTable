@@ -56,6 +56,7 @@ public static class Api
         game = Application.productName,
         ready = GameState.Ready,
         epoch = GameState.Epoch,
+        revision = Rules.Revision,
         names = GameJson.Captured && GameJson.FieldTitles.Count > 0,
         namesError = GameJson.Error,
         scriptEngineError = ScriptCompiler.Unavailable,
@@ -85,7 +86,7 @@ public static class Api
             }),
             rows = t.Rows.Select(r => new { id = r.Id, label = r.Label, cells = r.Cells }),
         });
-        return Ok(new { ready = true, epoch = GameState.Epoch, tables, transforms = TransformsView(), locks = Rules.Locks });
+        return Ok(new { ready = true, epoch = GameState.Epoch, revision = Rules.Revision, tables, transforms = TransformsView(), locks = Rules.Locks });
     }
 
     // Exactly one of multiplier / script is non-null. script.inactive = why it does not run (null when it does);

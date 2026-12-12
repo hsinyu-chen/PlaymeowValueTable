@@ -96,7 +96,7 @@ export class GameStore {
       this.state.set(s);
       this.stateError.set(null);
       const v = this.values();
-      if (s.ready && (!v || v.epoch !== s.epoch)) await this.loadValues();
+      if (s.ready && (!v || v.epoch !== s.epoch || v.revision !== s.revision)) await this.loadValues();
     } catch (e) {
       this.stateError.set((e as Error).message);
     } finally {
