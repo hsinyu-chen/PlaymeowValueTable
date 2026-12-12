@@ -25,10 +25,10 @@
     <div class="strip">
       <table>
         @if (settingsShown()) {<tbody app-configured></tbody>}
-        @if (store.pins().length) {
+        @if (pinsShown().length) {
           <tbody>
             <tr app-list-head>釘選</tr>
-            @for (path of store.pins(); track path) {<tr app-cell-row [path]="path"></tr>}
+            @for (path of pinsShown(); track path) {<tr app-cell-row [path]="path"></tr>}
           </tbody>
         }
       </table>

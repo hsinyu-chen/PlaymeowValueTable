@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { ErrorBody, GameState, ReadyValues, Reply, Values } from '../../../shared/api';
 import { ERROR_TEXT } from '../../../shared/errors';
-import { buildIndex } from '../../../shared/values';
+import { buildIndex, settingEntries } from '../../../shared/values';
 import { callGame } from '../tauri';
 import { ToastService } from '../toast';
 
@@ -20,6 +20,7 @@ export class GameStore {
   readonly stateError = signal<string | null>(null);
   readonly values = signal<ReadyValues | null>(null);
   readonly index = computed(() => buildIndex(this.values()));
+  readonly settings = computed(() => settingEntries(this.values(), this.index()));
   /** Selecting the same cell again notifies again, so views that follow the selection (the grid's table) return to it. */
   readonly selected = signal<string | null>(null, { equal: () => false });
   /** Pinned cell paths in pin order, kept across app restarts. */

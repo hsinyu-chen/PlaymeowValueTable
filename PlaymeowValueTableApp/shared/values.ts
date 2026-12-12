@@ -133,6 +133,31 @@ export function transformStatus(t: Transform) {
     : { kind: 'multiplier' as const, text: ruleSummary(t) + (inactive ? '、未生效' : ''), bad: !!inactive, title: inactive ?? '' };
 }
 
+/**
+ * One entry of the 已設定 list, keyed by its field key or cell path. A transform lists as its field, or as the field's
+ * only cell when it has exactly one; a locked cell lists as itself, once even when it is that only cell.
+ */
+export type SettingEntry =
+  | { kind: 'field'; key: string; transform: Transform }
+  | { kind: 'cell'; key: string; transform: Transform | null };
+
+export function settingEntries(values: ReadyValues | null, idx: ValueIndex): SettingEntry[] {
+  if (!values) return [];
+  const entries: SettingEntry[] = [];
+  const listed = new Set<string>();
+  for (const [key, transform] of Object.entries(values.transforms)) {
+    const [table = '', field = ''] = key.split('.');
+    const rows = idx[table]?.table.rows.filter(r => r.cells[field] !== undefined) ?? [];
+    if (rows.length === 1) {
+      const path = cellPath(table, field, rows[0].id);
+      entries.push({ kind: 'cell', key: path, transform });
+      listed.add(path);
+    } else entries.push({ kind: 'field', key, transform });
+  }
+  for (const path of Object.keys(values.locks)) if (!listed.has(path)) entries.push({ kind: 'cell', key: path, transform: null });
+  return entries;
+}
+
 /** Every cell of every field except "id", row by row. */
 export function* cells(values: ReadyValues): Generator<Cell> {
   for (const table of values.tables) for (const row of table.rows) for (const field of table.fields) {

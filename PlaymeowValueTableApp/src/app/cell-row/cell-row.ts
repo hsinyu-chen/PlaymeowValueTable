@@ -3,7 +3,7 @@ import { fieldKey, pathParts } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
 import { Tag, fieldTags } from '../tag/tag';
 
-/** One cell as a list row: pin, titles, value and tags; a cell that no longer exists shows dim and selects nothing. */
+/** One cell as a list row: pin, titles, value, tags and any projected status text; a cell that no longer exists shows dim and selects nothing. */
 @Component({
   selector: 'tr[app-cell-row]',
   imports: [Tag],

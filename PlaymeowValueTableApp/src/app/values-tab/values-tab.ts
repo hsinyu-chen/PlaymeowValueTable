@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, tableSize, valueMatches } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
-import { Configured, hasSettings } from '../configured/configured';
+import { Configured } from '../configured/configured';
 import { GameStore } from '../game/game-store';
 import { ListHead } from '../list-head/list-head';
 import { TableList } from '../table-list/table-list';
@@ -70,8 +70,13 @@ export class ValuesTab {
     return { rows, matches, total };
   });
 
-  protected readonly settingsShown = computed(() => hasSettings(this.store.values()));
-  protected readonly stripShown = computed(() => this.store.pins().length > 0 || this.settingsShown());
+  protected readonly settingsShown = computed(() => this.store.settings().length > 0);
+  /** Pins not already listed as a cell under 已設定. */
+  protected readonly pinsShown = computed(() => {
+    const listed = new Set(this.store.settings().flatMap(e => (e.kind === 'cell' ? [e.key] : [])));
+    return this.store.pins().filter(p => !listed.has(p));
+  });
+  protected readonly stripShown = computed(() => this.settingsShown() || this.pinsShown().length > 0);
 
   protected readonly count = computed(() => {
     const s = this.search();
