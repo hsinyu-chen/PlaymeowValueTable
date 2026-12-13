@@ -1,0 +1,47 @@
+:host {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+:host > * { padding: 0 0.4em; }
+
+:host(.gone-entry) {
+  color: var(--dim);
+
+  .name { font-size: 0.875rem; }
+}
+
+.ctl { text-align: center; }
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.v { font-variant-numeric: tabular-nums; text-align: right; }
+
+.tags {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  white-space: nowrap;
+
+  app-tag, .gone { margin-left: 0; }
+}
+
+.status {
+  &.bad { color: var(--bad); }
+  &.off { color: var(--dim); }
+}
+
+button.switch {
+  &.on { color: var(--good); }
+  &:hover { color: var(--good); }
+}
+
+button.remove:hover { color: var(--bad); }

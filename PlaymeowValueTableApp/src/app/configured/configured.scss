@@ -1,0 +1,22 @@
+/* pin | switch | table | row | field | value | tags | status | (rest) | remove. Free room goes to the names, value and status in
+   equal steps, each stopping at its full text (the value at 8rem), and what is left to the empty column, so the controls stay put. */
+:host {
+  display: grid;
+  grid-template-columns: auto 1.6em minmax(4rem, max-content) minmax(3rem, max-content) minmax(4rem, max-content) fit-content(8rem) max-content minmax(4rem, max-content) 1fr 1.6em;
+  grid-auto-rows: 2rem;
+}
+
+.head {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 0.875rem;
+  white-space: nowrap;
+
+  > * { padding: 0 0.4em; overflow: hidden; }
+  .group { grid-column: span 2; color: var(--text); }
+  .v { text-align: right; }
+}

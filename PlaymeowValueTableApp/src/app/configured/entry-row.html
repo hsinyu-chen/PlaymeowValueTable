@@ -1,0 +1,20 @@
+<span class="ctl">@if (isCell()) {<button class="glyph pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin($event)">{{ pinned() ? '★' : '☆' }}</button>}</span>
+<span class="ctl">@if (status(); as s) {
+  <button class="glyph switch" [class.on]="!s.disabled" role="switch" [attr.aria-checked]="!s.disabled" (click)="setEnabled($event, s.disabled)"
+          title="啟用" i18n-title="enable switch|Switch of a configured entry that turns its transform on or off"
+          aria-label="啟用" i18n-aria-label="enable switch|Switch of a configured entry that turns its transform on or off">{{ s.disabled ? '○' : '●' }}</button>
+}</span>
+<span class="text name" [title]="tips().table">{{ p().tableTitle }}</span>
+@if (isCell()) {<span class="text name" [title]="tips().row">{{ p().rowLabel }}</span>} @else {<span class="text name" title="所有列" i18n-title i18n>所有列</span>}
+<span class="text name" [title]="tips().field">{{ p().fieldTitle }}</span>
+<span class="text v" [title]="p().value ?? ''">{{ p().value }}</span>
+<span class="tags">
+  @for (t of tags(); track t.kind) {<app-tag [kind]="t.kind" [muted]="t.muted" />}
+  @if (locked() !== undefined) {<app-tag kind="lock">{{ inParens(locked()!) }}</app-tag>}
+  @if (!exists()) {<span class="gone" i18n="gone label|Marks a listed cell or field that is not in the game's current data">目前資料中沒有</span>}
+</span>
+@if (status(); as s) {<span class="text status" [class.bad]="s.bad" [class.off]="s.disabled" [title]="s.title ? s.text + '\n' + s.title : s.text">{{ s.text }}</span>} @else {<span></span>}
+<span></span>
+<span class="ctl"><button class="glyph remove" (click)="remove($event)"
+        title="移除" i18n-title="remove button|Button of a configured entry that deletes its transform and its lock"
+        aria-label="移除" i18n-aria-label="remove button|Button of a configured entry that deletes its transform and its lock">✕</button></span>

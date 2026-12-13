@@ -1,5 +1,0 @@
-@if (status(); as s) {
-  <span class="status" [class.bad]="s.bad" [class.off]="s.disabled" [title]="s.title">@if (tag(); as t) {<app-tag [kind]="t" [muted]="s.disabled" />} {{ s.text }}</span>
-  <label class="act" (click)="$event.stopPropagation()"><input #box type="checkbox" [checked]="!s.disabled" (change)="setEnabled(box)">&ngsp;<ng-container i18n="enable checkbox|Checkbox of a configured entry that switches its transform on or off">啟用</ng-container></label>
-}
-<button class="act" (click)="remove($event)" i18n="remove button|Button of a configured entry that deletes its transform and its lock">移除</button>

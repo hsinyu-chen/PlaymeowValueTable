@@ -1,5 +1,5 @@
 <td>
-  <button class="pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin($event)">{{ pinned() ? '★' : '☆' }}</button>
+  <button class="glyph pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin($event)">{{ pinned() ? '★' : '☆' }}</button>
 </td>
 @if (exists()) {
   <td>{{ p().tableTitle }}</td>
@@ -9,4 +9,4 @@
 } @else {
   <td colspan="4" class="dim small">{{ path() }}<span class="gone" i18n="gone label|Marks a listed cell or field that is not in the game's current data">目前資料中沒有</span></td>
 }
-<td>@for (t of tags(); track t) {<app-tag [kind]="t" />}@if (locked() !== undefined) {<app-tag kind="lock">{{ inParens(locked()!) }}</app-tag>}<ng-content /></td>
+<td>@for (t of tags(); track t) {<app-tag [kind]="t" />}@if (locked() !== undefined) {<app-tag kind="lock">{{ inParens(locked()!) }}</app-tag>}</td>

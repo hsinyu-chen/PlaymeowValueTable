@@ -88,23 +88,25 @@ th, td {
 th { color: var(--dim); font-weight: normal; font-size: 0.875rem; }
 td.v { font-variant-numeric: tabular-nums; text-align: right; }
 th.group { color: var(--text); }
-tbody + tbody tr.list-head th { padding-top: 0.75em; }
 
-tr.row {
+.row {
   cursor: pointer;
 
   &:hover { background: var(--hover); }
   &.sel { background: var(--sel); }
 }
 
-button.pin {
+/* A one-glyph button; its title carries the wording. */
+button.glyph {
   background: none;
   border: none;
   padding: 0 0.15em;
   font: inherit;
   color: var(--dim);
   cursor: pointer;
+}
 
+button.pin {
   &.on { color: var(--warn); }
   &:hover { color: var(--warn); }
 }

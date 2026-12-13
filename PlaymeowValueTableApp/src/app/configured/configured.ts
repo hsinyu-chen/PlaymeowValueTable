@@ -1,32 +1,18 @@
-import { Component, computed, inject } from '@angular/core';
-import { cellPath, pathParts, titleTip } from '../../../shared/values';
-import { CellRow } from '../cell-row/cell-row';
+import { Component, inject } from '@angular/core';
 import { GameStore } from '../game/game-store';
-import { ListHead } from '../list-head/list-head';
-import { EntryActions } from './entry-actions';
+import { EntryRow } from './entry-row';
 
 /**
- * The 已設定 group: every field transform as its field, then every cell with a cell transform or a lock (see settingEntries),
- * each with its actions. An entry whose field or cell is not in the current data shows dim and selects nothing.
+ * The 已設定 list: every field transform as its field, then every cell with a cell transform or a lock (see settingEntries).
+ * One grid holds the rows so the columns line up: the controls at fixed widths on both ends, the names, status and value
+ * (up to 8rem) sharing the rest, each cut short with an ellipsis only when the room runs out.
  */
 @Component({
-  selector: 'tbody[app-configured]',
-  imports: [CellRow, EntryActions, ListHead],
+  selector: 'app-configured',
+  imports: [EntryRow],
   templateUrl: './configured.html',
+  styleUrl: './configured.scss',
 })
 export class Configured {
   protected readonly store = inject(GameStore);
-  protected readonly titleTip = titleTip;
-
-  protected readonly entries = computed(() => {
-    const idx = this.store.index();
-    return this.store.settings().map(entry => {
-      const [table = '', field = ''] = entry.key.split('.');
-      return { entry, p: entry.kind === 'field' ? pathParts(idx, cellPath(table, field, '')) : null };
-    });
-  });
-
-  protected selectField(key: string, exists: boolean) {
-    if (exists) this.store.select({ field: key });
-  }
 }

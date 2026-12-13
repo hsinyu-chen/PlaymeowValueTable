@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import type { Field, ReadyValues, Transform } from '../../../shared/api';
-import { savedTransform } from '../../../shared/values';
+import { type PathParts, fieldKey, savedTransform } from '../../../shared/values';
 
 export type TagKind = 'multiplier' | 'script' | 'cell-multiplier' | 'cell-script' | 'lock' | 'mixed' | 'absolute' | 'none' | 'applied';
 
@@ -69,6 +69,12 @@ export function cellTag(path: string, values: ReadyValues | null): TagKind | nul
   return t?.enabled ? transformTag(t, true) : null;
 }
 
+/** A listed cell's tags: its field's while the cell exists, and its own. */
+export function cellTags(path: string, p: PathParts, values: ReadyValues | null): TagKind[] {
+  const own = cellTag(path, values);
+  return [...(p.value !== undefined && p.fieldInfo ? fieldTags(p.fieldInfo, fieldKey(path), values) : []), ...(own ? [own] : [])];
+}
+
 /** A muted tag stands for a setting that is kept but disabled. */
 @Component({
   selector: 'app-tag',
@@ -81,5 +87,5 @@ export class Tag {
   readonly muted = input(false);
   protected readonly def = computed(() => TAGS[this.kind()]);
   protected readonly cssClass = computed(() => this.def().css ?? this.kind());
-  protected readonly disabledHint = $localize`這個設定已停用，不會作用；勾選「啟用」可恢復。`;
+  protected readonly disabledHint = $localize`這個設定已停用，不會作用；打開「啟用」開關可恢復。`;
 }

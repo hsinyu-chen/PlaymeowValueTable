@@ -1,20 +1,4 @@
-<tr app-list-head><ng-container i18n>已設定</ng-container></tr>
-@for (e of entries(); track e.entry.key) {
-  @if (e.p; as p) {
-    @let info = p.fieldInfo;
-    <tr [class.row]="!!info" [class.sel]="!!info && store.selected()?.field === e.entry.key" (click)="selectField(e.entry.key, !!info)">
-      <td></td>
-      @if (info) {
-        <td>{{ p.tableTitle }}</td>
-        <td i18n>所有列</td>
-        <td [title]="titleTip(info)">{{ p.fieldTitle }}</td>
-        <td></td>
-      } @else {
-        <td colspan="4" class="dim small">{{ e.entry.key }}<span class="gone" i18n="gone label|Marks a listed cell or field that is not in the game's current data">目前資料中沒有</span></td>
-      }
-      <td><app-entry-actions [entry]="e.entry" /></td>
-    </tr>
-  } @else {
-    <tr app-cell-row [path]="e.entry.key"><app-entry-actions [entry]="e.entry" /></tr>
-  }
-}
+<div class="head">
+  <span class="group" i18n>已設定</span><span i18n>表</span><span i18n>列</span><span i18n>欄位</span><span class="v" i18n>值</span><span></span><span></span><span></span><span></span>
+</div>
+@for (entry of store.settings(); track entry.key) {<div app-entry-row [entry]="entry"></div>}

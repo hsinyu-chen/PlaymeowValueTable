@@ -55,4 +55,6 @@ button.help {
   overflow: auto;
   margin-bottom: 8px;
   border-bottom: 2px solid var(--accent);
+
+  app-configured + table { margin-top: 0.75em; }
 }

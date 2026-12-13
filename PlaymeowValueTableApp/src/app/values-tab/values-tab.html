@@ -24,15 +24,13 @@
 @if (store.values()) {
   @if (stripShown()) {
     <div class="strip">
-      <table>
-        @if (settingsShown()) {<tbody app-configured></tbody>}
-        @if (pinsShown().length) {
-          <tbody>
-            <tr app-list-head><ng-container i18n="pinned list heading|Heading of the list of pinned cells">釘選</ng-container></tr>
-            @for (path of pinsShown(); track path) {<tr app-cell-row [path]="path"></tr>}
-          </tbody>
-        }
-      </table>
+      @if (settingsShown()) {<app-configured />}
+      @if (pinsShown().length) {
+        <table>
+          <tr app-list-head><ng-container i18n="pinned list heading|Heading of the list of pinned cells">釘選</ng-container></tr>
+          @for (path of pinsShown(); track path) {<tr app-cell-row [path]="path"></tr>}
+        </table>
+      }
     </div>
   }
   <div class="body">
