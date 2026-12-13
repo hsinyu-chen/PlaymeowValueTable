@@ -1,4 +1,4 @@
-import { Component, type OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Header } from '../header/header';
 import { LogTab } from '../log-tab/log-tab';
 import { Panel } from '../panel/panel';
@@ -18,7 +18,7 @@ type TabId = 'values' | 'scan' | 'log';
   templateUrl: './game.html',
   styleUrl: './game.scss',
 })
-export class Game implements OnInit {
+export class Game {
   readonly game = input.required<string>();
   protected readonly store = inject(GameStore);
 
@@ -59,7 +59,14 @@ export class Game implements OnInit {
   /** Data files a newer mod wrote, by name, or empty when there are none. */
   protected readonly newerFiles = computed(() => listText((this.store.state()?.newerDataFiles ?? []).map(f => f.file)));
 
-  ngOnInit() {
-    this.store.start(this.game());
+  constructor() {
+    // The shell recreates this view per game, so its store starts once, as with ngOnInit; a later value would find it started.
+    let started = false;
+    effect(() => {
+      const game = this.game();
+      if (started) return;
+      started = true;
+      untracked(() => this.store.start(game));
+    });
   }
 }
