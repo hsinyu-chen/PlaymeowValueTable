@@ -1,4 +1,2 @@
-<div class="head">
-  <span class="group" i18n>已設定</span><span i18n>表</span><span i18n>列</span><span i18n>欄位</span><span class="v" i18n>值</span><span></span><span></span><span></span><span></span>
-</div>
+<div app-list-head><ng-container i18n>已設定</ng-container></div>
 @for (entry of store.settings(); track entry.key) {<div app-entry-row [entry]="entry"></div>}

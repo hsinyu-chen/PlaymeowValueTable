@@ -3,6 +3,7 @@ import { type FieldFilters, type Shape, type VisibleTable, cells, fieldVisible, 
 import { CellRow } from '../cell-row/cell-row';
 import { Configured } from '../configured/configured';
 import { GameStore } from '../game/game-store';
+import { GoneMark } from '../gone-mark/gone-mark';
 import { ListHead } from '../list-head/list-head';
 import { TableList } from '../table-list/table-list';
 import { Tag, TAGS, type TagKind } from '../tag/tag';
@@ -22,7 +23,7 @@ const SHAPES: { shape: Shape; tag?: TagKind }[] = [
 
 @Component({
   selector: 'app-values-tab',
-  imports: [Tag, TableList, ValueGrid, CellRow, Configured, ListHead],
+  imports: [Tag, TableList, ValueGrid, CellRow, Configured, GoneMark, ListHead],
   templateUrl: './values-tab.html',
   styleUrl: './values-tab.scss',
 })

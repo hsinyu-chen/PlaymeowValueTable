@@ -71,6 +71,9 @@ export const fieldTitleOf = (f: Pick<Field, 'id' | 'title'>) => f.title || f.id;
 export const rowLabel = (r: Pick<Row, 'id' | 'label'>) => r.label || '#' + r.id;
 /** A title's tooltip: its id, after the game's own text when a translation is shown. */
 export const titleTip = (x: { id: string; original?: string | null }) => (x.original ? `${x.original} · ${x.id}` : x.id);
+/** A listed name's tooltip: the shown name, then the game's own text and the key where they differ from it. */
+export const nameTip = (shown: string, original: string | null | undefined, key: string) =>
+  [...new Set([shown, original, key].filter(x => !!x))].join(' · ');
 
 /** Whether a field shows under the value filters; "id" never does. */
 export function fieldVisible(f: Field, filters: FieldFilters): boolean {
@@ -94,6 +97,12 @@ export function pathParts(idx: ValueIndex, path: string): PathParts {
     fieldInfo: f,
     value: r?.cells[field],
   };
+}
+
+/** Tooltips of a listed cell's table, row and field names, from its path (a field's path has an empty row). */
+export function pathTips(p: PathParts, path: string) {
+  const [, table = '', field = '', row = ''] = path.split('.');
+  return { table: nameTip(p.tableTitle, p.tableOriginal, table), row: nameTip(p.rowLabel, p.rowOriginal, row), field: nameTip(p.fieldTitle, p.fieldOriginal, field) };
 }
 
 /** "<table>.<field>" → "<table title>.<field title>", falling back to raw keys. */

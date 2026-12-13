@@ -11,7 +11,7 @@
 <span class="tags">
   @for (t of tags(); track t.kind) {<app-tag [kind]="t.kind" [muted]="t.muted" />}
   @if (locked() !== undefined) {<app-tag kind="lock">{{ inParens(locked()!) }}</app-tag>}
-  @if (!exists()) {<span class="gone" i18n="gone label|Marks a listed cell or field that is not in the game's current data">目前資料中沒有</span>}
+  @if (!exists()) {<app-gone-mark />}
 </span>
 @if (status(); as s) {<span class="text status" [class.bad]="s.bad" [class.off]="s.disabled" [title]="s.title ? s.text + '\n' + s.title : s.text">{{ s.text }}</span>} @else {<span></span>}
 <span></span>

@@ -2,9 +2,10 @@
 
 /* Sticky cells need separate borders: with collapsed borders the header's border scrolls away. */
 table { border-collapse: separate; border-spacing: 0; width: auto; }
-thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
-tbody th { position: sticky; left: 0; background: var(--panel); }
-thead th:first-child { left: 0; z-index: 2; }
+/* Frozen heading row and row-label column; the corner sits over both, the heading over the labels, the labels over the cells. */
+thead th { position: sticky; top: 0; z-index: 2; background: var(--panel); }
+tbody th { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+thead th:first-child { left: 0; z-index: 3; }
 
 th.field {
   cursor: pointer;

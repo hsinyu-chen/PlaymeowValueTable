@@ -87,7 +87,6 @@ th, td {
 
 th { color: var(--dim); font-weight: normal; font-size: 0.875rem; }
 td.v { font-variant-numeric: tabular-nums; text-align: right; }
-th.group { color: var(--text); }
 
 .row {
   cursor: pointer;
@@ -116,14 +115,68 @@ button.pin {
   &:hover { color: var(--warn); }
 }
 
-/* Marks a listed entry whose cell or field is not in the game's current data. */
-.gone {
-  margin-left: 0.5em;
-  padding: 0 0.4em;
-  border: 1px dashed var(--dim);
-  border-radius: 3px;
-  font-size: 0.8125rem;
-  white-space: nowrap;
+/*
+ * A list of cells or settings: one grid per list, each row a subgrid one line high, so a column lines up down the list. A list
+ * sets its columns from the tracks below and --lead, the control columns its heading's group name spans. Free room goes to the
+ * names, value and status in equal steps, each stopping at its full text, and the rest to a 1fr column, so controls stay put.
+ */
+.cell-list {
+  --name: minmax(4rem, max-content);
+  --short-name: minmax(3rem, max-content);
+  --value: fit-content(8rem);
+  --icon: 1.6em;
+  display: grid;
+  grid-auto-rows: 2rem;
+  align-content: start;
+
+  > * {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+
+    > * { padding: 0 0.4em; }
+  }
+
+  .list-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+    color: var(--dim);
+    font-size: 0.875rem;
+    white-space: nowrap;
+
+    > * { overflow: hidden; }
+    .group { grid-column: span var(--lead, 1); color: var(--text); }
+  }
+
+  .ctl { display: flex; align-items: center; justify-content: center; }
+
+  .text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .v { font-variant-numeric: tabular-nums; text-align: right; }
+
+  .tags {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    white-space: nowrap;
+
+    app-tag { margin-left: 0; }
+  }
+
+  .gone-entry {
+    color: var(--dim);
+
+    .name { font-size: 0.875rem; }
+  }
 }
 
 .dim { color: var(--dim); }

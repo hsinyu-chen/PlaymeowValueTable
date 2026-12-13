@@ -18,6 +18,7 @@
     <div i18n>加減（沒有標記）：倍率完整作用</div>
     @for (l of legend; track l.kind) {<div><app-tag [kind]="l.kind" /> {{ l.text }}</div>}
     <div><app-tag kind="multiplier" [muted]="true" /> <ng-container i18n>灰色：已停用的設定，保留但不會作用（只出現在「已設定」）</ng-container></div>
+    <div><app-gone-mark /> <ng-container i18n="gone label|Marks a listed cell or field that is not in the game's current data">目前資料中沒有</ng-container></div>
     <div i18n>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入；腳本作用在勾選的寫入來源，「直接設值／重算」要另外勾選。</div>
   </div>
 }
@@ -26,10 +27,10 @@
     <div class="strip">
       @if (settingsShown()) {<app-configured />}
       @if (pinsShown().length) {
-        <table>
-          <tr app-list-head><ng-container i18n="pinned list heading|Heading of the list of pinned cells">釘選</ng-container></tr>
-          @for (path of pinsShown(); track path) {<tr app-cell-row [path]="path"></tr>}
-        </table>
+        <div class="cell-list cells">
+          <div app-list-head><ng-container i18n="pinned list heading|Heading of the list of pinned cells">釘選</ng-container></div>
+          @for (path of pinsShown(); track path) {<div app-cell-row [path]="path"></div>}
+        </div>
       }
     </div>
   }
@@ -38,12 +39,10 @@
     <div class="main">
       @if (search(); as s) {
         <div class="scroll">
-          <table>
-            <thead><tr app-list-head></tr></thead>
-            <tbody>
-              @for (path of s.rows; track path) {<tr app-cell-row [path]="path"></tr>}
-            </tbody>
-          </table>
+          <div class="cell-list cells">
+            <div app-list-head></div>
+            @for (path of s.rows; track path) {<div app-cell-row [path]="path"></div>}
+          </div>
         </div>
       } @else if (current(); as t) {
         <div class="scroll"><app-value-grid [table]="t" /></div>

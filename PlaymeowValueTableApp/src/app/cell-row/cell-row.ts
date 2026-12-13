@@ -1,21 +1,23 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { pathParts, titleTip } from '../../../shared/values';
+import { pathParts, pathTips } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { GoneMark } from '../gone-mark/gone-mark';
 import { Icon } from '../icon/icon';
 import { Tag, cellTags } from '../tag/tag';
 import { inParens, pinTip } from '../texts';
 
 /**
- * One cell as a list row: pin, titles, value and tags; a cell that no longer exists shows dim with its
- * own tags only and selects nothing.
+ * One cell as a row of a cell list (pins, search results): pin, titles, value and tags; a cell that no longer exists shows
+ * its keys dim with its own tags and the gone mark, and selects nothing.
  */
 @Component({
-  selector: 'tr[app-cell-row]',
-  imports: [Icon, Tag],
+  selector: '[app-cell-row]',
+  imports: [GoneMark, Icon, Tag],
   templateUrl: './cell-row.html',
   host: {
     '[class.row]': 'exists()',
     '[class.sel]': 'exists() && store.selected()?.cell === path()',
+    '[class.gone-entry]': '!exists()',
     '(click)': 'select()',
   },
 })
@@ -28,7 +30,7 @@ export class CellRow {
   protected readonly tags = computed(() => cellTags(this.path(), this.p(), this.store.values()));
   protected readonly locked = computed(() => this.store.values()?.locks[this.path()]);
   protected readonly pinned = computed(() => this.store.pins().includes(this.path()));
-  protected readonly titleTip = titleTip;
+  protected readonly tips = computed(() => pathTips(this.p(), this.path()));
   protected readonly pinTip = pinTip;
   protected readonly inParens = inParens;
 

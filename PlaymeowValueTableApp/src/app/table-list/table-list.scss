@@ -17,13 +17,21 @@
 }
 
 .name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.4em;
+  height: 1.3rem;
+  overflow: hidden;
   white-space: nowrap;
 }
 
-.t {
+.size {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

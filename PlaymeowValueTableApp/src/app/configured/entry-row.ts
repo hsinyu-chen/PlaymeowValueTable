@@ -1,19 +1,20 @@
 import { Component, computed, inject, input } from '@angular/core';
 import type { EnableArgs, LockArgs, TransformArgs } from '../../../shared/api';
-import { type SettingEntry, cellPath, pathParts } from '../../../shared/values';
+import { type SettingEntry, cellPath, pathParts, pathTips } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { GoneMark } from '../gone-mark/gone-mark';
 import { Icon } from '../icon/icon';
 import { Tag, cellTags, transformTag } from '../tag/tag';
 import { inParens, pinTip, transformStatus } from '../texts';
 
 /**
- * One 已設定 entry as a row of the list's grid: pin, the 啟用 switch, titles, value, tags with the transform's status, and
+ * One 已設定 entry as a row of a cell list: pin, the 啟用 switch, titles, value, tags with the transform's status, and
  * 移除, which deletes every rule of the entry (a field's transform; a cell's transform and lock). A gone entry shows its keys
- * dim with the gone label, selects nothing, and keeps its switch and 移除; the controls never select the row.
+ * dim with the gone mark, selects nothing, and keeps its switch and 移除; the controls never select the row.
  */
 @Component({
   selector: '[app-entry-row]',
-  imports: [Icon, Tag],
+  imports: [GoneMark, Icon, Tag],
   templateUrl: './entry-row.html',
   styleUrl: './entry-row.scss',
   host: {
@@ -28,21 +29,18 @@ export class EntryRow {
   protected readonly store = inject(GameStore);
 
   protected readonly isCell = computed(() => this.entry().kind === 'cell');
-  protected readonly p = computed(() => {
+  /** The cell's path, or for a field the path of its field with an empty row. */
+  private readonly path = computed(() => {
     const e = this.entry(), [table = '', field = ''] = e.key.split('.');
-    return pathParts(this.store.index(), this.isCell() ? e.key : cellPath(table, field, ''));
+    return this.isCell() ? e.key : cellPath(table, field, '');
   });
+  protected readonly p = computed(() => pathParts(this.store.index(), this.path()));
   protected readonly exists = computed(() => (this.isCell() ? this.p().value !== undefined : !!this.p().fieldInfo));
   protected readonly selected = computed(() => {
     const s = this.store.selected(), key = this.entry().key;
     return this.exists() && (this.isCell() ? s?.cell === key : s?.field === key);
   });
-  /** Hover text of a title: the shown title, then the game's own text and the key where they differ from it. */
-  protected readonly tips = computed(() => {
-    const p = this.p(), [, table = '', field = '', row = ''] = (this.isCell() ? this.entry().key : `db.${this.entry().key}.`).split('.');
-    const tip = (...parts: (string | null)[]) => [...new Set(parts.filter(x => !!x))].join(' · ');
-    return { table: tip(p.tableTitle, p.tableOriginal, table), row: tip(p.rowLabel, p.rowOriginal, row), field: tip(p.fieldTitle, p.fieldOriginal, field) };
-  });
+  protected readonly tips = computed(() => pathTips(this.p(), this.path()));
 
   protected readonly status = computed(() => {
     const t = this.entry().transform;

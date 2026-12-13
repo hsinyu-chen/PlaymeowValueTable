@@ -7,6 +7,8 @@ const ICONS = {
   star: { d: STAR, fill: false },
   'star-filled': { d: STAR, fill: true },
   close: { d: 'M6.5 6.5l11 11M17.5 6.5l-11 11', fill: false },
+  // A dashed ring: the outline of something that is not there.
+  gone: { d: 'M20.28 10.09A8.5 8.5 0 0 1 20.28 13.91M19.21 16.5A8.5 8.5 0 0 1 16.5 19.21M13.91 20.28A8.5 8.5 0 0 1 10.09 20.28M7.5 19.21A8.5 8.5 0 0 1 4.79 16.5M3.72 13.91A8.5 8.5 0 0 1 3.72 10.09M4.79 7.5A8.5 8.5 0 0 1 7.5 4.79M10.09 3.72A8.5 8.5 0 0 1 13.91 3.72M16.5 4.79A8.5 8.5 0 0 1 19.21 7.5', fill: false },
 } satisfies Record<string, { d: string; fill: boolean }>;
 
 export type IconName = keyof typeof ICONS;

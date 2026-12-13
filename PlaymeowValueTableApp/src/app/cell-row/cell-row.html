@@ -1,12 +1,10 @@
-<td>
-  <button class="icon pin" [class.on]="pinned()" [title]="pinTip(pinned())" [attr.aria-label]="pinTip(pinned())" (click)="togglePin($event)"><app-icon [name]="pinned() ? 'star-filled' : 'star'" /></button>
-</td>
-@if (exists()) {
-  <td>{{ p().tableTitle }}</td>
-  <td>{{ p().rowLabel }}</td>
-  <td [title]="p().fieldInfo ? titleTip(p().fieldInfo!) : null">{{ p().fieldTitle }}</td>
-  <td class="v">{{ p().value }}</td>
-} @else {
-  <td colspan="4" class="dim small">{{ path() }}<span class="gone" i18n="gone label|Marks a listed cell or field that is not in the game's current data">目前資料中沒有</span></td>
-}
-<td>@for (t of tags(); track t) {<app-tag [kind]="t" />}@if (locked() !== undefined) {<app-tag kind="lock">{{ inParens(locked()!) }}</app-tag>}</td>
+<span class="ctl"><button class="icon pin" [class.on]="pinned()" [title]="pinTip(pinned())" [attr.aria-label]="pinTip(pinned())" (click)="togglePin($event)"><app-icon [name]="pinned() ? 'star-filled' : 'star'" /></button></span>
+<span class="text name" [title]="tips().table">{{ p().tableTitle }}</span>
+<span class="text name" [title]="tips().row">{{ p().rowLabel }}</span>
+<span class="text name" [title]="tips().field">{{ p().fieldTitle }}</span>
+<span class="text v" [title]="p().value ?? ''">{{ p().value }}</span>
+<span class="tags">
+  @for (t of tags(); track t) {<app-tag [kind]="t" />}
+  @if (locked() !== undefined) {<app-tag kind="lock">{{ inParens(locked()!) }}</app-tag>}
+  @if (!exists()) {<app-gone-mark />}
+</span>

@@ -1,13 +1,13 @@
 @for (e of entries(); track e.id) {
-  <div class="entry" [class.on]="e.id === current()" [title]="e.tip" (click)="pick.emit(e.id)">
-    <div class="name">
-      <span class="t">{{ e.title }}</span>
+  <div class="entry" [class.on]="e.id === current()" (click)="pick.emit(e.id)">
+    <div class="name" [attr.title]="e.translated || truncated().has(e.id) ? e.tip : null" (mouseenter)="noteTruncated(e.id, $event)">{{ e.title }}</div>
+    <div class="meta">
+      <span class="size dim small" [title]="e.size">{{ e.size }}</span>
       @if (e.multiplier) {<span class="mk multiplier" title="有欄位設了倍率" i18n-title i18n>倍率</span>}
       @if (e.script) {<span class="mk script" title="有欄位設了腳本" i18n-title i18n>腳本</span>}
       @if (e.lock) {<span class="mk lock" title="有鎖定的格子" i18n-title i18n>鎖定</span>}
       @if (e.pin) {<span class="mk pin" role="img" title="有釘選的格子" i18n-title aria-label="有釘選的格子" i18n-aria-label><app-icon name="star-filled" /></span>}
     </div>
-    <div class="dim small">{{ e.size }}@if (e.match) {<ng-container i18n> · 符合 {{ e.match }}</ng-container>}</div>
   </div>
 } @empty {
   <div class="dim small" i18n>沒有符合的表</div>
