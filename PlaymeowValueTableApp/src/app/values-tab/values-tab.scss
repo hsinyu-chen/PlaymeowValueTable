@@ -56,16 +56,21 @@ button.help {
 .strip {
   flex: none;
   display: grid;
-  grid-auto-rows: minmax(4rem, auto);
+  grid-auto-rows: minmax(calc(var(--list-caption) + 2 * var(--list-row)), auto);
   row-gap: 0.75em;
   max-height: 30%;
   margin-bottom: 8px;
   border-bottom: 2px solid var(--accent);
 
-  > .cell-list { min-height: 0; overflow-y: auto; }
+  > .cell-list {
+    min-height: 0;
+    overflow-y: auto;
+    /* Rows scrolled into view (focus, scrollIntoView) clear the frozen heading. */
+    scroll-padding-top: calc(var(--list-caption) + var(--list-row));
+  }
 }
 
 /* pin | table | row | field | value | tags | (rest) */
 .cells {
-  grid-template-columns: auto var(--name) var(--short-name) var(--name) var(--value) max-content 1fr;
+  grid-template-columns: var(--icon) var(--name) var(--short-name) var(--name) var(--value) max-content 1fr;
 }

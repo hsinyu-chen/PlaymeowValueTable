@@ -8,7 +8,7 @@ import { Tag, cellTags, transformTag } from '../tag/tag';
 import { inParens, pinTip, transformStatus } from '../texts';
 
 /**
- * One 已設定 entry as a row of a cell list: pin, the 啟用 switch, titles, value, tags with the transform's status, and
+ * One 已設定 entry as a row of a cell list: pin, titles, value, tags, the 啟用 switch with the transform's status, and
  * 移除, which deletes every rule of the entry (a field's transform; a cell's transform and lock). A gone entry shows its keys
  * dim with the gone mark, selects nothing, and keeps its switch and 移除; the controls never select the row.
  */

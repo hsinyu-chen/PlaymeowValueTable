@@ -1,5 +1,4 @@
-/* pin | switch | table | row | field | value | tags | status | (rest) | remove */
+/* pin | table | row | field | value | tags | switch | status | (rest) | remove */
 :host {
-  --lead: 2;
-  grid-template-columns: auto var(--icon) var(--name) var(--short-name) var(--name) var(--value) max-content var(--name) 1fr var(--icon);
+  grid-template-columns: var(--icon) var(--name) var(--short-name) var(--name) var(--value) max-content var(--icon) var(--name) 1fr var(--icon);
 }

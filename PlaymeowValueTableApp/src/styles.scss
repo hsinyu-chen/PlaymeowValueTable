@@ -14,6 +14,9 @@
   --script: #b9a2f0;
   --hover: #262b35;
   --sel: #22364a;
+  /* Cell list line heights; a list area keeps room for its heading and a row (values-tab.scss). */
+  --list-row: 2rem;
+  --list-caption: 1.5rem;
 }
 
 * { box-sizing: border-box; }
@@ -117,7 +120,7 @@ button.pin {
 
 /*
  * A list of cells or settings: one grid per list, each row a subgrid one line high, so a column lines up down the list. A list
- * sets its columns from the tracks below and --lead, the control columns its heading's group name spans. Free room goes to the
+ * sets its columns from the tracks below, its pin column first. Free room goes to the
  * names, value and status in equal steps, each stopping at its full text, and the rest to a 1fr column, so controls stay put.
  */
 .cell-list {
@@ -126,7 +129,8 @@ button.pin {
   --value: fit-content(8rem);
   --icon: 1.6em;
   display: grid;
-  grid-auto-rows: 2rem;
+  grid-template-rows: auto;
+  grid-auto-rows: var(--list-row);
   align-content: start;
 
   > * {
@@ -148,8 +152,9 @@ button.pin {
     font-size: 0.875rem;
     white-space: nowrap;
 
-    > * { overflow: hidden; }
-    .group { grid-column: span var(--lead, 1); color: var(--text); }
+    > * { overflow: hidden; line-height: var(--list-row); }
+    .group { grid-column: 1 / -1; line-height: var(--list-caption); color: var(--text); }
+    .group:empty { display: none; }
   }
 
   .ctl { display: flex; align-items: center; justify-content: center; }
