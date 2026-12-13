@@ -8,7 +8,11 @@ import { compatibilityText, engineText, listText } from '../texts';
 import { ValuesTab } from '../values-tab/values-tab';
 import { GameStore } from './game-store';
 
-type TabId = 'values' | 'scan' | 'log';
+/** The tabs in their order. Scan comes first: it shows only matching cells, where the values tab shows every name at once. */
+const TAB_IDS = ['scan', 'values', 'log'] as const;
+type TabId = (typeof TAB_IDS)[number];
+const TAB_KEY = 'tab';
+const isTab = (s: string | null): s is TabId => TAB_IDS.some(t => t === s);
 
 /** Everything for one connected game. The shell recreates it per game, which resets all per-game state. */
 @Component({
@@ -23,11 +27,12 @@ export class Game {
   protected readonly store = inject(GameStore);
 
   protected readonly tabs: { id: TabId; label: string }[] = [
-    { id: 'values', label: $localize`值表` },
     { id: 'scan', label: $localize`掃描` },
+    { id: 'values', label: $localize`值表` },
     { id: 'log', label: $localize`寫入紀錄` },
   ];
-  protected readonly tab = signal<TabId>('values');
+  /** The last tab used, kept across starts; Scan when there is none. */
+  protected readonly tab = signal<TabId>((saved => (isTab(saved) ? saved : 'scan'))(localStorage.getItem(TAB_KEY)));
 
   /** Why the app and the game's mod cannot work together; null while they can or the mod has not answered yet. */
   protected readonly incompatible = computed(() => {
@@ -60,6 +65,7 @@ export class Game {
   protected readonly newerFiles = computed(() => listText((this.store.state()?.newerDataFiles ?? []).map(f => f.file)));
 
   constructor() {
+    effect(() => localStorage.setItem(TAB_KEY, this.tab()));
     // The shell recreates this view per game, so its store starts once, as with ngOnInit; a later value would find it started.
     let started = false;
     effect(() => {
