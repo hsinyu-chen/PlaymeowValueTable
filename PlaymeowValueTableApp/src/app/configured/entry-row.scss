@@ -39,9 +39,20 @@
   &.off { color: var(--dim); }
 }
 
+/* One dot in both states, so on and off differ only in color and fill. */
+.light {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.6em;
+  height: 0.6em;
+  border: 1px solid var(--dim);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
 button.switch {
-  &.on { color: var(--good); }
-  &:hover { color: var(--good); }
+  &.on .light { background: var(--good); border-color: var(--good); }
+  &:hover .light { border-color: var(--good); }
 }
 
 button.remove:hover { color: var(--bad); }

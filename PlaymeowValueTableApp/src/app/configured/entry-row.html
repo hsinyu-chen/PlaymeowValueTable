@@ -2,7 +2,7 @@
 <span class="ctl">@if (status(); as s) {
   <button class="glyph switch" [class.on]="!s.disabled" role="switch" [attr.aria-checked]="!s.disabled" (click)="setEnabled($event, s.disabled)"
           title="啟用" i18n-title="enable switch|Switch of a configured entry that turns its transform on or off"
-          aria-label="啟用" i18n-aria-label="enable switch|Switch of a configured entry that turns its transform on or off">{{ s.disabled ? '○' : '●' }}</button>
+          aria-label="啟用" i18n-aria-label="enable switch|Switch of a configured entry that turns its transform on or off"><span class="light"></span></button>
 }</span>
 <span class="text name" [title]="tips().table">{{ p().tableTitle }}</span>
 @if (isCell()) {<span class="text name" [title]="tips().row">{{ p().rowLabel }}</span>} @else {<span class="text name" title="所有列" i18n-title i18n>所有列</span>}
