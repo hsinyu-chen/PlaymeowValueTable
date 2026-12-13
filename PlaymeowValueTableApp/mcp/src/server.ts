@@ -101,15 +101,20 @@ function knownField(idx: ValueIndex, field: string) {
   return { table: t.table, field: f };
 }
 
-/** The cell's current value, or an error when the path names no cell. */
-function knownCell(values: ReadyValues, path: string): string {
+/** The cell's current value, or null when the path names no cell. */
+function cellValue(values: ReadyValues, path: string): string | null {
   const [db, table = '', field = '', row = '', ...rest] = path.split('.');
   const idx = buildIndex(values);
   const t = db === 'db' && !rest.length && Object.hasOwn(idx, table) ? idx[table] : undefined;
   const r = t && Object.hasOwn(t.rows, row) ? t.rows[row] : undefined;
-  if (!r || !Object.hasOwn(r.cells, field))
-    throw new GameError(`No cell "${path}". Use find_values or inspect_field to get a path db.<table>.<field>.<row>.`);
-  return r.cells[field];
+  return r && Object.hasOwn(r.cells, field) ? r.cells[field] : null;
+}
+
+/** The cell's current value, or an error when the path names no cell. */
+function knownCell(values: ReadyValues, path: string): string {
+  const value = cellValue(values, path);
+  if (value === null) throw new GameError(`No cell "${path}". Use find_values or inspect_field to get a path db.<table>.<field>.<row>.`);
+  return value;
 }
 
 /** A title with the game's own text alongside when it is translated: "Money (金錢)". */
@@ -300,7 +305,7 @@ server.registerTool(
       'effect "multiplier" scales the game\'s "self ± …" changes (inc for gains, dec for losses; null leaves that direction alone); ' +
       'effect "script" writes the value of a C# expression (variables old, next, delta, source, row; field("<field>"), get("db.<table>.<field>.<row>"), Math.*), ' +
       'compiled by the mod, which rejects one that does not compile; effect "none" deletes the target\'s transform and takes no other argument ' +
-      '(also after its field or cell is gone). ' +
+      '(also after its field or cell is gone; when the game data is ready, the result for a key without a transform carries a note that nothing was removed). ' +
       'excluded lists relative source keys (from inspect_field) the transform skips. directSets (script only) runs the script also on direct sets and recomputes; ' +
       'a new script starts without them. enabled false switches the transform off without deleting it: it then acts as if absent (a disabled cell transform ' +
       'leaves the cell to its field\'s transform), and enabled true switches it back on. enabled alone changes nothing else and works on any saved transform, ' +
@@ -334,8 +339,14 @@ server.registerTool(
     if (enabled !== undefined && settings.every(x => x === undefined)) return toggle(enabled);
     if (effect === 'none') {
       if ([...settings.slice(1), enabled].some(x => x !== undefined)) return fail('effect "none" deletes the transform; pass no other setting with it.');
+      // The mod answers a removal of a key without a transform as a success, so a typo'd key would read as removed.
+      const before = await callGame<Values>(g, 'values');
+      const had = !before.ready || savedTransform(before, target) !== null;
       await callGame(g, 'transform', { ...target } satisfies TransformArgs);
-      return ok({ ...target, transform: null });
+      return ok({
+        ...target, transform: null,
+        ...(had ? {} : { note: `This ${cell !== undefined ? 'cell' : 'field'} had no transform, so nothing was removed. Check the key with find_values or inspect_field.` }),
+      });
     }
     const values = await readyValues(g);
     knownField(buildIndex(values), targetField(target));
@@ -415,7 +426,8 @@ server.registerTool(
   {
     description:
       `${SCOPE} Locks or unlocks one numeric cell. A locked cell is put back to its lock value on every game write. ` +
-      'Without value it locks at the current value; with value it locks, then sets the cell (and so the lock) to that value.',
+      'Without value it locks at the current value; with value it locks, then sets the cell (and so the lock) to that value. ' +
+      'Unlocking also works after the cell is gone; value is then null.',
     inputSchema: z.object({
       game,
       path: pathArg,
@@ -427,7 +439,13 @@ server.registerTool(
   ({ game: requested, path, on, value }) => guarded(async () => {
     const g = resolveGame(requested);
     if (!on && value !== undefined) return fail('value goes with on: true.');
-    const old = knownCell(await readyValues(g), path);
+    let old: string | null;
+    if (on) old = knownCell(await readyValues(g), path);
+    else {
+      // Unlocking takes any cell path, also one whose cell is gone; the mod checks the path.
+      const values = await callGame<Values>(g, 'values');
+      old = values.ready ? cellValue(values, path) : null;
+    }
     const locked = await callGame<{ locks: Record<string, string> }>(g, 'lock', { path, on } satisfies LockArgs);
     if (value === undefined) return ok({ path, value: old, lock: locked.locks[path] ?? null });
     try {
