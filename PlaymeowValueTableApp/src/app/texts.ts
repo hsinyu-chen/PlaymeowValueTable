@@ -81,8 +81,9 @@ export function titleFileErrorText(e: TitleFileError): string {
 /** "<rows> × <visible fields>" of a table in the list. */
 export const tableSizeText = ({ table, fields }: VisibleTable) => $localize`大小：${table.rows.length}:rows: × ${fields.length}:fields:`;
 
-/** Why a transform acts on no write: the mod's own reason for a script, which shows as it is. */
-export const inactiveText = (i: Inactive) => (i.cause === 'script' ? i.reason : $localize`沒有套用到任何寫入來源`);
+/** Why an enabled transform acts on no write: the mod's own reason for a script, which shows as it is. A disabled one says so in its state. */
+export const inactiveText = (i: Exclude<Inactive, { cause: 'disabled' }>) =>
+  i.cause === 'script' ? i.reason : $localize`沒有套用到任何寫入來源`;
 
 const factorText = (f: number | null) => (f === null ? $localize`×不變` : `×${f}`);
 
@@ -94,13 +95,19 @@ const ruleSummary = ({ multiplier: m, excluded }: MultiplierTransform) =>
 /** The name of a transform by what it belongs to. */
 export const TRANSFORM_NAME = { field: $localize`整欄設定`, cell: $localize`單格設定` } as const;
 
-/** A transform's one-line state for the settings strip and the panel header; title is why it is bad, if it is. */
+/**
+ * A transform's one-line state for the settings strip and the panel header; title is why it is bad, if it is. A disabled
+ * transform is not bad: it shows muted.
+ */
 export function transformStatus(t: Transform) {
-  const inactive = transformInactive(t), why = inactive && inactiveText(inactive);
+  const state = transformState(t), disabled = state === 'disabled';
+  const inactive = transformInactive(t), why = inactive && inactive.cause !== 'disabled' ? inactiveText(inactive) : null;
+  const bad = state === 'inactive' || state === 'failing';
   if (t.script) {
-    const state = transformState(t);
-    const text = state === 'inactive' ? $localize`未生效` : state === 'failing' ? $localize`出錯 ${t.script.errors}:count: 次` : $localize`生效中`;
-    return { kind: 'script' as const, text, bad: state !== 'active', title: why ?? t.script.lastError ?? '' };
+    const text = disabled ? $localize`:state of a transform that is switched off:已停用` : state === 'inactive' ? $localize`未生效`
+      : state === 'failing' ? $localize`出錯 ${t.script.errors}:count: 次` : $localize`生效中`;
+    return { kind: 'script' as const, text, bad, disabled, title: disabled ? '' : why ?? t.script.lastError ?? '' };
   }
-  return { kind: 'multiplier' as const, text: ruleSummary(t) + (inactive ? $localize`、未生效` : ''), bad: !!inactive, title: why ?? '' };
+  const suffix = disabled ? $localize`:a disabled multiplier's state after its factors:、已停用` : inactive ? $localize`、未生效` : '';
+  return { kind: 'multiplier' as const, text: ruleSummary(t) + suffix, bad, disabled, title: why ?? '' };
 }

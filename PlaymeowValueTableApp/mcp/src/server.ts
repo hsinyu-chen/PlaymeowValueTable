@@ -2,7 +2,8 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import type {
-  GameState, LogReply, PinArgs, ReadyValues, SetArgs, Sources, TitlesArgs, Transform, TransformArgs, TransformTarget, Transforms, Values,
+  EnableArgs, GameState, LockArgs, LogReply, PinArgs, ReadyValues, SetArgs, Sources, TitlesArgs, Transform, TransformArgs, TransformTarget,
+  Transforms, Values,
 } from '../../shared/api';
 import { CLIENT_VERSION } from '../../shared/compat';
 import { NEXT_CONDITIONS, START_CONDITIONS, type ScanHit, type ScanSession, scanNext, scanStart } from '../../shared/scan';
@@ -26,7 +27,7 @@ const server = new McpServer(
     instructions: [
       `${SCOPE} Use these tools only when the user asks to inspect or change in-game values of such a game; not for anything else.`,
       'They read values, write sources and the write log, and they change things: set or lock a cell, pin it, or put a multiplier or a script on a field or a cell. ' +
-        'A field transform applies to every row of its field; a cell transform applies to one cell and replaces its field\'s there. Both persist for that game install, as do locks and pins.',
+        'A field transform applies to every row of its field; a cell transform applies to one cell and replaces its field\'s there while enabled. Both persist for that game install, as do locks and pins.',
       'For a request like "make money come in 10x faster":',
       '1. find_values with the field\'s title in the game\'s own language (titles come from the game data, e.g. 金錢 for money in a Chinese game). Results are grouped by field.',
       '2. inspect_field on the field before changing anything: its values, its current transform, locks, pins and write sources.',
@@ -35,7 +36,8 @@ const server = new McpServer(
         'Exclude relative sources that should not scale.',
       '4. Use a script (a C# expression whose value is written) for anything else, e.g. a floor, or acting on direct sets and recomputes.',
       'To change one row only (e.g. one character\'s affection), give set_transform the cell instead of the field.',
-      'Tell the user what you changed and how to undo it (set_transform with effect "none", set_lock off, pin off). Values written by set_value reach the save within seconds.',
+      'Tell the user what you changed and how to undo it: set_transform with enabled false switches a transform off and keeps it (enabled true brings it back), ' +
+        'effect "none" deletes it; set_lock off; pin off. Values written by set_value reach the save within seconds.',
       'Table, field and row titles are the game\'s own, in its language. Users may have translated them: tools then show "<translation> (<original>)", and searches match either. ' +
         'To translate the value table\'s names (e.g. "translate this game\'s value table into English"), use export_names, then import_names.',
     ].join('\n'),
@@ -120,10 +122,11 @@ const fieldNamed = (p: PathParts) => named(`${p.tableTitle}.${p.fieldTitle}`,
 
 const cut = (s: string | null) => (s !== null && s.length > LOG_TEXT_MAX ? s.slice(0, LOG_TEXT_MAX) + '…' : s);
 
-/** A transform as tools show it: the effect, its filter, and whether it acts on direct sets / recomputes. */
+/** A transform as tools show it: the effect, its filter, whether it is enabled, and whether it acts on direct sets / recomputes. */
 function transformView(t: Transform | null | undefined) {
   if (!t) return null;
   const base = {
+    enabled: t.enabled,
     excluded: t.excluded.filter(k => k !== ABSOLUTE_SOURCE),
     appliesToNone: t.appliesToNone,
   };
@@ -156,8 +159,9 @@ server.registerTool(
   {
     description:
       `${SCOPE} Searches numeric db cells by table, row or field title (translated or original) or id, or path (case-insensitive), and groups the matches by field. ` +
-      'Each field lists its key "<table>.<field>", titles, how the game writes it, whether it has a field transform (multiplier or script), ' +
-      'and its matching cells (path db.<table>.<field>.<row>, row, value, lock, pin, and governedBy: whether its own cell transform, its field\'s or none acts on its writes).',
+      'Each field lists its key "<table>.<field>", titles, how the game writes it, whether it has a field transform (multiplier or script) and whether that is enabled, ' +
+      'and its matching cells (path db.<table>.<field>.<row>, row, value, lock, pin, and governedBy: whether its own cell transform, its field\'s or none acts on its writes; ' +
+      'a disabled transform acts on none).',
     inputSchema: z.object({
       game,
       query: z.string().min(1).describe('Text to look for in table/row/field titles, ids or the path.'),
@@ -170,7 +174,9 @@ server.registerTool(
     const values = translateValues(await readyValues(resolveGame(requested)));
     const idx = buildIndex(values);
     const pins = new Set(values.pins);
-    const groups = new Map<string, { field: string; table: string; title: string; writes: unknown; transform: string | null; cells: number; paths: unknown[] }>();
+    const groups = new Map<string, {
+      field: string; table: string; title: string; writes: unknown; transform: string | null; transformEnabled: boolean | null; cells: number; paths: unknown[];
+    }>();
     let total = 0;
     for (const c of cells(values)) {
       if (!c.field.numeric || !valueMatches(query, c)) continue;
@@ -178,9 +184,12 @@ server.registerTool(
       const key = fieldKey(c.path);
       let g = groups.get(key);
       if (!g) {
-        const t = values.transforms[key];
+        const t = savedTransform(values, { field: key });
         const p = titlesOf(pathParts(idx, c.path));
-        g = { field: key, table: p.table, title: p.field, writes: c.field.writes, transform: t ? (t.script ? 'script' : 'multiplier') : null, cells: 0, paths: [] };
+        g = {
+          field: key, table: p.table, title: p.field, writes: c.field.writes, transform: t ? (t.script ? 'script' : 'multiplier') : null,
+          transformEnabled: t ? t.enabled : null, cells: 0, paths: [],
+        };
         groups.set(key, g);
       }
       if (++g.cells <= cellsPerField)
@@ -198,9 +207,9 @@ server.registerTool(
   'inspect_field',
   {
     description:
-      `${SCOPE} One field's full state: type, range, every row's value with its lock, pin and governedBy (whether its own cell transform, ` +
-      'the field\'s or none acts on its writes), the field transform and every cell transform of the field (multiplier or script, ' +
-      'its excluded sources, whether a script acts on direct sets, whether it applies to no source, script errors), ' +
+      `${SCOPE} One field's full state: type, range, every row's value with its lock, pin and governedBy (whether its own enabled cell transform, ` +
+      'the field\'s enabled one or none acts on its writes), the field transform and every cell transform of the field (multiplier or script, ' +
+      'whether it is enabled, its excluded sources, whether a script acts on direct sets, whether it applies to no source, script errors), ' +
       'the game\'s write sources with counts, and the mod\'s script engine and data file errors. Read it before changing the field.',
     inputSchema: z.object({
       game,
@@ -215,7 +224,7 @@ server.registerTool(
     const idx = buildIndex(translateValues(values));
     const { table, field: f } = knownField(idx, field);
     const [sources, state] = await Promise.all([callGame<Sources>(g, 'sources', { field }), callGame<GameState>(g, 'state')]);
-    const t = values.transforms[field];
+    const t = savedTransform(values, { field });
     const rows = table.rows.filter(r => r.cells[f.id] !== undefined);
     const paths = new Set(rows.map(r => cellPath(table.id, f.id, r.id)));
     const excluded = new Set(t?.excluded);
@@ -290,10 +299,13 @@ server.registerTool(
       'Partial: anything omitted keeps the target\'s own saved state; a new cell transform starts empty, not from its field\'s. ' +
       'effect "multiplier" scales the game\'s "self ± …" changes (inc for gains, dec for losses; null leaves that direction alone); ' +
       'effect "script" writes the value of a C# expression (variables old, next, delta, source, row; field("<field>"), get("db.<table>.<field>.<row>"), Math.*), ' +
-      'compiled by the mod, which rejects one that does not compile; effect "none" removes the target\'s transform and takes no other argument ' +
-      '(a cell transform can be removed after its cell is gone). ' +
+      'compiled by the mod, which rejects one that does not compile; effect "none" deletes the target\'s transform and takes no other argument ' +
+      '(also after its field or cell is gone). ' +
       'excluded lists relative source keys (from inspect_field) the transform skips. directSets (script only) runs the script also on direct sets and recomputes; ' +
-      'a new script starts without them. Returns the saved transform.',
+      'a new script starts without them. enabled false switches the transform off without deleting it: it then acts as if absent (a disabled cell transform ' +
+      'leaves the cell to its field\'s transform), and enabled true switches it back on. enabled alone changes nothing else and works on any saved transform, ' +
+      'also one whose field or cell is gone; with other settings it applies after them. Changing settings keeps the enabled state; a new transform starts enabled. ' +
+      'Returns the saved transform.',
     inputSchema: z.object({
       game,
       field: fieldArg.optional(),
@@ -304,24 +316,31 @@ server.registerTool(
       script: z.string().optional().describe('C# expression; its value is written.'),
       excluded: z.array(z.string()).optional().describe('Every relative source key (of the field) to skip; replaces the saved list.'),
       directSets: z.boolean().optional().describe('Script only: also run on direct sets and recomputes.'),
+      enabled: z.boolean().optional().describe('false switches the transform off and keeps it; true switches it back on.'),
     }),
     annotations: { ...WRITE, idempotentHint: true },
   },
-  ({ game: requested, field, cell, effect, inc, dec, script, excluded, directSets }) => guarded(async () => {
+  ({ game: requested, field, cell, effect, inc, dec, script, excluded, directSets, enabled }) => guarded(async () => {
     if ((field === undefined) === (cell === undefined)) return fail('Pass field (every row) or cell (one cell), exactly one.');
     if (cell !== undefined && !CELL_PATH.test(cell)) return fail(`"${cell}" is not a cell path db.<table>.<field>.<row>.`);
     const target: TransformTarget = cell !== undefined ? { cell } : { field: field! };
     const g = resolveGame(requested);
-    const values = await readyValues(g);
-    // Removing a cell's transform takes any cell path, also one whose cell is gone.
-    if (cell === undefined || effect !== 'none') knownField(buildIndex(values), targetField(target));
-    if (cell !== undefined && effect !== 'none') knownCell(values, cell);
-    const saved = savedTransform(values, target);
+    const settings = [effect, inc, dec, script, excluded, directSets];
+    // Switching and deleting take any saved transform, also one whose field or cell is gone; the mod checks the key.
+    const toggle = async (on: boolean) => {
+      const reply = await callGame<Transforms>(g, 'enable', { ...target, enabled: on } satisfies EnableArgs);
+      return ok({ ...target, transform: transformView(savedTransform(reply, target)) });
+    };
+    if (enabled !== undefined && settings.every(x => x === undefined)) return toggle(enabled);
     if (effect === 'none') {
-      if ([inc, dec, script, excluded, directSets].some(x => x !== undefined)) return fail('effect "none" removes the transform; pass no other setting with it.');
+      if ([...settings.slice(1), enabled].some(x => x !== undefined)) return fail('effect "none" deletes the transform; pass no other setting with it.');
       await callGame(g, 'transform', { ...target } satisfies TransformArgs);
       return ok({ ...target, transform: null });
     }
+    const values = await readyValues(g);
+    knownField(buildIndex(values), targetField(target));
+    if (cell !== undefined) knownCell(values, cell);
+    const saved = savedTransform(values, target);
     const multiplierGiven = inc !== undefined || dec !== undefined;
     if (multiplierGiven && script !== undefined) return fail('Give inc/dec (multiplier) or script, not both.');
     const kind = effect ?? (script !== undefined ? 'script' : multiplierGiven ? 'multiplier' : saved ? (saved.script ? 'script' : 'multiplier') : null);
@@ -360,7 +379,13 @@ server.registerTool(
       else next.add(ABSOLUTE_SOURCE);
     }
     const reply = await callGame<Transforms>(g, 'transform', transformArgs(values, target, edit, next, sources));
-    return ok({ ...target, transform: transformView(savedTransform(reply, target)) });
+    if (enabled === undefined) return ok({ ...target, transform: transformView(savedTransform(reply, target)) });
+    try {
+      return await toggle(enabled);
+    } catch (e) {
+      if (e instanceof GameError) return fail(`The transform was saved, but switching it ${enabled ? 'on' : 'off'} failed: ${e.message}`);
+      throw e;
+    }
   }),
 );
 
@@ -403,7 +428,7 @@ server.registerTool(
     const g = resolveGame(requested);
     if (!on && value !== undefined) return fail('value goes with on: true.');
     const old = knownCell(await readyValues(g), path);
-    const locked = await callGame<{ locks: Record<string, string> }>(g, 'lock', { path, on });
+    const locked = await callGame<{ locks: Record<string, string> }>(g, 'lock', { path, on } satisfies LockArgs);
     if (value === undefined) return ok({ path, value: old, lock: locked.locks[path] ?? null });
     try {
       const reply = await callGame<{ value: string; locks: Record<string, string> }>(g, 'set', { path, value: String(value), client: 'mcp' } satisfies SetArgs);

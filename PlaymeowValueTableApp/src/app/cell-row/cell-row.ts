@@ -4,7 +4,10 @@ import { GameStore } from '../game/game-store';
 import { Tag, cellTag, fieldTags } from '../tag/tag';
 import { inParens, pinTip } from '../texts';
 
-/** One cell as a list row: pin, titles, value, tags and any projected status text; a cell that no longer exists shows dim and selects nothing. */
+/**
+ * One cell as a list row: pin, titles, value, tags and any projected content; a cell that no longer exists shows dim with its
+ * own tags only and selects nothing.
+ */
 @Component({
   selector: 'tr[app-cell-row]',
   imports: [Tag],
@@ -23,7 +26,7 @@ export class CellRow {
   protected readonly exists = computed(() => this.p().value !== undefined);
   protected readonly tags = computed(() => {
     const info = this.p().fieldInfo, values = this.store.values(), own = cellTag(this.path(), values);
-    return [...(info ? fieldTags(info, fieldKey(this.path()), values) : []), ...(own ? [own] : [])];
+    return [...(info && this.exists() ? fieldTags(info, fieldKey(this.path()), values) : []), ...(own ? [own] : [])];
   });
   protected readonly locked = computed(() => this.store.values()?.locks[this.path()]);
   protected readonly pinned = computed(() => this.store.pins().includes(this.path()));

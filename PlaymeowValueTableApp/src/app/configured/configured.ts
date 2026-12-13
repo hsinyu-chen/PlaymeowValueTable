@@ -3,15 +3,16 @@ import { cellPath, pathParts, titleTip } from '../../../shared/values';
 import { CellRow } from '../cell-row/cell-row';
 import { GameStore } from '../game/game-store';
 import { ListHead } from '../list-head/list-head';
-import { Tag } from '../tag/tag';
-import { transformStatus } from '../texts';
+import { EntryActions } from './entry-actions';
 
-/** The 已設定 group: every field transform as its field, then every cell with a cell transform or a lock (see settingEntries). */
+/**
+ * The 已設定 group: every field transform as its field, then every cell with a cell transform or a lock (see settingEntries),
+ * each with its actions. An entry whose field or cell is not in the current data shows dim and selects nothing.
+ */
 @Component({
   selector: 'tbody[app-configured]',
-  imports: [CellRow, ListHead, Tag],
+  imports: [CellRow, EntryActions, ListHead],
   templateUrl: './configured.html',
-  styleUrl: './configured.scss',
 })
 export class Configured {
   protected readonly store = inject(GameStore);
@@ -19,10 +20,13 @@ export class Configured {
 
   protected readonly entries = computed(() => {
     const idx = this.store.index();
-    return this.store.settings().map(e => {
-      if (e.kind === 'cell') return { kind: e.kind, key: e.key, status: e.transform && transformStatus(e.transform) };
-      const [table = '', field = ''] = e.key.split('.');
-      return { kind: e.kind, key: e.key, status: transformStatus(e.transform), p: pathParts(idx, cellPath(table, field, '')) };
+    return this.store.settings().map(entry => {
+      const [table = '', field = ''] = entry.key.split('.');
+      return { entry, p: entry.kind === 'field' ? pathParts(idx, cellPath(table, field, '')) : null };
     });
   });
+
+  protected selectField(key: string, exists: boolean) {
+    if (exists) this.store.select({ field: key });
+  }
 }

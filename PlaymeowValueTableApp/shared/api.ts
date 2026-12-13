@@ -59,7 +59,9 @@ export interface Script {
 interface TransformBase {
   /** Source keys the effect skips; "absolute" is one of them only for scripts. */
   excluded: string[];
-  /** The transform acts on none of the field's indexed write sources (all excluded, out of the effect's reach, or the script is inactive); false when the game JSON was not indexed. */
+  /** A disabled transform keeps its settings and acts as if it were absent. */
+  enabled: boolean;
+  /** The transform acts on none of the field's indexed write sources (all excluded, out of the effect's reach, or the script is inactive); false when the game JSON was not indexed. Whether or not it is enabled. */
   appliesToNone: boolean;
 }
 
@@ -75,14 +77,21 @@ export type Transform = MultiplierTransform | ScriptTransform;
 export type TransformTarget = { field: string; cell?: never } | { cell: string; field?: never };
 
 /**
- * Args of the `transform` op: exactly one target. One effect sets its transform (both is a bad-request); none, an empty
- * multiplier or a blank script removes it. Setting a cell's needs the cell; removing one takes any cell path.
+ * Args of the `transform` op: exactly one target. One effect sets its transform (both is a bad-request), keeping its enabled
+ * state; none, an empty multiplier or a blank script removes it. Setting needs the numeric field or the cell; removing takes
+ * any well-formed key, also one whose field or cell is gone.
  */
 export type TransformArgs = TransformTarget & {
   excluded?: string[];
   multiplier?: Multiplier;
   script?: string;
 };
+
+/**
+ * Args of the `enable` op: switches the target's saved transform on or off and nothing else; any well-formed key, also one
+ * whose field or cell is gone. A key without a saved transform is a bad-request. Replies with the saved transforms.
+ */
+export type EnableArgs = TransformTarget & { enabled: boolean };
 
 /** The saved transforms, in `values` and as the `transform` reply: field transforms by field key, cell transforms by cell path. */
 export interface Transforms {
@@ -106,6 +115,12 @@ export interface TitlesArgs {
 
 /** Args of the `pin` op: idempotent; pinning needs an existing cell of any type, unpinning takes any path. */
 export interface PinArgs {
+  path: string;
+  on: boolean;
+}
+
+/** Args of the `lock` op: locking needs an existing numeric cell, unlocking takes any cell path. */
+export interface LockArgs {
   path: string;
   on: boolean;
 }

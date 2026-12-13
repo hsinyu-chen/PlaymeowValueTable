@@ -38,7 +38,10 @@
       @if (path()) {
         <div class="dim small note" i18n>只套用到這一格，取代整欄設定；排除的來源或出錯的腳本會保留遊戲的值。</div>
       } @else if (ownCells()) {
-        <div class="dim small note" i18n>有 {{ ownCells() }} 格有自己的單格設定，整欄設定不套用到那些格。</div>
+        <div class="dim small note" i18n>有 {{ ownCells() }} 格有啟用中的單格設定，整欄設定不套用到那些格。</div>
+      }
+      @if (disabled()) {
+        <div class="dim small note" i18n>這個設定已停用，不會作用，內容仍保留；在「已設定」清單勾選「啟用」可恢復。</div>
       }
       @if (inactive(); as why) {
         <div class="bad small" i18n>未生效：{{ why }}</div>

@@ -22,7 +22,7 @@ export class TableList {
 
   protected readonly entries = computed(() => {
     const values = this.store.values(), matches = this.matches();
-    const transforms = Object.entries(values?.transforms ?? {});
+    const transforms = Object.entries(values?.transforms ?? {}).filter(([, t]) => t.enabled);
     const multiplied = new Set(transforms.filter(([, t]) => t.multiplier).map(([key]) => key.split('.')[0]));
     const scripted = new Set(transforms.filter(([, t]) => t.script).map(([key]) => key.split('.')[0]));
     const locked = new Set(Object.keys(values?.locks ?? {}).map(tableOfPath));

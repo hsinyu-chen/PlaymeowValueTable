@@ -17,6 +17,7 @@
   <div class="legend small dim">
     <div i18n>加減（沒有標記）：倍率完整作用</div>
     @for (l of legend; track l.kind) {<div><app-tag [kind]="l.kind" /> {{ l.text }}</div>}
+    <div><app-tag kind="multiplier" [muted]="true" /> <ng-container i18n>灰色：已停用的設定，保留但不會作用（只出現在「已設定」）</ng-container></div>
     <div i18n>直接設值、鎖定對所有類型都有效；倍率只作用在「自己 ± …」的寫入；腳本作用在勾選的寫入來源，「直接設值／重算」要另外勾選。</div>
   </div>
 }

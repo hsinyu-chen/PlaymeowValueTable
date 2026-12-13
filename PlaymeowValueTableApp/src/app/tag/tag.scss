@@ -13,3 +13,4 @@
 :host(.lock) { background: #4a4028; color: var(--warn); }
 :host(.mixed) { color: var(--warn); }
 :host(.absolute), :host(.none) { color: var(--dim); }
+:host(.muted) { background: var(--line); color: var(--dim); }

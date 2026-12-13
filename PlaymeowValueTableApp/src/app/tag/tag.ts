@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import type { Field, ReadyValues } from '../../../shared/api';
+import type { Field, ReadyValues, Transform } from '../../../shared/api';
 import { savedTransform } from '../../../shared/values';
 
 export type TagKind = 'multiplier' | 'script' | 'cell-multiplier' | 'cell-script' | 'lock' | 'mixed' | 'absolute' | 'none' | 'applied';
@@ -9,12 +9,12 @@ export const TAGS: Record<TagKind, { label: string; legend: string; hint: string
   multiplier: {
     label: $localize`倍率`,
     legend: $localize`整欄設定：倍率`,
-    hint: $localize`這個欄位有整欄設定的倍率，套用到所有列（有單格設定的格子除外）。點選可查看或修改。`,
+    hint: $localize`這個欄位有整欄設定的倍率，套用到所有列（有啟用中單格設定的格子除外）。點選可查看或修改。`,
   },
   script: {
     label: $localize`腳本`,
     legend: $localize`整欄設定：腳本`,
-    hint: $localize`這個欄位有整欄設定的腳本，套用到所有列（有單格設定的格子除外）、勾選來源的每次寫入。點選可查看或修改。`,
+    hint: $localize`這個欄位有整欄設定的腳本，套用到所有列（有啟用中單格設定的格子除外）、勾選來源的每次寫入。點選可查看或修改。`,
   },
   'cell-multiplier': {
     label: $localize`倍率`,
@@ -49,30 +49,37 @@ export const TAGS: Record<TagKind, { label: string; legend: string; hint: string
 
 export const isTagKind = (s: string | null): s is TagKind => s !== null && Object.hasOwn(TAGS, s);
 
-/** A field's tags: its field transform, and write shapes a multiplier does not fully act on. */
+/** A transform's tag by what it belongs to. */
+export const transformTag = (t: Transform, cell: boolean): TagKind =>
+  cell ? (t.script ? 'cell-script' : 'cell-multiplier') : t.script ? 'script' : 'multiplier';
+
+/** A field's tags: its enabled field transform, and write shapes a multiplier does not fully act on. */
 export function fieldTags(field: Field, key: string, values: ReadyValues | null): TagKind[] {
   const tags: TagKind[] = [];
-  const t = values?.transforms[key];
-  if (t) tags.push(t.script ? 'script' : 'multiplier');
+  const t = values && savedTransform(values, { field: key });
+  if (t?.enabled) tags.push(transformTag(t, false));
   const shape = field.writes;
   if (field.numeric && shape !== 'relative' && isTagKind(shape)) tags.push(shape);
   return tags;
 }
 
-/** A cell's own tag: its cell transform, if it has one. */
+/** A cell's own tag: its enabled cell transform, if it has one. */
 export function cellTag(path: string, values: ReadyValues | null): TagKind | null {
   const t = values && savedTransform(values, { cell: path });
-  return t ? (t.script ? 'cell-script' : 'cell-multiplier') : null;
+  return t?.enabled ? transformTag(t, true) : null;
 }
 
+/** A muted tag stands for a setting that is kept but disabled. */
 @Component({
   selector: 'app-tag',
   templateUrl: './tag.html',
   styleUrl: './tag.scss',
-  host: { '[class]': 'cssClass()', '[title]': 'def().hint' },
+  host: { '[class]': 'cssClass()', '[class.muted]': 'muted()', '[title]': 'muted() ? disabledHint : def().hint' },
 })
 export class Tag {
   readonly kind = input.required<TagKind>();
+  readonly muted = input(false);
   protected readonly def = computed(() => TAGS[this.kind()]);
   protected readonly cssClass = computed(() => this.def().css ?? this.kind());
+  protected readonly disabledHint = $localize`這個設定已停用，不會作用；勾選「啟用」可恢復。`;
 }

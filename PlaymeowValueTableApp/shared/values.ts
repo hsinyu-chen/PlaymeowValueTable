@@ -138,14 +138,14 @@ export const targetField = (target: TransformTarget) => (target.cell !== undefin
 export const savedTransform = (saved: Transforms, target: TransformTarget): Transform | null =>
   (target.cell !== undefined ? own(saved.cellTransforms, target.cell) : own(saved.transforms, target.field)) ?? null;
 
-/** The transform that acts on a cell's writes: its own cell transform, else its field's; null when neither has one. */
+/** The transform that acts on a cell's writes: its own enabled cell transform, else its field's enabled one; null when neither. */
 export type GoverningTransform = { target: TransformTarget; transform: Transform };
 
 export function governingTransform(saved: Transforms, path: string): GoverningTransform | null {
   const cell = own(saved.cellTransforms, path);
-  if (cell) return { target: { cell: path }, transform: cell };
+  if (cell?.enabled) return { target: { cell: path }, transform: cell };
   const field = fieldKey(path), t = own(saved.transforms, field);
-  return t ? { target: { field }, transform: t } : null;
+  return t?.enabled ? { target: { field }, transform: t } : null;
 }
 
 /**
@@ -175,21 +175,30 @@ export function transformArgs(
     : { ...target, excluded: excluded.has(ABSOLUTE_SOURCE) ? [...relative, ABSOLUTE_SOURCE] : relative, script: edit.source };
 }
 
-/** Why a transform acts on no write: the mod's reason its script does not run, or it applies to none of the field's sources. */
-export type Inactive = { cause: 'script'; reason: string } | { cause: 'no-source' };
+/**
+ * Why a transform acts on no write: it is disabled, the mod's reason its script does not run, or it applies to none of the
+ * field's sources.
+ */
+export type Inactive = { cause: 'disabled' } | { cause: 'script'; reason: string } | { cause: 'no-source' };
 
-/** Why a transform acts on no write, or null when it does. */
+/** Why a transform acts on no write, or null when it does; being disabled comes first. */
 export function transformInactive(t: Transform): Inactive | null {
+  if (!t.enabled) return { cause: 'disabled' };
   const reason = t.script?.inactive;
   if (reason != null) return { cause: 'script', reason };
   return t.appliesToNone ? { cause: 'no-source' } : null;
 }
 
-/** "inactive" when the transform acts on no write, "failing" after its script failed runs, else "active". */
-export type TransformState = 'active' | 'failing' | 'inactive';
+/**
+ * "disabled" when the transform is switched off, "inactive" when it acts on no write for another reason, "failing" after its
+ * script failed runs, else "active".
+ */
+export type TransformState = 'active' | 'failing' | 'inactive' | 'disabled';
 
-export const transformState = (t: Transform): TransformState =>
-  transformInactive(t) ? 'inactive' : t.script?.errors ? 'failing' : 'active';
+export function transformState(t: Transform): TransformState {
+  const inactive = transformInactive(t);
+  return inactive ? (inactive.cause === 'disabled' ? 'disabled' : 'inactive') : t.script?.errors ? 'failing' : 'active';
+}
 
 /**
  * One entry of the 已設定 list, keyed by its field key or cell path: every field transform as its field, then every cell

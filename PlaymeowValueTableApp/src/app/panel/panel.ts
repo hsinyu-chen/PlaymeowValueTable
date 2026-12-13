@@ -1,5 +1,5 @@
 import { Component, computed, inject, linkedSignal, resource, signal, untracked } from '@angular/core';
-import type { SetArgs, Sources, Transform, TransformArgs } from '../../../shared/api';
+import type { LockArgs, SetArgs, Sources, Transform, TransformArgs } from '../../../shared/api';
 import {
   ABSOLUTE_SOURCE, type TransformEdit, type ValueIndex, cellPath, describeSource, fieldKey, governingTransform, pathParts, savedTransform,
   startingExcluded, targetField, transformArgs, transformInactive,
@@ -51,27 +51,34 @@ export class Panel {
     return t && values ? savedTransform(values, t) : null;
   });
   protected readonly sectionName = computed(() => TRANSFORM_NAME[this.path() ? 'cell' : 'field']);
-  /** For a field, how many of its cells have a cell transform of their own, which its field transform does not reach. */
+  /** For a field, how many of its cells have an enabled cell transform of their own, which its field transform does not reach. */
   protected readonly ownCells = computed(() => {
     const field = this.path() ? null : this.field();
-    return field ? Object.keys(this.store.values()?.cellTransforms ?? {}).filter(p => fieldKey(p) === field).length : 0;
+    return field ? Object.entries(this.store.values()?.cellTransforms ?? {}).filter(([p, t]) => t.enabled && fieldKey(p) === field).length : 0;
   });
   protected readonly engineError = computed(() => this.store.state()?.scriptEngineError ?? null);
-  /** Why the transform acts on no write, unless it is the engine failure, which the script section reports itself. */
+  protected readonly disabled = computed(() => this.transform()?.enabled === false);
+  /**
+   * Why the transform acts on no write, unless it is disabled, which the header and its note say, or the engine failure,
+   * which the script section reports itself.
+   */
   protected readonly inactive = computed(() => {
     const t = this.transform(), i = t && transformInactive(t);
-    return i && !(i.cause === 'script' && i.reason === this.engineError()) ? inactiveText(i) : null;
+    return i && i.cause !== 'disabled' && !(i.cause === 'script' && i.reason === this.engineError()) ? inactiveText(i) : null;
   });
 
-  /** The section header's state, readable while the section is closed; for a cell without its own, the one that acts on it. */
+  /**
+   * The section header's state, readable while the section is closed: the selection's own transform when it acts; else, for a
+   * cell, the transform that acts on it, after the cell's own disabled one.
+   */
   protected readonly header = computed(() => {
-    const own = this.transform();
-    if (own) return { text: summary(own), bad: transformStatus(own).bad };
-    const path = this.path(), values = this.store.values();
+    const own = this.transform(), path = this.path(), values = this.store.values();
     const acting = path && values ? governingTransform(values, path) : null;
-    return acting
-      ? { text: $localize`目前套用：${TRANSFORM_NAME.field}:name:（${summary(acting.transform)}:summary:）`, bad: transformStatus(acting.transform).bad }
-      : { text: $localize`未設定`, bad: false };
+    if (own && (own.enabled || !path)) return { text: summary(own), bad: transformStatus(own).bad };
+    const applies = acting && $localize`目前套用：${TRANSFORM_NAME.field}:name:（${summary(acting.transform)}:summary:）`;
+    const bad = !!acting && transformStatus(acting.transform).bad;
+    if (own) return { text: applies ? $localize`${summary(own)}:own:；${applies}:applies:` : summary(own), bad };
+    return { text: applies ?? $localize`未設定`, bad };
   });
   /** The section starts open when the selection has its own transform; the user's toggle lasts until the selection or the effect changes. */
   private readonly sectionKey = computed(() => {
@@ -158,7 +165,7 @@ export class Panel {
     const path = this.path(), on = box.checked;
     if (!path) return;
     // A failed write leaves the bound value unchanged, so Angular would not put the box back.
-    if (!(await this.write(() => this.store.api('lock', { path, on }), on ? $localize`已鎖定` : $localize`已解除鎖定`)))
+    if (!(await this.write(() => this.store.api('lock', { path, on } satisfies LockArgs), on ? $localize`已鎖定` : $localize`已解除鎖定`)))
       box.checked = this.lockedValue() !== undefined;
   }
 
