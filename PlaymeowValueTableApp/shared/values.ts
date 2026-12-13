@@ -69,9 +69,7 @@ export const fieldKey = (path: string) => path.split('.').slice(1, 3).join('.');
 export const tableTitle =(t: Pick<Table, 'id' | 'title'>) => t.title || t.id;
 export const fieldTitleOf = (f: Pick<Field, 'id' | 'title'>) => f.title || f.id;
 export const rowLabel = (r: Pick<Row, 'id' | 'label'>) => r.label || '#' + r.id;
-/** A title's tooltip: its id, after the game's own text when a translation is shown. */
-export const titleTip = (x: { id: string; original?: string | null }) => (x.original ? `${x.original} · ${x.id}` : x.id);
-/** A listed name's tooltip: the shown name, then the game's own text and the key where they differ from it. */
+/** A name's tooltip: the shown name, then the game's own text and the key where they differ from it. */
 export const nameTip = (shown: string, original: string | null | undefined, key: string) =>
   [...new Set([shown, original, key].filter(x => !!x))].join(' · ');
 

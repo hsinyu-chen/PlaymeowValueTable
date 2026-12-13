@@ -14,6 +14,8 @@
   --script: #b9a2f0;
   --hover: #262b35;
   --sel: #22364a;
+  /* A selected field's column: a step towards --sel, opaque so frozen cells hide what scrolls under them. */
+  --column: color-mix(in srgb, var(--sel) 45%, var(--panel));
   /* Cell list line heights; a list area keeps room for its heading and a row (values-tab.scss). */
   --list-row: 2rem;
   --list-caption: 1.5rem;

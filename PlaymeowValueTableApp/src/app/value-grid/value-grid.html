@@ -4,21 +4,21 @@
       <th i18n>列</th>
       @for (f of fields(); track f.id) {
         @let key = fieldKey(f);
-        <th class="field" [class.sel]="store.selected()?.field === key" [title]="titleTip(f)" (click)="store.select({ field: key })">{{ fieldTitle(f) }}@for (t of tags().get(f.id); track t) {<app-tag [kind]="t" />}</th>
+        <th class="field" [class.column]="f.id === selectedField()" [title]="nameTip(fieldTitle(f), f.original, f.id)" (click)="store.select({ field: key })">{{ fieldTitle(f) }}@for (t of tags().get(f.id); track t) {<app-tag [kind]="t" />}</th>
       }
     </tr>
   </thead>
   <tbody>
     @for (r of rows(); track r.id) {
       <tr>
-        <th [title]="titleTip(r)">{{ rowLabel(r) }}</th>
+        <th [title]="nameTip(rowLabel(r), r.original, r.id)">{{ rowLabel(r) }}</th>
         @for (f of fields(); track f.id) {
           @let value = r.cells[f.id];
           @if (value === undefined) {
-            <td></td>
+            <td [class.column]="f.id === selectedField()"></td>
           } @else {
             @let p = path(r, f);
-            <td class="cell" [class.v]="f.numeric" [class.text]="!f.numeric" [class.sel]="store.selected()?.cell === p"
+            <td class="cell" [class.column]="f.id === selectedField()" [class.v]="f.numeric" [class.text]="!f.numeric" [class.sel]="store.selected()?.cell === p"
                 [attr.title]="f.numeric ? null : value" (click)="store.select({ cell: p })"><span class="val">{{ value }}</span>@if (cellTag(p); as t) {<app-tag [kind]="t" />}@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" role="img" title="已釘選" i18n-title="pinned marker|Tooltip of the star on a pinned cell" aria-label="已釘選" i18n-aria-label="pinned marker|Tooltip of the star on a pinned cell"><app-icon name="star-filled" /></span>}</td>
           }
         }
