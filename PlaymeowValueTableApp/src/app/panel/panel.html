@@ -1,7 +1,7 @@
 @if (parts(); as p) {
   <h3>
     @if (path()) {
-      <button class="glyph pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin()">{{ pinned() ? '★' : '☆' }}</button>
+      <button class="icon pin" [class.on]="pinned()" [title]="pinTip(pinned())" [attr.aria-label]="pinTip(pinned())" (click)="togglePin()"><app-icon [name]="pinned() ? 'star-filled' : 'star'" /></button>
       {{ p.tableTitle }} / {{ p.rowLabel }} / {{ p.fieldTitle }}
     } @else {
       {{ p.tableTitle }} / {{ p.fieldTitle }} <span class="dim small" i18n>所有列</span>

@@ -2,12 +2,13 @@ import { Component, computed, inject, input } from '@angular/core';
 import type { Field, Row } from '../../../shared/api';
 import { type VisibleTable, cellPath, fieldTitleOf, rowLabel, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { Icon } from '../icon/icon';
 import { Tag, cellTag, fieldTags } from '../tag/tag';
 
 /** One table as a grid of rows × fields: a field's header selects the field, a cell the cell. */
 @Component({
   selector: 'app-value-grid',
-  imports: [Tag],
+  imports: [Icon, Tag],
   templateUrl: './value-grid.html',
   styleUrl: './value-grid.scss',
 })

@@ -19,7 +19,7 @@
           } @else {
             @let p = path(r, f);
             <td class="cell" [class.v]="f.numeric" [class.text]="!f.numeric" [class.sel]="store.selected()?.cell === p"
-                [attr.title]="f.numeric ? null : value" (click)="store.select({ cell: p })"><span class="val">{{ value }}</span>@if (cellTag(p); as t) {<app-tag [kind]="t" />}@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" title="已釘選" i18n-title="pinned marker|Tooltip of the star on a pinned cell">★</span>}</td>
+                [attr.title]="f.numeric ? null : value" (click)="store.select({ cell: p })"><span class="val">{{ value }}</span>@if (cellTag(p); as t) {<app-tag [kind]="t" />}@if (locked(p)) {<app-tag kind="lock" />}@if (pinned().has(p)) {<span class="star" role="img" title="已釘選" i18n-title="pinned marker|Tooltip of the star on a pinned cell" aria-label="已釘選" i18n-aria-label="pinned marker|Tooltip of the star on a pinned cell"><app-icon name="star-filled" /></span>}</td>
           }
         }
       </tr>

@@ -5,6 +5,7 @@ import {
   startingExcluded, targetField, transformArgs, transformInactive,
 } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { Icon } from '../icon/icon';
 import { TAGS } from '../tag/tag';
 import { TRANSFORM_NAME, inParens, inactiveText, pinTip, sourceText, transformStatus, withDetail } from '../texts';
 import { ToastService } from '../toast';
@@ -19,6 +20,7 @@ type Effect = 'multiplier' | 'script';
  */
 @Component({
   selector: 'app-panel',
+  imports: [Icon],
   templateUrl: './panel.html',
   styleUrl: './panel.scss',
 })

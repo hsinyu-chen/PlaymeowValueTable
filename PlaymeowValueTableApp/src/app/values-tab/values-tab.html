@@ -11,7 +11,7 @@
     <label class="shape"><input #sh type="checkbox" [checked]="!hiddenShapes().has(s.shape)" (change)="showShape(s.shape, sh.checked)">
       @if (s.tag) {<app-tag [kind]="s.tag" />} @else {<ng-container i18n>加減</ng-container>}</label>
   }
-  <button class="help" [class.on]="legendOpen()" title="標記說明" i18n-title (click)="legendOpen.set(!legendOpen())">?</button>
+  <button class="help" [class.on]="legendOpen()" title="標記說明" i18n-title aria-label="標記說明" i18n-aria-label (click)="legendOpen.set(!legendOpen())">?</button>
 </div>
 @if (legendOpen()) {
   <div class="legend small dim">

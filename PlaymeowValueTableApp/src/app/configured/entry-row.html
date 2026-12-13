@@ -1,6 +1,6 @@
-<span class="ctl">@if (isCell()) {<button class="glyph pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin($event)">{{ pinned() ? '★' : '☆' }}</button>}</span>
+<span class="ctl">@if (isCell()) {<button class="icon pin" [class.on]="pinned()" [title]="pinTip(pinned())" [attr.aria-label]="pinTip(pinned())" (click)="togglePin($event)"><app-icon [name]="pinned() ? 'star-filled' : 'star'" /></button>}</span>
 <span class="ctl">@if (status(); as s) {
-  <button class="glyph switch" [class.on]="!s.disabled" role="switch" [attr.aria-checked]="!s.disabled" (click)="setEnabled($event, s.disabled)"
+  <button class="icon switch" [class.on]="!s.disabled" role="switch" [attr.aria-checked]="!s.disabled" (click)="setEnabled($event, s.disabled)"
           title="啟用" i18n-title="enable switch|Switch of a configured entry that turns its transform on or off"
           aria-label="啟用" i18n-aria-label="enable switch|Switch of a configured entry that turns its transform on or off"><span class="light"></span></button>
 }</span>
@@ -15,6 +15,6 @@
 </span>
 @if (status(); as s) {<span class="text status" [class.bad]="s.bad" [class.off]="s.disabled" [title]="s.title ? s.text + '\n' + s.title : s.text">{{ s.text }}</span>} @else {<span></span>}
 <span></span>
-<span class="ctl"><button class="glyph remove" (click)="remove($event)"
+<span class="ctl"><button class="icon remove" (click)="remove($event)"
         title="移除" i18n-title="remove button|Button of a configured entry that deletes its transform and its lock"
-        aria-label="移除" i18n-aria-label="remove button|Button of a configured entry that deletes its transform and its lock">✕</button></span>
+        aria-label="移除" i18n-aria-label="remove button|Button of a configured entry that deletes its transform and its lock"><app-icon name="close" /></button></span>

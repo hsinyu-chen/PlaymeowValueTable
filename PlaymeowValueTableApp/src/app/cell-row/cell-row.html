@@ -1,5 +1,5 @@
 <td>
-  <button class="glyph pin" [class.on]="pinned()" [title]="pinTip(pinned())" (click)="togglePin($event)">{{ pinned() ? '★' : '☆' }}</button>
+  <button class="icon pin" [class.on]="pinned()" [title]="pinTip(pinned())" [attr.aria-label]="pinTip(pinned())" (click)="togglePin($event)"><app-icon [name]="pinned() ? 'star-filled' : 'star'" /></button>
 </td>
 @if (exists()) {
   <td>{{ p().tableTitle }}</td>

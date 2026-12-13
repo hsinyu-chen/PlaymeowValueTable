@@ -64,12 +64,23 @@ details.sec {
     gap: 10px;
     color: var(--text);
 
-    &::before { content: '▸'; color: var(--dim); }
+    /* A drawn chevron: right when closed, down when open. */
+    &::before {
+      content: '';
+      flex: none;
+      align-self: center;
+      width: 0.4em;
+      height: 0.4em;
+      margin: 0 0.1em;
+      border-right: 1.5px solid var(--dim);
+      border-bottom: 1.5px solid var(--dim);
+      transform: rotate(-45deg);
+    }
     &::-webkit-details-marker { display: none; }
     h3 { margin: 0; }
   }
   &[open] > summary { margin-bottom: 8px; }
-  &[open] > summary::before { content: '▾'; }
+  &[open] > summary::before { transform: rotate(45deg); }
   .status { color: var(--dim); font-size: 0.875rem; }
   .status.bad { color: var(--bad); margin: 0; }
 }

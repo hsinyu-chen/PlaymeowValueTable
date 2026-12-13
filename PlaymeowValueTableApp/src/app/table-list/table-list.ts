@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { type VisibleTable, tableTitle, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { Icon } from '../icon/icon';
 import { tableSizeText } from '../texts';
 
 /** "db.<table>.<field>.<row>" → "<table>". */
@@ -9,6 +10,7 @@ const tableOfPath = (path: string) => path.split('.')[1];
 /** The value tables to pick from; while searching, only the tables with matches and their match counts. */
 @Component({
   selector: 'app-table-list',
+  imports: [Icon],
   templateUrl: './table-list.html',
   styleUrl: './table-list.scss',
 })

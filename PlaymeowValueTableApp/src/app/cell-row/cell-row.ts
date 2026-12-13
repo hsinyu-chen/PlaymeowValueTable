@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { pathParts, titleTip } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { Icon } from '../icon/icon';
 import { Tag, cellTags } from '../tag/tag';
 import { inParens, pinTip } from '../texts';
 
@@ -10,7 +11,7 @@ import { inParens, pinTip } from '../texts';
  */
 @Component({
   selector: 'tr[app-cell-row]',
-  imports: [Tag],
+  imports: [Icon, Tag],
   templateUrl: './cell-row.html',
   host: {
     '[class.row]': 'exists()',

@@ -96,11 +96,16 @@ th.group { color: var(--text); }
   &.sel { background: var(--sel); }
 }
 
-/* A one-glyph button; its title carries the wording. */
-button.glyph {
+/* An icon-only button; its title and aria-label carry the wording. */
+button.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
   background: none;
   border: none;
-  padding: 0 0.15em;
+  padding: 0.15em;
   font: inherit;
   color: var(--dim);
   cursor: pointer;

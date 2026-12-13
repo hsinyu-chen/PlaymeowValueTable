@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import type { EnableArgs, LockArgs, TransformArgs } from '../../../shared/api';
 import { type SettingEntry, cellPath, pathParts } from '../../../shared/values';
 import { GameStore } from '../game/game-store';
+import { Icon } from '../icon/icon';
 import { Tag, cellTags, transformTag } from '../tag/tag';
 import { inParens, pinTip, transformStatus } from '../texts';
 
@@ -12,7 +13,7 @@ import { inParens, pinTip, transformStatus } from '../texts';
  */
 @Component({
   selector: '[app-entry-row]',
-  imports: [Tag],
+  imports: [Icon, Tag],
   templateUrl: './entry-row.html',
   styleUrl: './entry-row.scss',
   host: {

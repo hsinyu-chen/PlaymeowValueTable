@@ -14,7 +14,11 @@
   .name { font-size: 0.875rem; }
 }
 
-.ctl { text-align: center; }
+.ctl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .text {
   min-width: 0;
@@ -47,7 +51,6 @@
   height: 0.6em;
   border: 1px solid var(--dim);
   border-radius: 50%;
-  vertical-align: middle;
 }
 
 button.switch {

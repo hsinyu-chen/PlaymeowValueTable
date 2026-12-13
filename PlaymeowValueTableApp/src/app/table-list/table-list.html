@@ -5,7 +5,7 @@
       @if (e.multiplier) {<span class="mk multiplier" title="有欄位設了倍率" i18n-title i18n>倍率</span>}
       @if (e.script) {<span class="mk script" title="有欄位設了腳本" i18n-title i18n>腳本</span>}
       @if (e.lock) {<span class="mk lock" title="有鎖定的格子" i18n-title i18n>鎖定</span>}
-      @if (e.pin) {<span class="mk pin" title="有釘選的格子" i18n-title>★</span>}
+      @if (e.pin) {<span class="mk pin" role="img" title="有釘選的格子" i18n-title aria-label="有釘選的格子" i18n-aria-label><app-icon name="star-filled" /></span>}
     </div>
     <div class="dim small">{{ e.size }}@if (e.match) {<ng-container i18n> · 符合 {{ e.match }}</ng-container>}</div>
   </div>
