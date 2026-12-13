@@ -110,6 +110,14 @@ function cellValue(values: ReadyValues, path: string): string | null {
   return r && Object.hasOwn(r.cells, field) ? r.cells[field] : null;
 }
 
+/**
+ * The mod answers a removal (effect none, unlock, unpin) of something that is not there as a success, so a typo'd key would
+ * read as removed: the note for the result when values loaded before the call show nothing to remove, else nothing.
+ */
+function nothingRemoved(before: Values, had: (values: ReadyValues) => boolean, what: string): { note?: string } {
+  return before.ready && !had(before) ? { note: `This ${what}, so nothing was removed. Check the key with find_values or inspect_field.` } : {};
+}
+
 /** The cell's current value, or an error when the path names no cell. */
 function knownCell(values: ReadyValues, path: string): string {
   const value = cellValue(values, path);
@@ -339,14 +347,9 @@ server.registerTool(
     if (enabled !== undefined && settings.every(x => x === undefined)) return toggle(enabled);
     if (effect === 'none') {
       if ([...settings.slice(1), enabled].some(x => x !== undefined)) return fail('effect "none" deletes the transform; pass no other setting with it.');
-      // The mod answers a removal of a key without a transform as a success, so a typo'd key would read as removed.
       const before = await callGame<Values>(g, 'values');
-      const had = !before.ready || savedTransform(before, target) !== null;
       await callGame(g, 'transform', { ...target } satisfies TransformArgs);
-      return ok({
-        ...target, transform: null,
-        ...(had ? {} : { note: `This ${cell !== undefined ? 'cell' : 'field'} had no transform, so nothing was removed. Check the key with find_values or inspect_field.` }),
-      });
+      return ok({ ...target, transform: null, ...nothingRemoved(before, v => savedTransform(v, target) !== null, `${cell !== undefined ? 'cell' : 'field'} had no transform`) });
     }
     const values = await readyValues(g);
     knownField(buildIndex(values), targetField(target));
@@ -427,7 +430,7 @@ server.registerTool(
     description:
       `${SCOPE} Locks or unlocks one numeric cell. A locked cell is put back to its lock value on every game write. ` +
       'Without value it locks at the current value; with value it locks, then sets the cell (and so the lock) to that value. ' +
-      'Unlocking also works after the cell is gone; value is then null.',
+      'Unlocking also works after the cell is gone; value is then null. Unlocking a cell that was not locked changes nothing, and once the game data is ready the result says so.',
     inputSchema: z.object({
       game,
       path: pathArg,
@@ -439,13 +442,13 @@ server.registerTool(
   ({ game: requested, path, on, value }) => guarded(async () => {
     const g = resolveGame(requested);
     if (!on && value !== undefined) return fail('value goes with on: true.');
-    let old: string | null;
-    if (on) old = knownCell(await readyValues(g), path);
-    else {
+    if (!on) {
       // Unlocking takes any cell path, also one whose cell is gone; the mod checks the path.
-      const values = await callGame<Values>(g, 'values');
-      old = values.ready ? cellValue(values, path) : null;
+      const before = await callGame<Values>(g, 'values');
+      const unlocked = await callGame<{ locks: Record<string, string> }>(g, 'lock', { path, on } satisfies LockArgs);
+      return ok({ path, value: before.ready ? cellValue(before, path) : null, lock: unlocked.locks[path] ?? null, ...nothingRemoved(before, v => Object.hasOwn(v.locks, path), 'cell was not locked') });
     }
+    const old = knownCell(await readyValues(g), path);
     const locked = await callGame<{ locks: Record<string, string> }>(g, 'lock', { path, on } satisfies LockArgs);
     if (value === undefined) return ok({ path, value: old, lock: locked.locks[path] ?? null });
     try {
@@ -461,13 +464,15 @@ server.registerTool(
 server.registerTool(
   'pin',
   {
-    description: `${SCOPE} Pins or unpins a cell, for the app's pinned list. Pinning needs an existing cell; unpinning takes any path, also one whose cell is gone.`,
+    description: `${SCOPE} Pins or unpins a cell, for the app's pinned list. Pinning needs an existing cell; unpinning takes any path, also one whose cell is gone. Unpinning a cell that was not pinned changes nothing, and once the game data is ready the result says so.`,
     inputSchema: z.object({ game, path: pathArg, on: z.boolean() }),
     annotations: { ...WRITE, idempotentHint: true },
   },
   ({ game: requested, path, on }) => guarded(async () => {
-    const reply = await callGame<{ pins: string[] }>(resolveGame(requested), 'pin', { path, on } satisfies PinArgs);
-    return ok({ pins: reply.pins });
+    const g = resolveGame(requested);
+    const before = on ? null : await callGame<Values>(g, 'values');
+    const reply = await callGame<{ pins: string[] }>(g, 'pin', { path, on } satisfies PinArgs);
+    return ok({ pins: reply.pins, ...(before ? nothingRemoved(before, v => v.pins.includes(path), 'cell was not pinned') : {}) });
   }),
 );
 

@@ -51,8 +51,8 @@ Write tools (they change the game; marked destructive for the client):
 
 - `set_transform`: set or remove a multiplier or script, either for a whole field (field transform, every row) or for one cell (cell transform), or switch one off and on with `enabled`. A cell transform replaces the field transform for that cell entirely: a source it excludes, or a script that fails, keeps the game's value there. A disabled transform keeps its settings and acts as if it were absent (a disabled cell transform leaves its cell to the field transform), so `enabled: false` is the undo that keeps the setting and `effect: "none"` the one that deletes it. Both also work on a transform whose field or cell is no longer in the game. Removing a key that has no transform changes nothing, and once the game data is ready the result says so.
 - `set_value`: write one cell now.
-- `set_lock`: lock or unlock one cell; unlocking also works after the cell is gone.
-- `pin`: pin or unpin a cell for the app's pinned list.
+- `set_lock`: lock or unlock one cell; unlocking also works after the cell is gone. Unlocking a cell that was not locked changes nothing, and once the game data is ready the result says so.
+- `pin`: pin or unpin a cell for the app's pinned list. Unpinning a cell that was not pinned changes nothing, and once the game data is ready the result says so.
 - `import_names`: store translations of the value table's names.
 
 Transforms, locks, pins and translations are stored per game install in `<game folder>\BepInEx\config\` and apply to the app too. Values the game saves (including ones these tools changed) go into the save like any other value: back up your saves first.
