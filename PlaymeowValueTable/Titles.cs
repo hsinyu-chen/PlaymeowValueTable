@@ -11,6 +11,8 @@ public static class Titles
     // Must match TITLE_MAX_LENGTH in the app's shared/titles.ts.
     public const int MaxLength = 200;
 
+    const int FormatVersion = 1;
+
     static DataFile<SavedTitles> _file;
     static Dictionary<string, string> _titles = new();
 
@@ -18,7 +20,7 @@ public static class Titles
 
     public static void Init(string path)
     {
-        _file = new DataFile<SavedTitles>(path, Validated);
+        _file = new DataFile<SavedTitles>(path, FormatVersion, Validated);
         _titles = _file.Load().Titles;
     }
 

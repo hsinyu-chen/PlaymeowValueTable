@@ -8,9 +8,12 @@ namespace PlaymeowValueTable;
 // Per-game transforms and locks, persisted in the plugin's data file. Main thread only.
 // Every saved change bumps DataFile.Revision; a script's run errors are status, not settings, and do not bump it.
 // A transform is keyed by its field "<table>.<field>" (every row) or by one cell "db.<table>.<field>.<row>"; a cell's
-// own transform replaces its field's for that cell.
+// own enabled transform replaces its field's for that cell.
 public static class Rules
 {
+    // Format 2 adds a transform's "enabled": a format 1 reader leaves a format 2 file untouched instead of moving it aside.
+    const int FormatVersion = 2;
+
     static DataFile<SavedData> _file;
     static Dictionary<string, Transform> _transforms = new();
     static Dictionary<string, string> _locks = new();
@@ -21,7 +24,7 @@ public static class Rules
 
     public static void Init(string dataPath)
     {
-        _file = new DataFile<SavedData>(dataPath, Validated);
+        _file = new DataFile<SavedData>(dataPath, FormatVersion, Validated);
         var data = _file.Load();
         var transforms = new Dictionary<string, Transform>();
         foreach (var (key, saved) in data.Transforms)
@@ -34,7 +37,7 @@ public static class Rules
                 effect = new Script(key, saved.Script, compiled);
             }
             else effect = new Multiplier(saved.Multiplier.Inc, saved.Multiplier.Dec);
-            transforms[key] = new Transform(saved.Excluded, effect);
+            transforms[key] = new Transform(saved.Excluded, effect, saved.Enabled != false);
         }
         _transforms = transforms;
         _locks = data.Locks;
@@ -51,9 +54,10 @@ public static class Rules
         return parts == null || parts.Any(p => p.Length == 0) ? null : parts;
     }
 
-    // The transform for a job's write to a cell: the cell's own, else its field's.
-    public static Transform TransformFor(string path) =>
-        _transforms.GetValueOrDefault(path) ?? _transforms.GetValueOrDefault(FormulaClassifier.FieldKey(path));
+    // The transform for a job's write to a cell: the cell's own, else its field's; a disabled one counts as absent.
+    public static Transform TransformFor(string path) => EnabledTransform(path) ?? EnabledTransform(FormulaClassifier.FieldKey(path));
+
+    static Transform EnabledTransform(string key) => _transforms.GetValueOrDefault(key) is { Enabled: true } t ? t : null;
 
     // Every change is saved to disk first; memory changes only after the save succeeded. null removes the key's transform.
     public static void Put(string key, Transform transform)
@@ -67,6 +71,16 @@ public static class Rules
         _transforms = transforms;
         if (IsCellPath(key)) ClearCarry(key);
         else ClearFieldCarry(key);
+    }
+
+    // Switches the key's transform on or off, as a change of the key's transform; false when the key has none. The effect
+    // instance carries over, so a script keeps its compiled delegate and run counters.
+    public static bool SetEnabled(string key, bool enabled)
+    {
+        _file.CheckWritable();
+        if (!_transforms.TryGetValue(key, out var t)) return false;
+        if (t.Enabled != enabled) Put(key, new Transform(t.Excluded, t.Effect, enabled));
+        return true;
     }
 
     public static bool TryGetLock(string path, out string value) => _locks.TryGetValue(path, out value);
@@ -88,6 +102,7 @@ public static class Rules
                 Excluded = kv.Value.Excluded.ToHashSet(),
                 Multiplier = kv.Value.Effect is Multiplier m ? new SavedMultiplier { Inc = m.Inc, Dec = m.Dec } : null,
                 Script = (kv.Value.Effect as Script)?.Source,
+                Enabled = kv.Value.Enabled ? null : false,
             }),
             Locks = locks,
         });
@@ -107,7 +122,10 @@ public static class Rules
                 throw new JsonException($"{at} must have exactly one of \"multiplier\" and \"script\".");
             if (t.Script != null && string.IsNullOrWhiteSpace(t.Script)) throw new JsonException($"{at}.script is blank.");
             if (t.Excluded?.Contains(null) == true) throw new JsonException($"{at}.excluded holds null.");
-            transforms[key] = new SavedTransform { Excluded = t.Excluded ?? new(), Multiplier = t.Multiplier, Script = t.Script?.Trim() };
+            transforms[key] = new SavedTransform
+            {
+                Excluded = t.Excluded ?? new(), Multiplier = t.Multiplier, Script = t.Script?.Trim(), Enabled = t.Enabled == false ? false : null,
+            };
         }
         var locks = d.Locks ?? new();
         foreach (var (path, value) in locks)

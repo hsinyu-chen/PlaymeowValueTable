@@ -7,6 +7,8 @@ namespace PlaymeowValueTable;
 // Pinned cell paths in pin order, persisted per game install. A pin may outlive its cell. Main thread only.
 public static class Pins
 {
+    const int FormatVersion = 1;
+
     static DataFile<SavedPins> _file;
     static List<string> _pins = new();
 
@@ -14,7 +16,7 @@ public static class Pins
 
     public static void Init(string path)
     {
-        _file = new DataFile<SavedPins>(path, Validated);
+        _file = new DataFile<SavedPins>(path, FormatVersion, Validated);
         _pins = _file.Load().Pins;
     }
 

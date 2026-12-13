@@ -20,7 +20,7 @@ public static class Api
     // NOTES.md, "Protocol version": bumped on any op or shape change a client may rely on, additions included.
     const int ProtocolVersion = 2;
     // The oldest client protocol this mod still serves correctly; raised only on an incompatible change.
-    const int MinClientProtocol = 1;
+    const int MinClientProtocol = 2;
 
     static readonly JsonSerializerOptions Json = new()
     {
@@ -57,6 +57,7 @@ public static class Api
                 "log" => LogSince(req.Args),
                 "sources" => Sources(req.Args),
                 "transform" => PutTransform(req.Args),
+                "enable" => PutEnabled(req.Args),
                 "set" => SetValue(req.Args),
                 "lock" => Lock(req.Args),
                 "pin" => Pin(req.Args),
@@ -121,7 +122,8 @@ public static class Api
     }
 
     // The field transforms and the cell transforms. Exactly one of multiplier / script is non-null. script.inactive = why
-    // it does not run (null when it does); errors / lastError = failed runs since it was saved or loaded.
+    // it does not run (null when it does); errors / lastError = failed runs since it was saved or loaded. appliesToNone
+    // describes the transform's filter and effect whether or not it is enabled.
     static (Dictionary<string, object> Fields, Dictionary<string, object> Cells) TransformsView()
     {
         var (fields, cells) = (new Dictionary<string, object>(), new Dictionary<string, object>());
@@ -132,6 +134,7 @@ public static class Api
             (Rules.IsCellPath(key) ? cells : fields)[key] = new
             {
                 excluded = t.Excluded,
+                enabled = t.Enabled,
                 appliesToNone = AppliesToNone(FormulaClassifier.FieldKey(key) ?? key, t),
                 multiplier = m == null ? null : new { inc = m.Inc, dec = m.Dec },
                 script = s == null ? null : new { source = s.Source, inactive = s.Inactive, errors = s.Errors, lastError = s.LastError },
@@ -188,17 +191,11 @@ public static class Api
 
     // {field | cell, excluded?, multiplier?: {inc, dec}} or {field | cell, excluded?, script?: string}; a request with no
     // effect, an empty multiplier or a blank script removes the target's transform. A script is compiled here, so a saved
-    // one always compiled. Setting a cell's transform needs the cell; removing one takes any cell path, like unpinning.
+    // one always compiled. Setting a transform needs the numeric field or the cell; removing one takes any well-formed key,
+    // also one whose field or cell is gone, like unpinning. Setting keeps the target's enabled state; a new one is enabled.
     static ApiResponse PutTransform(JsonElement args)
     {
-        var field = Prop(args, "field");
-        var cell = Prop(args, "cell");
-        if ((field == null) == (cell == null)) return Fail(400, "bad-request", "Give \"field\" or \"cell\", exactly one.");
-        if ((field ?? cell).Value.ValueKind != JsonValueKind.String)
-            return Fail(400, "bad-request", $"\"{(field != null ? "field" : "cell")}\" must be a string.");
-        var key = (field ?? cell).Value.GetString();
-        if (field != null && !EditableField(key)) return Fail(400, "bad-field");
-        if (cell != null && !Rules.IsCellPath(key)) return Fail(400, "bad-path");
+        if (ReadTarget(args, out var key, out var cell) is { } bad) return bad;
         var multiplier = Prop(args, "multiplier");
         var script = Prop(args, "script");
         if (multiplier != null && script != null) return Fail(400, "bad-request", "Give \"multiplier\" or \"script\", not both.");
@@ -224,14 +221,43 @@ public static class Api
                 effect = new Script(key, source, compiled);
             }
         }
-        if (cell != null && effect != null && ValidateCell(key, out _) is { } error) return Fail(400, error);
+        if (effect != null && !cell && !EditableField(key)) return Fail(400, "bad-field");
+        if (effect != null && cell && ValidateCell(key, out _) is { } error) return Fail(400, error);
         var excluded = new HashSet<string>();
         if (Prop(args, "excluded") is { ValueKind: JsonValueKind.Array } ex)
             foreach (var e in ex.EnumerateArray())
                 if (e.ValueKind == JsonValueKind.String) excluded.Add(e.GetString());
-        Rules.Put(key, effect == null ? null : new Transform(excluded, effect));
+        Rules.Put(key, effect == null ? null : new Transform(excluded, effect, Rules.All.GetValueOrDefault(key)?.Enabled ?? true));
+        return TransformsReply();
+    }
+
+    // {field | cell, enabled}: switches the target's saved transform on or off, keeping its settings and run counters.
+    // Takes any well-formed key, also one whose field or cell is gone or whose script does not run.
+    static ApiResponse PutEnabled(JsonElement args)
+    {
+        if (ReadTarget(args, out var key, out _) is { } bad) return bad;
+        if (!Rules.SetEnabled(key, IsTrue(args, "enabled"))) return Fail(400, "bad-request", $"\"{key}\" has no transform.");
+        return TransformsReply();
+    }
+
+    static ApiResponse TransformsReply()
+    {
         var (transforms, cellTransforms) = TransformsView();
         return Ok(new { transforms, cellTransforms });
+    }
+
+    // A transform's target, exactly one of "field" (a field key) and "cell" (a cell path), well-formed; the failure or null.
+    static ApiResponse ReadTarget(JsonElement args, out string key, out bool cell)
+    {
+        key = null;
+        var f = Prop(args, "field");
+        var c = Prop(args, "cell");
+        cell = c != null;
+        if ((f == null) == (c == null)) return Fail(400, "bad-request", "Give \"field\" or \"cell\", exactly one.");
+        if ((f ?? c).Value.ValueKind != JsonValueKind.String) return Fail(400, "bad-request", $"\"{(cell ? "cell" : "field")}\" must be a string.");
+        key = (f ?? c).Value.GetString();
+        if (cell) return Rules.IsCellPath(key) ? null : Fail(400, "bad-path");
+        return Rules.IsFieldKey(key) ? null : Fail(400, "bad-field");
     }
 
     // Transforms go on numeric game fields only, never on "id".
@@ -264,12 +290,13 @@ public static class Api
         return Ok(new { path, value = stored, locks = Rules.Locks });
     }
 
+    // Locking needs an existing numeric cell; unlocking takes any cell path, so a lock whose cell is gone can be removed.
     static ApiResponse Lock(JsonElement args)
     {
         var path = Str(args, "path");
-        var error = ValidateCell(path, out _);
+        var on = IsTrue(args, "on");
+        var error = on ? ValidateCell(path, out _) : Rules.IsCellPath(path) ? null : "bad-path";
         if (error != null) return Fail(400, error);
-        var on = args.ValueKind == JsonValueKind.Object && args.TryGetProperty("on", out var o) && o.ValueKind == JsonValueKind.True;
         Rules.SetLock(path, on ? GameState.Get(path) : null);
         return Ok(new { locks = Rules.Locks });
     }
@@ -278,7 +305,7 @@ public static class Api
     static ApiResponse Pin(JsonElement args)
     {
         var path = Str(args, "path");
-        var on = args.ValueKind == JsonValueKind.Object && args.TryGetProperty("on", out var o) && o.ValueKind == JsonValueKind.True;
+        var on = IsTrue(args, "on");
         if (path == null) return Fail(400, "bad-path");
         if (on)
         {
@@ -327,6 +354,10 @@ public static class Api
     // The member, or null when it is missing or JSON null.
     static JsonElement? Prop(JsonElement args, string name) =>
         args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var p) && p.ValueKind != JsonValueKind.Null ? p : null;
+
+    // A switch member: on only when it is JSON true.
+    static bool IsTrue(JsonElement args, string name) =>
+        args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.True;
 
     static string Str(JsonElement args, string name) =>
         args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;

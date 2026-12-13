@@ -16,15 +16,18 @@ public sealed class Transform
 {
     readonly HashSet<string> _excluded;
 
-    public Transform(IEnumerable<string> excluded, IEffect effect)
+    public Transform(IEnumerable<string> excluded, IEffect effect, bool enabled)
     {
         _excluded = new HashSet<string>(excluded ?? Array.Empty<string>());
         Effect = effect ?? throw new ArgumentNullException(nameof(effect));
+        Enabled = enabled;
     }
 
     // Source keys (FormulaClassifier) the effect skips.
     public IReadOnlySet<string> Excluded => _excluded;
     public IEffect Effect { get; }
+    // A disabled transform keeps its settings and acts as if it were absent.
+    public bool Enabled { get; }
 
     // Db.Set prefix of a job's write: whether the effect acts on a write with this source key.
     public bool Applies(string source) => !_excluded.Contains(source) && Effect.Applies(source);

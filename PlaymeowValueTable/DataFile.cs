@@ -23,12 +23,14 @@ public sealed class SavedData : SavedFile
     public Dictionary<string, string> Locks { get; set; }
 }
 
-// Exactly one of Multiplier and Script is set; STJ 6 has no polymorphism, so the entry is flat.
+// Exactly one of Multiplier and Script is set; STJ 6 has no polymorphism, so the entry is flat. Enabled is written only as
+// false, so an enabled entry reads the same as in format 1.
 public sealed class SavedTransform
 {
     public HashSet<string> Excluded { get; set; }
     public SavedMultiplier Multiplier { get; set; }
     public string Script { get; set; }
+    public bool? Enabled { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement> Unknown { get; set; }
 }
 
@@ -57,13 +59,9 @@ public sealed class DataFileNewerException : Exception
     public DataFileNewerException(string message) : base(message) { }
 }
 
-// One of the game's data files in BepInEx\config, plus what all of them share: the format version and the revision.
-// Main thread only.
+// One of the game's data files in BepInEx\config, plus what all of them share: the revision. Main thread only.
 public abstract class DataFile
 {
-    // The format this version reads and writes; a file without "version" is format 1.
-    public const int FormatVersion = 1;
-
     static readonly List<DataFile> Files = new();
 
     // Bumped by every saved change to any data file, from any client.
@@ -72,14 +70,17 @@ public abstract class DataFile
     // Files a newer version of the mod wrote: nothing was loaded from them and every change to them is refused.
     public static IEnumerable<DataFile> Newer => Files.Where(f => f.NewerVersion != null);
 
-    protected DataFile(string path)
+    protected DataFile(string path, int formatVersion)
     {
         Path = path;
+        FormatVersion = formatVersion;
         Files.Add(this);
     }
 
     public string Path { get; }
     public string Name => System.IO.Path.GetFileName(Path);
+    // The format this store writes. It reads every format up to it, each a subset of the next; a file without "version" is format 1.
+    public int FormatVersion { get; }
     public int? NewerVersion { get; protected set; }
 
     public void CheckWritable()
@@ -109,7 +110,7 @@ public sealed class DataFile<T> : DataFile where T : SavedFile, new()
     // Checks what the serializer cannot and fills in empty members; throws JsonException for anything this version does not read.
     readonly Func<T, T> _validate;
 
-    public DataFile(string path, Func<T, T> validate) : base(path) => _validate = validate;
+    public DataFile(string path, int formatVersion, Func<T, T> validate) : base(path, formatVersion) => _validate = validate;
 
     // A missing file is empty. A newer file is left alone and loads as empty. A file that does not parse or holds anything
     // this version does not understand is moved aside and loads as empty.
@@ -127,7 +128,7 @@ public sealed class DataFile<T> : DataFile where T : SavedFile, new()
             }
             var data = JsonSerializer.Deserialize<T>(text, Json) ?? throw new JsonException("the file holds null");
             RejectUnknown(data.Unknown, "the file");
-            if (data.Version is not (null or FormatVersion)) throw new JsonException($"\"version\" {data.Version} is not a format version.");
+            if (data.Version < 1) throw new JsonException($"\"version\" {data.Version} is not a format version.");
             return _validate(data);
         }
         catch (JsonException e)
@@ -149,7 +150,7 @@ public sealed class DataFile<T> : DataFile where T : SavedFile, new()
     T Empty() => _validate(new T());
 
     // The top-level "version" when it is an integer above FormatVersion; anything else is left to the strict read.
-    static int? NewerFormat(string text)
+    int? NewerFormat(string text)
     {
         using var doc = JsonDocument.Parse(text);
         return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("version", out var v)
