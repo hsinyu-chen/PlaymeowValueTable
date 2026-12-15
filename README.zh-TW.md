@@ -44,14 +44,15 @@ app 介面有繁體中文、英文和日文，預設跟隨系統語言（任何�
 | 劉嬋養成計劃 | [1997480](https://store.steampowered.com/app/1997480/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 | 眼眸之城與夢境少女 | [1997420](https://store.steampowered.com/app/1997420/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 | 邊境征服者 | [1820050](https://store.steampowered.com/app/1820050/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
+| MILF Conditioning | [1924680](https://store.steampowered.com/app/1924680/) | D | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 
-A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較舊；C 組的引擎在 `Render.dll` 裡。mod 為這兩種各帶一個 adapter。七款都是用 BepInEx 6.0.0-be.793 確認的。
+A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較舊；C 組和 D 組的引擎在 `Render.dll` 裡，D 組是較舊的形式，mod 用不同的方式讀取。mod 帶三個 adapter：A 組和 B 組共用一個，C 組、D 組各一個，會自動選用遊戲對應的那個。八款都是用 BepInEx 6.0.0-be.793 確認的。
 
 測試到什麼程度：
 
-- 七款都能載入 mod、patch 所有 hook、回報引擎受支援，並在標題畫面讀到數值。
+- 八款都能載入 mod、patch 所有 hook、回報引擎受支援，並在標題畫面讀到數值。
 - 遊戲中的設定（金錢 ×10）已實際玩曹操的人妻野望確認有效。
-- 較舊 runtime（B 組和 C 組）上遊戲中的設定還沒有實際玩過確認。
+- 較舊 runtime（B 組、C 組和 D 組）上遊戲中的設定還沒有實際玩過確認。
 
 **其他 Playmeow 遊戲**：mod 在 patch 任何東西之前，會先確認它需要的遊戲方法全都在。遇到不支援的引擎時，它什麼都不 patch，遊戲照原樣執行；app 會顯示一則提示說明原因，MCP 工具也會回傳同樣的原因（mod 透過 `state.engine` 回報）。所以其他 Playmeow 遊戲可以直接試試看。
 
@@ -146,11 +147,12 @@ zip 裡的 README 也有 Claude Desktop 的設定方式和每個工具的說明�
 
 ```
 cd PlaymeowValueTable
-dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
-dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
+dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
+dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
+dotnet build Adapters\RenderJson\PlaymeowValueTable.Engine.RenderJson.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
 ```
 
-`<A>` 和 `<R>` 是兩款遊戲的 `BepInEx\interop` 資料夾，每個引擎系統一款：`<A>` 取自引擎在 `Assembly-CSharp.dll` 裡的遊戲（例如紅衣少女），`<R>` 取自引擎在 `Render.dll` 裡的遊戲（例如劉嬋養成計畫）；這個資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的。每個 adapter 的 build 都會一併 build core。把 `bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll`、`Adapters\AssemblyCSharp\bin\Release\net6.0\PlaymeowValueTable.Engine.AssemblyCSharp.dll` 和 `Adapters\Render\bin\Release\net6.0\PlaymeowValueTable.Engine.Render.dll` 複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
+`<A>`、`<R>` 和 `<J>` 是三款遊戲的 `BepInEx\interop` 資料夾，每個引擎系統一款：`<A>` 取自 A 組或 B 組的遊戲（例如紅衣少女），`<R>` 取自 C 組的遊戲（例如劉嬋養成計畫），`<J>` 取自 D 組的遊戲（MILF Conditioning）；這個資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的。每個 adapter 的 build 都會一併 build core。把 `bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll` 和每個 `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` 複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
 
 **App 和 MCP server**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ 或 26+（Angular 的要求），以及 Rust 工具鏈（stable、MSVC）和 [Tauri 的前置需求](https://v2.tauri.app/start/prerequisites/)。
 

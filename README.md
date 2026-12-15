@@ -44,14 +44,15 @@ The app's interface is in English, Traditional Chinese and Japanese. It follows 
 | Liu Shan Maker | [1997480](https://store.steampowered.com/app/1997480/) | C | older (no `version.txt`) | 2021.3.5f1 |
 | The city of eyes and the girl in dreamland | [1997420](https://store.steampowered.com/app/1997420/) | C | older (no `version.txt`) | 2021.3.5f1 |
 | Border Conqueror | [1820050](https://store.steampowered.com/app/1820050/) | C | older (no `version.txt`) | 2021.3.5f1 |
+| MILF Conditioning | [1924680](https://store.steampowered.com/app/1924680/) | D | older (no `version.txt`) | 2021.3.5f1 |
 
-Groups A and B keep the engine in `Assembly-CSharp.dll`, group B on an older runtime; group C keeps it in `Render.dll`. The mod carries an adapter for each of the two. All seven were checked with BepInEx 6.0.0-be.793.
+Groups A and B keep the engine in `Assembly-CSharp.dll`, group B on an older runtime; groups C and D keep it in `Render.dll`, group D in an older form that the mod reads differently. The mod carries three adapters, one for A and B, one for C and one for D, and picks the game's own. All eight were checked with BepInEx 6.0.0-be.793.
 
 How far each is tested:
 
-- All seven load the mod, patch every hook, report the engine as supported and read values on the title screen.
+- All eight load the mod, patch every hook, report the engine as supported and read values on the title screen.
 - A transform in play (money ×10) was confirmed by playing Cao Cao's Ambition.
-- Transforms in play on the older runtimes (groups B and C) are not confirmed by playing yet.
+- Transforms in play on the older runtimes (groups B, C and D) are not confirmed by playing yet.
 
 **Other Playmeow games:** the mod checks every game method it needs before it patches anything. When it does not support a game's engine, it patches nothing and the game runs untouched; the app shows a banner saying why, and the MCP tools return the same reason (the mod reports it as `state.engine`). So with another Playmeow game you can just try it.
 
@@ -146,11 +147,12 @@ The zip's README also shows the Claude Desktop setup and what each tool does. Re
 
 ```
 cd PlaymeowValueTable
-dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
-dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
+dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
+dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
+dotnet build Adapters\RenderJson\PlaymeowValueTable.Engine.RenderJson.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
 ```
 
-`<A>` and `<R>` are the `BepInEx\interop` folders of two games, one per engine family: `<A>` from a game whose engine is in `Assembly-CSharp.dll` (for example 紅衣少女), `<R>` from one whose engine is in `Render.dll` (for example 劉嬋養成計畫); BepInEx generates the folder on the game's first run with BepInEx. Each adapter build also builds the core. Copy `bin\Release\net6.0\PlaymeowValueTable.dll`, `DynamicExpresso.Core.dll`, `Adapters\AssemblyCSharp\bin\Release\net6.0\PlaymeowValueTable.Engine.AssemblyCSharp.dll` and `Adapters\Render\bin\Release\net6.0\PlaymeowValueTable.Engine.Render.dll` to `<game folder>\BepInEx\plugins\PlaymeowValueTable\`.
+`<A>`, `<R>` and `<J>` are the `BepInEx\interop` folders of three games, one per engine family: `<A>` from a game in group A or B (for example 紅衣少女), `<R>` from one in group C (for example 劉嬋養成計畫), `<J>` from one in group D (MILF Conditioning); BepInEx generates the folder on the game's first run with BepInEx. Each adapter build also builds the core. Copy `bin\Release\net6.0\PlaymeowValueTable.dll`, `DynamicExpresso.Core.dll`, and every `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` to `<game folder>\BepInEx\plugins\PlaymeowValueTable\`.
 
 **App and MCP server** (`PlaymeowValueTableApp\`): Node.js 22.22.3+, 24.15+ or 26+ (Angular's requirement) and the Rust toolchain (stable, MSVC) with the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 

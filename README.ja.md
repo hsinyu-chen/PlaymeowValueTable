@@ -44,14 +44,15 @@ Playmeow エンジン（Unity IL2CPP）製のゲーム向けの BepInEx 6 MOD �
 | 劉嬋の育成計画 | [1997480](https://store.steampowered.com/app/1997480/) | C | 旧版（`version.txt` なし） | 2021.3.5f1 |
 | 瞳の街と夢の少女 | [1997420](https://store.steampowered.com/app/1997420/) | C | 旧版（`version.txt` なし） | 2021.3.5f1 |
 | 辺境の征服者 | [1820050](https://store.steampowered.com/app/1820050/) | C | 旧版（`version.txt` なし） | 2021.3.5f1 |
+| MILF Conditioning | [1924680](https://store.steampowered.com/app/1924680/) | D | 旧版（`version.txt` なし） | 2021.3.5f1 |
 
-グループ A と B はエンジンが `Assembly-CSharp.dll` にあり、B は runtime が古い版です。グループ C はエンジンが `Render.dll` にあります。MOD はこの 2 種類それぞれの adapter を同梱しています。7 本とも BepInEx 6.0.0-be.793 で確認しました。
+グループ A と B はエンジンが `Assembly-CSharp.dll` にあり、B は runtime が古い版です。グループ C と D はエンジンが `Render.dll` にあり、D は MOD が別の方法で読み取る古い形式です。MOD は adapter を 3 つ同梱しています（A と B で 1 つ、C と D に 1 つずつ）。ゲームに合ったものが自動で選ばれます。8 本とも BepInEx 6.0.0-be.793 で確認しました。
 
 確認の範囲：
 
-- 7 本とも MOD が読み込まれ、すべてのフックが適用され、エンジンが対応済みと報告され、タイトル画面で数値を読み取れます。
+- 8 本とも MOD が読み込まれ、すべてのフックが適用され、エンジンが対応済みと報告され、タイトル画面で数値を読み取れます。
 - プレイ中の変換（お金 ×10）は、Cao Cao's Ambition を実際にプレイして確認済みです。
-- 旧版 runtime（グループ B と C）でのプレイ中の変換は、まだプレイで確認していません。
+- 旧版 runtime（グループ B、C、D）でのプレイ中の変換は、まだプレイで確認していません。
 
 **ほかの Playmeow ゲーム**：MOD は何かをフックする前に、必要なゲームのメソッドがすべてそろっているか確認します。対応していないエンジンでは何もフックせず、ゲームはそのまま動きます。アプリには理由を示すメッセージが表示され、MCP ツールも同じ理由を返します（MOD は `state.engine` で報告します）。ほかの Playmeow ゲームでも、気軽に試してみてください。
 
@@ -146,11 +147,12 @@ Claude Desktop での設定方法と各ツールの説明は zip 内の README �
 
 ```
 cd PlaymeowValueTable
-dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
-dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R>
+dotnet build Adapters\AssemblyCSharp\PlaymeowValueTable.Engine.AssemblyCSharp.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
+dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
+dotnet build Adapters\RenderJson\PlaymeowValueTable.Engine.RenderJson.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
 ```
 
-`<A>` と `<R>` は、エンジンの系統ごとに 1 本ずつ選んだゲームの `BepInEx\interop` フォルダです。`<A>` はエンジンが `Assembly-CSharp.dll` にあるゲーム（例：紅衣少女）、`<R>` は `Render.dll` にあるゲーム（例：劉嬋養成計畫）から取ります。このフォルダは、BepInEx を入れたゲームの初回起動時に BepInEx が生成します。各 adapter の build で core も build されます。`bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll`、`Adapters\AssemblyCSharp\bin\Release\net6.0\PlaymeowValueTable.Engine.AssemblyCSharp.dll`、`Adapters\Render\bin\Release\net6.0\PlaymeowValueTable.Engine.Render.dll` を `<ゲームフォルダ>\BepInEx\plugins\PlaymeowValueTable\` にコピーします。
+`<A>`、`<R>`、`<J>` は、エンジンの系統ごとに 1 本ずつ選んだゲームの `BepInEx\interop` フォルダです。`<A>` はグループ A か B のゲーム（例：紅衣少女）、`<R>` はグループ C のゲーム（例：劉嬋養成計畫）、`<J>` はグループ D のゲーム（MILF Conditioning）から取ります。このフォルダは、BepInEx を入れたゲームの初回起動時に BepInEx が生成します。各 adapter の build で core も build されます。`bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll`、すべての `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` を `<ゲームフォルダ>\BepInEx\plugins\PlaymeowValueTable\` にコピーします。
 
 **アプリと MCP サーバー**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ または 26+（Angular の要件）、Rust ツールチェーン（stable、MSVC）と [Tauri の前提条件](https://v2.tauri.app/start/prerequisites/)。
 
