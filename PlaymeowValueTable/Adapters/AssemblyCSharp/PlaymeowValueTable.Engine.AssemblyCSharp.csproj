@@ -9,4 +9,8 @@
   </PropertyGroup>
 
   <Import Project="..\Adapter.props" />
+
+  <ItemGroup>
+    <Compile Include="..\Typed\**\*.cs" LinkBase="Typed" />
+  </ItemGroup>
 </Project>

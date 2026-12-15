@@ -13,13 +13,12 @@ using SchemaConfig = Il2CppSystem.Collections.Generic.Dictionary<string, Render.
 
 namespace PlaymeowValueTable.Engine;
 
-// What every engine family shares; compiled into each adapter against that family's interop. A family adds its own
-// Db.Set and load hook.
-public abstract class EngineBase : IEngine
+// The families whose engine keeps the schema and the bind job's config in typed structs (DbSchema, Job); compiled into
+// each of their adapters against that family's interop. A family adds its own Db.Set and load hook.
+public abstract class TypedEngineBase : IEngine
 {
     public IEnumerable<GameMethod> Calls => new[]
     {
-        new GameMethod(typeof(Db), nameof(Db.Get), typeof(string), typeof(bool)),
         new GameMethod(typeof(Db), nameof(Db.GetDao), typeof(string), typeof(string)),
         GameMethod.Getter(typeof(Db), nameof(Db._dbConfig)),
         new GameMethod(typeof(DataAccessObject), nameof(DataAccessObject.Get)),
@@ -34,11 +33,9 @@ public abstract class EngineBase : IEngine
         GameMethod.Getter(typeof(JobFrom), nameof(JobFrom.from)),
         GameMethod.Getter(typeof(GeScene), nameof(GeScene.isCgPlaying)),
         GameMethod.Getter(typeof(JToken), nameof(JToken.Type)),
-        GameMethod.Constructor(typeof(JValue), typeof(string)),
-        new GameMethod(typeof(Il2CppSystem.Object), nameof(Il2CppSystem.Object.ToString)),
         GameMethod.Getter(typeof(RowList), nameof(RowList.Count)),
         new GameMethod(typeof(RowList), "get_Item", typeof(int)),
-    }.Concat(Enumeration<string, DbSchema>()).Concat(Enumeration<string, DbSchemaProperty>()).Concat(Enumeration<string, JToken>());
+    }.Concat(CommonEngine.Calls).Concat(Enumeration<string, DbSchema>()).Concat(Enumeration<string, DbSchemaProperty>()).Concat(Enumeration<string, JToken>());
 
     // What a foreach over an Il2Cpp dictionary calls.
     static IEnumerable<GameMethod> Enumeration<TKey, TValue>() => new[]
@@ -65,7 +62,7 @@ public abstract class EngineBase : IEngine
     // This family's load of save data into the db.
     protected abstract GameHook LoadHook { get; }
 
-    public string Get(string path) => Db.Get(path, false)?.ToString();
+    public string Get(string path) => CommonEngine.Get(path);
 
     public abstract void Set(string path, string value);
 
@@ -99,13 +96,5 @@ public abstract class EngineBase : IEngine
             rows.Add(cells);
         }
         return rows;
-    }
-
-    // A locked cell's lock value replaces the value the game writes.
-    protected static SetState BeforeSet(string path, ref JToken value, bool isCgPlaying)
-    {
-        var state = WriteHooks.BeforeSet(path, isCgPlaying);
-        if (state?.Lock != null) value = new JValue(state.Lock);
-        return state;
     }
 }

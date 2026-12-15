@@ -16,7 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)Shared\**\*.cs" LinkBase="Shared" />
+    <Compile Include="$(MSBuildThisFileDirectory)Common\**\*.cs" LinkBase="Common" />
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
     <!-- The plugin loads the adapter next to itself, so the adapter's output holds only the adapter. -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\PlaymeowValueTable.csproj" Private="false" />

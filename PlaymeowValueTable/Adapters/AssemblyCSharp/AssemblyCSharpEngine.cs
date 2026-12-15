@@ -3,7 +3,7 @@ using Render.Models;
 
 namespace PlaymeowValueTable.Engine;
 
-public sealed class AssemblyCSharpEngine : EngineBase
+public sealed class AssemblyCSharpEngine : TypedEngineBase
 {
     protected override GameHook SetHook =>
         new(new GameMethod(typeof(Db), nameof(Db.Set), typeof(string), typeof(JToken), typeof(bool)), typeof(SetHandlers));
@@ -17,7 +17,7 @@ public sealed class AssemblyCSharpEngine : EngineBase
     static class SetHandlers
     {
         static void Prefix(string path, ref JToken value, bool isCgPlaying, out SetState __state) =>
-            __state = BeforeSet(path, ref value, isCgPlaying);
+            __state = CommonEngine.BeforeSet(path, ref value, isCgPlaying);
 
         static void Postfix(SetState __state) => WriteHooks.AfterSet(__state);
     }
