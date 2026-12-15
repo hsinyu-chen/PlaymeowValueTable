@@ -33,16 +33,17 @@ app 介面有繁體中文、英文和日文，預設跟隨系統語言（任何�
 |---|---|---|---|---|
 | 曹操的人妻野望 | [3436160](https://store.steampowered.com/app/3436160/) | A | 0.14.19 | 2021.3.45f2c1 |
 | 紅衣少女- 山中鬼魅的傳說 | [2564100](https://store.steampowered.com/app/2564100/) | A | 0.14.19 | 2021.3.45f2c1 |
+| 墮落精靈·芙蕾雅 | [2651440](https://store.steampowered.com/app/2651440/) | A | 0.14.4 | 2021.3.45f2c1 |
 | 魔界少女與奴隸召喚術 | [1997460](https://store.steampowered.com/app/1997460/) | B | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 | 劉嬋養成計劃 | [1997480](https://store.steampowered.com/app/1997480/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 | 眼眸之城與夢境少女 | [1997420](https://store.steampowered.com/app/1997420/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 | 邊境征服者 | [1820050](https://store.steampowered.com/app/1820050/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 
-A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較舊；C 組的引擎在 `Render.dll` 裡。mod 為這兩種各帶一個 adapter。六款都是用 BepInEx 6.0.0-be.793 確認的。
+A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較舊；C 組的引擎在 `Render.dll` 裡。mod 為這兩種各帶一個 adapter。七款都是用 BepInEx 6.0.0-be.793 確認的。
 
 測試到什麼程度：
 
-- 六款都能載入 mod、patch 所有 hook、回報引擎受支援，並在標題畫面讀到數值。
+- 七款都能載入 mod、patch 所有 hook、回報引擎受支援，並在標題畫面讀到數值。
 - 遊戲中的設定（金錢 ×10）已實際玩曹操的人妻野望確認有效。
 - 較舊 runtime（B 組和 C 組）上遊戲中的設定還沒有實際玩過確認。
 
@@ -50,7 +51,7 @@ A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較�
 
 用 Unity Mono backend 建置的 Playmeow 遊戲（遊戲資料夾裡有 `<Game>_Data\Managed\`，沒有 `GameAssembly.dll`）不支援：mod 和它使用的 BepInEx 版本都只適用 IL2CPP。
 
-怎麼看自己的遊戲是哪一種：較新的遊戲有 `<遊戲資料夾>\<Game>_Data\StreamingAssets\version.txt`，`BuildVersion` 那一行就是 runtime 版本（A 組是 0.14.19）。較舊的遊戲沒有這個檔案，光憑沒有這個檔案看不出遊戲是否受支援，要看 app 的引擎檢查結果。
+怎麼看自己的遊戲是哪一種：較新的遊戲有 `<遊戲資料夾>\<Game>_Data\StreamingAssets\version.txt`，`BuildVersion` 那一行就是 runtime 版本。A 組涵蓋 runtime 0.14.4 到 0.14.19，mod 需要的引擎方法都一樣，所以推測有這個檔案的較新遊戲都可以使用，只是沒有逐一測試。較舊的遊戲沒有這個檔案，光憑沒有這個檔案看不出遊戲是否受支援，要看 app 的引擎檢查結果。
 
 ## 請支持開發者
 

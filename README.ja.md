@@ -33,16 +33,17 @@ Playmeow エンジン（Unity IL2CPP）製のゲーム向けの BepInEx 6 MOD �
 |---|---|---|---|---|
 | Cao Cao's Ambition--A Harem of MILFs | [3436160](https://store.steampowered.com/app/3436160/) | A | 0.14.19 | 2021.3.45f2c1 |
 | 紅衣少女 ― 山中に潜む怪異の伝説 ― | [2564100](https://store.steampowered.com/app/2564100/) | A | 0.14.19 | 2021.3.45f2c1 |
+| 堕落エルフ・フレイヤ | [2651440](https://store.steampowered.com/app/2651440/) | A | 0.14.4 | 2021.3.45f2c1 |
 | 魔界少女と奴隷魔術 | [1997460](https://store.steampowered.com/app/1997460/) | B | 旧版（`version.txt` なし） | 2021.3.5f1 |
 | 劉嬋の育成計画 | [1997480](https://store.steampowered.com/app/1997480/) | C | 旧版（`version.txt` なし） | 2021.3.5f1 |
 | 瞳の街と夢の少女 | [1997420](https://store.steampowered.com/app/1997420/) | C | 旧版（`version.txt` なし） | 2021.3.5f1 |
 | 辺境の征服者 | [1820050](https://store.steampowered.com/app/1820050/) | C | 旧版（`version.txt` なし） | 2021.3.5f1 |
 
-グループ A と B はエンジンが `Assembly-CSharp.dll` にあり、B は runtime が古い版です。グループ C はエンジンが `Render.dll` にあります。MOD はこの 2 種類それぞれの adapter を同梱しています。6 本とも BepInEx 6.0.0-be.793 で確認しました。
+グループ A と B はエンジンが `Assembly-CSharp.dll` にあり、B は runtime が古い版です。グループ C はエンジンが `Render.dll` にあります。MOD はこの 2 種類それぞれの adapter を同梱しています。7 本とも BepInEx 6.0.0-be.793 で確認しました。
 
 確認の範囲：
 
-- 6 本とも MOD が読み込まれ、すべてのフックが適用され、エンジンが対応済みと報告され、タイトル画面で数値を読み取れます。
+- 7 本とも MOD が読み込まれ、すべてのフックが適用され、エンジンが対応済みと報告され、タイトル画面で数値を読み取れます。
 - プレイ中の変換（お金 ×10）は、Cao Cao's Ambition を実際にプレイして確認済みです。
 - 旧版 runtime（グループ B と C）でのプレイ中の変換は、まだプレイで確認していません。
 
@@ -50,7 +51,7 @@ Playmeow エンジン（Unity IL2CPP）製のゲーム向けの BepInEx 6 MOD �
 
 Unity の Mono バックエンドでビルドされた Playmeow ゲーム（ゲームフォルダに `<Game>_Data\Managed\` があり、`GameAssembly.dll` がない）には対応していません。MOD と、MOD が使う BepInEx のビルドは IL2CPP 専用です。
 
-手元のゲームの確認方法：新しいゲームには `<ゲームフォルダ>\<Game>_Data\StreamingAssets\version.txt` があり、`BuildVersion` 行が runtime バージョンです（グループ A は 0.14.19）。古いゲームにはこのファイルがありません。ファイルがないことだけでは対応しているかどうかは分からないので、アプリのエンジン確認の結果を見てください。
+手元のゲームの確認方法：新しいゲームには `<ゲームフォルダ>\<Game>_Data\StreamingAssets\version.txt` があり、`BuildVersion` 行が runtime バージョンです。グループ A は runtime 0.14.4〜0.14.19 にわたり、MOD が必要とするエンジンのメソッドはどれも同じです。そのため、このファイルがある新しいゲームはおそらくどれも使えると考えられます（1 本ずつ確認したわけではありません）。古いゲームにはこのファイルがありません。ファイルがないことだけでは対応しているかどうかは分からないので、アプリのエンジン確認の結果を見てください。
 
 ## 開発者を応援してください
 

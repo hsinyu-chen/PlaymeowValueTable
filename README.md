@@ -33,16 +33,17 @@ The app's interface is in English, Traditional Chinese and Japanese. It follows 
 |---|---|---|---|---|
 | Cao Cao's Ambition--A Harem of MILFs | [3436160](https://store.steampowered.com/app/3436160/) | A | 0.14.19 | 2021.3.45f2c1 |
 | Girl in Crimson Dress - Tales of the demons in the mountain | [2564100](https://store.steampowered.com/app/2564100/) | A | 0.14.19 | 2021.3.45f2c1 |
+| Fallen Elf Freya | [2651440](https://store.steampowered.com/app/2651440/) | A | 0.14.4 | 2021.3.45f2c1 |
 | Demon Maiden and Slave Summoning | [1997460](https://store.steampowered.com/app/1997460/) | B | older (no `version.txt`) | 2021.3.5f1 |
 | Liu Shan Maker | [1997480](https://store.steampowered.com/app/1997480/) | C | older (no `version.txt`) | 2021.3.5f1 |
 | The city of eyes and the girl in dreamland | [1997420](https://store.steampowered.com/app/1997420/) | C | older (no `version.txt`) | 2021.3.5f1 |
 | Border Conqueror | [1820050](https://store.steampowered.com/app/1820050/) | C | older (no `version.txt`) | 2021.3.5f1 |
 
-Groups A and B keep the engine in `Assembly-CSharp.dll`, group B on an older runtime; group C keeps it in `Render.dll`. The mod carries an adapter for each of the two. All six were checked with BepInEx 6.0.0-be.793.
+Groups A and B keep the engine in `Assembly-CSharp.dll`, group B on an older runtime; group C keeps it in `Render.dll`. The mod carries an adapter for each of the two. All seven were checked with BepInEx 6.0.0-be.793.
 
 How far each is tested:
 
-- All six load the mod, patch every hook, report the engine as supported and read values on the title screen.
+- All seven load the mod, patch every hook, report the engine as supported and read values on the title screen.
 - A transform in play (money ×10) was confirmed by playing Cao Cao's Ambition.
 - Transforms in play on the older runtimes (groups B and C) are not confirmed by playing yet.
 
@@ -50,7 +51,7 @@ How far each is tested:
 
 Playmeow games built with Unity's Mono backend (the game folder has `<Game>_Data\Managed\` and no `GameAssembly.dll`) are not supported: the mod and the BepInEx build it uses are for IL2CPP only.
 
-To see what you have: newer games have `<game folder>\<Game>_Data\StreamingAssets\version.txt`, whose `BuildVersion` line is the runtime version (0.14.19 for group A). Older games have no such file, and its absence alone does not tell whether a game is supported; the app's engine check does.
+To see what you have: newer games have `<game folder>\<Game>_Data\StreamingAssets\version.txt`, whose `BuildVersion` line is the runtime version. Group A covers runtimes 0.14.4 to 0.14.19, all with the same engine methods the mod needs, so newer games with this file presumably all work too, though not each one is tested. Older games have no such file, and its absence alone does not tell whether a game is supported; the app's engine check does.
 
 ## Please support the developers
 
