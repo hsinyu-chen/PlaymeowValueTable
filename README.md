@@ -4,7 +4,13 @@
 
 A BepInEx 6 mod plus a Windows desktop app for games built on the Playmeow engine (Unity IL2CPP). The mod exposes the game's value tables to the app while the game runs; the app lets you browse and change them.
 
-> **⚠ Spoiler warning:** Table names, field names and keys come straight from the game data and often give the story away: hidden characters, ending conditions, flags for late events. If you haven't finished the game, browse and search with care.
+> [!WARNING]
+> **Please support the developers.** This tool is for people who own the game and want to play it their way. Please don't use it to rush through a game inside the refund window and then refund it; small studios live on every sale.
+>
+> Do it anyway, and may your saves never load again and your CG gallery vanish.
+
+> [!WARNING]
+> **Spoiler warning:** Table names, field names and keys come straight from the game data and often give the story away: hidden characters, ending conditions, flags for late events. If you haven't finished the game, browse and search with care.
 >
 > To avoid spoilers, start from the Scan tab and scan for a number you see in the game: Scan is the first tab, and it shows only the cells that match. (A scan started with no number matches every value.)
 
@@ -52,12 +58,6 @@ How far each is tested:
 Playmeow games built with Unity's Mono backend (the game folder has `<Game>_Data\Managed\` and no `GameAssembly.dll`) are not supported: the mod and the BepInEx build it uses are for IL2CPP only.
 
 To see what you have: newer games have `<game folder>\<Game>_Data\StreamingAssets\version.txt`, whose `BuildVersion` line is the runtime version. Group A covers runtimes 0.14.4 to 0.14.19, all with the same engine methods the mod needs, so newer games with this file presumably all work too, though not each one is tested. Older games have no such file, and its absence alone does not tell whether a game is supported; the app's engine check does.
-
-## Please support the developers
-
-This tool is for people who own the game and want to play it their way. Please don't use it to rush through a game inside the refund window and then refund it; small studios live on every sale.
-
-Do it anyway, and may your saves never load again and your CG gallery vanish.
 
 ## Requirements
 
