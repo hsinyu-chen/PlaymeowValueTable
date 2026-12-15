@@ -71,8 +71,8 @@ To see what you have: newer games have `<game folder>\<Game>_Data\StreamingAsset
 
 Back up your saves first (see [Safety](#safety)). Then pick one package from the release:
 
-- **The game has no BepInEx yet**: extract `PlaymeowValueTable-v0.2.0-with-BepInEx.zip` into the game folder (the folder with the game's `.exe`). It contains the official BepInEx be.793 build, unmodified, plus the mod.
-- **BepInEx 6 be.793 is already installed**: extract `PlaymeowValueTable-v0.2.0-mod.zip` into the game folder. It only adds `BepInEx\plugins\PlaymeowValueTable\`.
+- **The game has no BepInEx yet**: extract `PlaymeowValueTable-v0.3.0-with-BepInEx.zip` into the game folder (the folder with the game's `.exe`). It contains the official BepInEx be.793 build, unmodified, plus the mod.
+- **BepInEx 6 be.793 is already installed**: extract `PlaymeowValueTable-v0.3.0-mod.zip` into the game folder. It only adds `BepInEx\plugins\PlaymeowValueTable\`.
 
 > [!WARNING]
 > Do not extract the `with-BepInEx` package over an existing BepInEx install: it overwrites BepInEx's core files and `doorstop_config.ini`.
@@ -84,7 +84,7 @@ Start the game. The first start with BepInEx takes longer while BepInEx generate
 ## Use
 
 1. Start the game.
-2. Run `PlaymeowValueTable-v0.2.0-app-win-x64.exe`. It is a portable exe; there is nothing to install.
+2. Run `PlaymeowValueTable-v0.3.0-app-win-x64.exe`. It is a portable exe; there is nothing to install.
 3. Pick the game from the drop-down at the top. The status reads "Game data ready" once the values can be read, which is already the case on the title screen. The mod's version is shown next to it.
 
 The app has three tabs: Scan, Values and Write log. Scan opens on first use; after that the app opens on the tab you used last. Select a cell to set, lock or pin it or give it a cell transform in the panel on the right; select a field's name for its field transform, and its column is highlighted in the grid. On the Values tab, the write type filter starts with Recomputed and No writes unchecked: those fields are mostly the game's own flags and easy to break.
@@ -128,12 +128,12 @@ To remove BepInEx installed by the `with-BepInEx` package, also delete `BepInEx\
 Windows SmartScreen may warn when you first run it. Choose **More info**, then **Run anyway**. Check the download against `SHA256SUMS.txt` from the release:
 
 ```powershell
-Get-FileHash .\PlaymeowValueTable-v0.2.0-app-win-x64.exe -Algorithm SHA256
+Get-FileHash .\PlaymeowValueTable-v0.3.0-app-win-x64.exe -Algorithm SHA256
 ```
 
 ## MCP server
 
-Extract `PlaymeowValueTable-v0.2.0-mcp.zip` anywhere and register its `server.mjs`. For Claude Code:
+Extract `PlaymeowValueTable-v0.3.0-mcp.zip` anywhere and register its `server.mjs`. For Claude Code:
 
 ```
 claude mcp add -s user playmeow -- node <path>\server.mjs

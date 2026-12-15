@@ -71,8 +71,8 @@ A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較�
 
 先備份存檔（見[安全須知](#安全須知)），再從 release 挑一個套件：
 
-- **遊戲還沒裝 BepInEx**：把 `PlaymeowValueTable-v0.2.0-with-BepInEx.zip` 解壓縮到遊戲資料夾（遊戲 `.exe` 所在的資料夾）。裡面是未經修改的官方 BepInEx be.793 加上本 mod。
-- **已經裝好 BepInEx 6 be.793**：把 `PlaymeowValueTable-v0.2.0-mod.zip` 解壓縮到遊戲資料夾。它只會新增 `BepInEx\plugins\PlaymeowValueTable\`。
+- **遊戲還沒裝 BepInEx**：把 `PlaymeowValueTable-v0.3.0-with-BepInEx.zip` 解壓縮到遊戲資料夾（遊戲 `.exe` 所在的資料夾）。裡面是未經修改的官方 BepInEx be.793 加上本 mod。
+- **已經裝好 BepInEx 6 be.793**：把 `PlaymeowValueTable-v0.3.0-mod.zip` 解壓縮到遊戲資料夾。它只會新增 `BepInEx\plugins\PlaymeowValueTable\`。
 
 > [!WARNING]
 > 不要把 `with-BepInEx` 套件解壓縮到已經裝了 BepInEx 的遊戲上：它會覆蓋 BepInEx 的核心檔案和 `doorstop_config.ini`。
@@ -84,7 +84,7 @@ A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較�
 ## 使用
 
 1. 啟動遊戲。
-2. 執行 `PlaymeowValueTable-v0.2.0-app-win-x64.exe`。這是免安裝的執行檔。
+2. 執行 `PlaymeowValueTable-v0.3.0-app-win-x64.exe`。這是免安裝的執行檔。
 3. 從上方的下拉選單選擇遊戲。數值可以讀取時狀態會顯示「遊戲資料已就緒」，在標題畫面就會是這個狀態。旁邊會顯示 mod 的版本。
 
 app 有三個分頁：掃描、值表、寫入紀錄。第一次使用時開在掃描，之後會開在上次用的分頁。點選一格後，在右側面板設值、鎖定、釘選或做單格設定；點選欄位名稱則做整欄設定，表格中那一欄會標上底色。值表分頁的寫入類型篩選一開始不勾「重算」和「無寫入」：這些欄位大多是遊戲自己的旗標，很容易改壞。
@@ -128,12 +128,12 @@ app、mod 和 MCP server 是分開下載的，請全部使用同一個 release �
 第一次執行時 Windows SmartScreen 可能會跳出警告，點「其他資訊」，再點「仍要執行」。請用 release 裡的 `SHA256SUMS.txt` 核對下載的檔案：
 
 ```powershell
-Get-FileHash .\PlaymeowValueTable-v0.2.0-app-win-x64.exe -Algorithm SHA256
+Get-FileHash .\PlaymeowValueTable-v0.3.0-app-win-x64.exe -Algorithm SHA256
 ```
 
 ## MCP server
 
-把 `PlaymeowValueTable-v0.2.0-mcp.zip` 解壓縮到任意位置，再註冊其中的 `server.mjs`。Claude Code：
+把 `PlaymeowValueTable-v0.3.0-mcp.zip` 解壓縮到任意位置，再註冊其中的 `server.mjs`。Claude Code：
 
 ```
 claude mcp add -s user playmeow -- node <路徑>\server.mjs

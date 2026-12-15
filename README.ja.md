@@ -71,8 +71,8 @@ Unity の Mono バックエンドでビルドされた Playmeow ゲーム（ゲ�
 
 まずセーブデータをバックアップしてください（[安全について](#安全について)を参照）。そのうえでリリースからパッケージを 1 つ選びます。
 
-- **ゲームに BepInEx がまだ入っていない場合**：`PlaymeowValueTable-v0.2.0-with-BepInEx.zip` をゲームフォルダ（ゲームの `.exe` があるフォルダ）に展開します。無改変の公式 BepInEx be.793 と MOD が入っています。
-- **BepInEx 6 be.793 がすでに入っている場合**：`PlaymeowValueTable-v0.2.0-mod.zip` をゲームフォルダに展開します。追加されるのは `BepInEx\plugins\PlaymeowValueTable\` だけです。
+- **ゲームに BepInEx がまだ入っていない場合**：`PlaymeowValueTable-v0.3.0-with-BepInEx.zip` をゲームフォルダ（ゲームの `.exe` があるフォルダ）に展開します。無改変の公式 BepInEx be.793 と MOD が入っています。
+- **BepInEx 6 be.793 がすでに入っている場合**：`PlaymeowValueTable-v0.3.0-mod.zip` をゲームフォルダに展開します。追加されるのは `BepInEx\plugins\PlaymeowValueTable\` だけです。
 
 > [!WARNING]
 > 既存の BepInEx の上に `with-BepInEx` パッケージを展開しないでください。BepInEx のコアファイルと `doorstop_config.ini` が上書きされます。
@@ -84,7 +84,7 @@ BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲーム
 ## 使い方
 
 1. ゲームを起動します。
-2. `PlaymeowValueTable-v0.2.0-app-win-x64.exe` を実行します。インストール不要の実行ファイルです。
+2. `PlaymeowValueTable-v0.3.0-app-win-x64.exe` を実行します。インストール不要の実行ファイルです。
 3. 上部のドロップダウンからゲームを選びます。数値が読み取れるようになると、状態表示が「ゲームデータ準備完了」になります。タイトル画面の時点でこの状態になります。その横に MOD のバージョンが表示されます。
 
 アプリには「スキャン」「数値テーブル」「書き込みログ」の 3 つのタブがあります。初回はスキャンが開き、その後は前回使ったタブが開きます。セルを選ぶと、右側のパネルで値の設定、ロック、ピン留め、セルの変換ができます。フィールド名を選ぶとフィールドの変換ができ、表のその列に色が付きます。数値テーブルタブの書き込みの種類のフィルターは、最初は「再計算」と「書き込みなし」のチェックが外れています。これらのフィールドの多くはゲーム自身のフラグで、壊しやすいためです。
@@ -128,12 +128,12 @@ BepInEx を自分で入れる場合は、上のリンクの BepInEx をゲーム
 初回起動時に Windows SmartScreen の警告が出ることがあります。「詳細情報」を押し、「実行」を選んでください。ダウンロードしたファイルはリリースの `SHA256SUMS.txt` で確認してください。
 
 ```powershell
-Get-FileHash .\PlaymeowValueTable-v0.2.0-app-win-x64.exe -Algorithm SHA256
+Get-FileHash .\PlaymeowValueTable-v0.3.0-app-win-x64.exe -Algorithm SHA256
 ```
 
 ## MCP サーバー
 
-`PlaymeowValueTable-v0.2.0-mcp.zip` を任意の場所に展開し、中の `server.mjs` を登録します。Claude Code の場合：
+`PlaymeowValueTable-v0.3.0-mcp.zip` を任意の場所に展開し、中の `server.mjs` を登録します。Claude Code の場合：
 
 ```
 claude mcp add -s user playmeow -- node <パス>\server.mjs
