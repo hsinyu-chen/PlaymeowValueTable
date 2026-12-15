@@ -29,6 +29,7 @@
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <PackageReference Include="DynamicExpresso.Core" Version="2.19.6" />
+    <EmbeddedResource Include="Adapters\families.json" LogicalName="PlaymeowValueTable.families.json" />
   </ItemGroup>
 
   <!-- Core uses only what every Playmeow game shares (Unity, Il2Cpp corlib), so any game's interop serves. The engine's own

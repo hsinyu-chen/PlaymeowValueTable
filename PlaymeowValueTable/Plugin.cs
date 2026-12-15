@@ -22,7 +22,7 @@ public class Plugin : BasePlugin
         var engine = EngineHost.Start(new Harmony(MyPluginInfo.PLUGIN_GUID), Path.GetDirectoryName(typeof(Plugin).Assembly.Location), new[] { GameJson.Hook });
         if (engine.Supported)
         {
-            Log.LogMessage($"Engine family {engine.Family}: every hook is patched.");
+            Log.LogMessage($"Engine family {engine.Family}, adapter {EngineHost.Engine.GetType().Assembly.GetName().Name}: every hook is patched.");
             // Requests run on the main thread; a game that pauses unfocused could not answer the app it lost the focus to.
             Application.runInBackground = true;
         }

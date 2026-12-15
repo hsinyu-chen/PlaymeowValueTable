@@ -22,7 +22,7 @@ public interface IEngine
     // Db.Set(path, value) with the value as a string token, so the Set hooks see the write like any other.
     void Set(string path, string value);
 
-    // Db._dbConfig: every db table with its fields' schema; empty before the schema is installed.
+    // Every db table with its fields' schema (Db._dbConfig, or DataAccessObject.GetSchema() in RenderJson); empty before the schema is installed.
     List<TableSchema> Schema();
 
     // The rows of a db table in engine order, each cell copied to text; null when the table has no DAO.

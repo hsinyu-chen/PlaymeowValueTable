@@ -1,0 +1,5 @@
+[
+  { "id": "AssemblyCSharp", "dbAssembly": "Assembly-CSharp", "marker": "Render.Models.Db" },
+  { "id": "Render", "dbAssembly": "Render", "marker": "Render.Structs.Game.DbSchema" },
+  { "id": "RenderJson", "dbAssembly": "Render", "marker": "Render.Scenes.Jobs.GeJobConfig" }
+]

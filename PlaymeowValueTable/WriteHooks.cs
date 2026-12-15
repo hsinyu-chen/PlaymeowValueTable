@@ -62,7 +62,7 @@ public static class WriteHooks
     // Called once for every EnterJob, also when Execute throws.
     public static void ExitJob() => Jobs.Pop();
 
-    // GeScene.isCgPlaying of the innermost running job; false outside a job.
+    // The CG flag the innermost running job entered with; false outside a job.
     public static bool JobCgPlaying => Jobs.Count > 0 && Jobs.Peek().CgPlaying;
 
     public static SetState BeforeSet(string path, bool isCgPlaying) =>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 using HarmonyLib;
 
 namespace PlaymeowValueTable;
@@ -22,13 +23,24 @@ public sealed record EngineStatus(bool Supported, string Family, string Reason, 
 public static class EngineHost
 {
     const string DbType = "Render.Models.Db";
+    const string RegistryResource = "PlaymeowValueTable.families.json";
 
-    // The assembly that holds Render.Models.Db names the family. A new family is one adapter build and one entry.
-    static readonly (string DbAssembly, string Adapter, string Type)[] Registry =
+    // A family's adapter is PlaymeowValueTable.Engine.<Id>.dll with the type PlaymeowValueTable.Engine.<Id>Engine; the
+    // family matches when its DbAssembly is loaded and holds its Marker type.
+    sealed record Family(string Id, string DbAssembly, string Marker)
     {
-        ("Assembly-CSharp", "PlaymeowValueTable.Engine.AssemblyCSharp", "PlaymeowValueTable.Engine.AssemblyCSharpEngine"),
-        ("Render", "PlaymeowValueTable.Engine.Render", "PlaymeowValueTable.Engine.RenderEngine"),
-    };
+        public string Adapter => "PlaymeowValueTable.Engine." + Id;
+        public string Type => Adapter + "Engine";
+    }
+
+    // Adapters\families.json, embedded: the one list of engine families, which tools\release.ps1 reads too.
+    static readonly Family[] Registry = LoadRegistry();
+
+    static Family[] LoadRegistry()
+    {
+        using var stream = typeof(EngineHost).Assembly.GetManifestResourceStream(RegistryResource);
+        return JsonSerializer.Deserialize<Family[]>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+    }
 
     // Null unless the game is supported and patched.
     public static IEngine Engine { get; private set; }
@@ -43,20 +55,24 @@ public static class EngineHost
 
     internal static (string Family, IEngine Engine, string Reason) Select(string adapterDir)
     {
-        var db = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(DbType, false)).FirstOrDefault(t => t != null);
-        if (db == null) return (null, null, $"{DbType} was not found in any loaded assembly.");
-        var family = db.Assembly.GetName().Name;
-        var entry = Registry.FirstOrDefault(e => e.DbAssembly == family);
-        if (entry.Adapter == null) return (family, null, $"Unknown engine family: {DbType} is in {family}.");
+        var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+        var entry = Registry.FirstOrDefault(f => assemblies.Any(a => a.GetName().Name == f.DbAssembly && a.GetType(f.Marker, false) != null));
+        if (entry == null)
+        {
+            var db = assemblies.Select(a => a.GetType(DbType, false)).FirstOrDefault(t => t != null);
+            if (db == null) return (null, null, $"{DbType} was not found in any loaded assembly.");
+            var name = db.Assembly.GetName().Name;
+            return (name, null, $"Unknown engine family: {DbType} is in {name}, which holds no known family's marker type.");
+        }
         try
         {
             var asm = Assembly.LoadFrom(Path.Combine(adapterDir, entry.Adapter + ".dll"));
             var engine = (IEngine)Activator.CreateInstance(asm.GetType(entry.Type, true));
-            return (family, engine, null);
+            return (entry.DbAssembly, engine, null);
         }
         catch (Exception e)
         {
-            return (family, null, $"The adapter {entry.Adapter}.dll could not be loaded: {e.GetType().Name}: {e.Message}");
+            return (entry.DbAssembly, null, $"The adapter {entry.Adapter}.dll could not be loaded: {e.GetType().Name}: {e.Message}");
         }
     }
 
