@@ -1,9 +1,11 @@
 <Project>
-  <!-- Shared by the engine adapters. Each adapter project sets FamilyInteropProperty (the name of its interop folder
-       property), FamilyInteropDir (that property's value) and FamilyAssembly (the interop dll that holds Render.Models.Db
-       in its family), then imports this file. -->
+  <!-- Shared by the engine adapters. An adapter project is Adapters\<id>\PlaymeowValueTable.Engine.<id>.csproj for a
+       family id in families.json; it sets FamilyInteropDir to $(<id>InteropDir), then imports this file. -->
+
+  <Import Project="$(MSBuildThisFileDirectory)Families.targets" />
 
   <PropertyGroup>
+    <FamilyId>$(MSBuildProjectName.Replace('PlaymeowValueTable.Engine.', ''))</FamilyId>
     <TargetFramework>net6.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
@@ -29,7 +31,6 @@
   </ItemGroup>
 
   <Target Name="CheckFamilyInteropDir" BeforeTargets="BeforeBuild">
-    <Error Condition="'$(FamilyInteropDir)' == '' Or !Exists('$(FamilyInteropDir)\$(FamilyAssembly).dll')"
-           Text="$(FamilyInteropProperty) is not set or holds no $(FamilyAssembly).dll ($(FamilyInteropProperty)='$(FamilyInteropDir)'). Pass -p:$(FamilyInteropProperty)=&lt;game&gt;\BepInEx\interop of a game in this adapter's engine family; BepInEx generates that folder on the game's first run." />
+    <CheckFamilyInterop Registry="$(EngineFamiliesFile)" Id="$(FamilyId)" InteropDir="$(FamilyInteropDir)" />
   </Target>
 </Project>

@@ -152,7 +152,7 @@ dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release 
 dotnet build Adapters\RenderJson\PlaymeowValueTable.Engine.RenderJson.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
 ```
 
-`<A>`、`<R>` 和 `<J>` 是三款遊戲的 `BepInEx\interop` 資料夾，每個引擎系統一款：`<A>` 取自 A 組或 B 組的遊戲（例如紅衣少女），`<R>` 取自 C 組的遊戲（例如劉嬋養成計畫），`<J>` 取自 D 組的遊戲（MILF Conditioning）；這個資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的。每個 adapter 的 build 都會一併 build core。把 `bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll` 和每個 `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` 複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
+`<A>`、`<R>` 和 `<J>` 是三款遊戲的 `BepInEx\interop` 資料夾，每個引擎系統一款：`<A>` 取自 A 組或 B 組的遊戲（例如紅衣少女），`<R>` 取自 C 組的遊戲（例如劉嬋養成計畫），`<J>` 取自 D 組的遊戲（MILF Conditioning）。資料夾不是取自該 adapter 所屬組別的遊戲時，adapter 的 build 會停下來，錯誤訊息會指出是哪個屬性；這個資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的。每個 adapter 的 build 都會一併 build core。把 `bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll` 和每個 `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` 複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
 
 **App 和 MCP server**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ 或 26+（Angular 的要求），以及 Rust 工具鏈（stable、MSVC）和 [Tauri 的前置需求](https://v2.tauri.app/start/prerequisites/)。
 

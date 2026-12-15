@@ -1,11 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Engine family "Assembly-CSharp": Render.* in Assembly-CSharp.dll, Db.Set(path, value, isCgPlaying), Db.LoadByApp. -->
+  <!-- Engine family "AssemblyCSharp": Render.* in Assembly-CSharp.dll, Db.Set(path, value, isCgPlaying), Db.LoadByApp. -->
   <PropertyGroup>
-    <AssemblyName>PlaymeowValueTable.Engine.AssemblyCSharp</AssemblyName>
-    <FamilyInteropProperty>AssemblyCSharpInteropDir</FamilyInteropProperty>
     <FamilyInteropDir>$(AssemblyCSharpInteropDir)</FamilyInteropDir>
-    <FamilyAssembly>Assembly-CSharp</FamilyAssembly>
   </PropertyGroup>
 
   <Import Project="..\Adapter.props" />

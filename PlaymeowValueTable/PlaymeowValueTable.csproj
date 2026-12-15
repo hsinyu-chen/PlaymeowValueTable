@@ -24,21 +24,38 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);Adapters\**</DefaultItemExcludes>
   </PropertyGroup>
 
+  <Import Project="Adapters\Families.targets" />
+
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <PackageReference Include="DynamicExpresso.Core" Version="2.19.6" />
-    <EmbeddedResource Include="Adapters\families.json" LogicalName="PlaymeowValueTable.families.json" />
+    <EmbeddedResource Include="$(EngineFamiliesFile)" LogicalName="PlaymeowValueTable.families.json" />
   </ItemGroup>
 
   <!-- Core uses only what every Playmeow game shares (Unity, Il2Cpp corlib), so any game's interop serves. The engine's own
-       Render.* assemblies are left out: only the adapters (Adapters\) bind to them. -->
+       Render.* assemblies, every family's db assembly in Adapters\families.json, are left out: only the adapters (Adapters\)
+       bind to them. -->
+  <!-- Normalized, so the paths the family target removes match the glob's whether or not the folder ends in a slash. -->
+  <PropertyGroup Condition="'$(GameInteropDir)' != ''">
+    <_GameInteropRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(GameInteropDir)'))</_GameInteropRoot>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(GameInteropDir)' != ''">
-    <Reference Include="$(GameInteropDir)\*.dll" Exclude="$(GameInteropDir)\Assembly-CSharp.dll;$(GameInteropDir)\Render.dll">
+    <Reference Include="$(_GameInteropRoot)*.dll">
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="ExcludeEngineFamilyAssemblies" BeforeTargets="ResolveAssemblyReferences" Condition="'$(GameInteropDir)' != ''">
+    <ReadEngineFamilies Registry="$(EngineFamiliesFile)">
+      <Output TaskParameter="DbAssemblies" ItemName="_EngineFamilyDbAssembly" />
+    </ReadEngineFamilies>
+    <ItemGroup>
+      <Reference Remove="@(_EngineFamilyDbAssembly->'$(_GameInteropRoot)%(Identity).dll')" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="CheckReleaseVersion" BeforeTargets="BeforeBuild">
     <Error Condition="'$(ReleaseVersion)' == ''"
@@ -47,7 +64,7 @@
 
   <Target Name="CheckGameInteropDir" BeforeTargets="BeforeBuild">
     <ItemGroup Condition="'$(GameInteropDir)' != ''">
-      <_GameInteropDll Include="$(GameInteropDir)\*.dll" />
+      <_GameInteropDll Include="$(_GameInteropRoot)*.dll" />
     </ItemGroup>
     <Error Condition="'@(_GameInteropDll)' == ''"
            Text="GameInteropDir is not set or holds no .dll files (GameInteropDir='$(GameInteropDir)'). Pass -p:GameInteropDir=&lt;game&gt;\BepInEx\interop; BepInEx generates that folder on the game's first run." />

@@ -3,10 +3,7 @@
   <!-- Engine family "RenderJson": Render.* in Render.dll, the schema and each bind job's config kept as JObjects,
        Db.Set(path, value), loads through Db.Load, isCgPlaying on the App. -->
   <PropertyGroup>
-    <AssemblyName>PlaymeowValueTable.Engine.RenderJson</AssemblyName>
-    <FamilyInteropProperty>RenderJsonInteropDir</FamilyInteropProperty>
     <FamilyInteropDir>$(RenderJsonInteropDir)</FamilyInteropDir>
-    <FamilyAssembly>Render</FamilyAssembly>
   </PropertyGroup>
 
   <Import Project="..\Adapter.props" />

@@ -152,7 +152,7 @@ dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release 
 dotnet build Adapters\RenderJson\PlaymeowValueTable.Engine.RenderJson.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
 ```
 
-`<A>`、`<R>`、`<J>` は、エンジンの系統ごとに 1 本ずつ選んだゲームの `BepInEx\interop` フォルダです。`<A>` はグループ A か B のゲーム（例：紅衣少女）、`<R>` はグループ C のゲーム（例：劉嬋養成計畫）、`<J>` はグループ D のゲーム（MILF Conditioning）から取ります。このフォルダは、BepInEx を入れたゲームの初回起動時に BepInEx が生成します。各 adapter の build で core も build されます。`bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll`、すべての `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` を `<ゲームフォルダ>\BepInEx\plugins\PlaymeowValueTable\` にコピーします。
+`<A>`、`<R>`、`<J>` は、エンジンの系統ごとに 1 本ずつ選んだゲームの `BepInEx\interop` フォルダです。`<A>` はグループ A か B のゲーム（例：紅衣少女）、`<R>` はグループ C のゲーム（例：劉嬋養成計畫）、`<J>` はグループ D のゲーム（MILF Conditioning）から取ります。フォルダがその adapter のグループのゲームのものでなければ、adapter の build はそのプロパティ名を示すエラーで止まります。このフォルダは、BepInEx を入れたゲームの初回起動時に BepInEx が生成します。各 adapter の build で core も build されます。`bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll`、すべての `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` を `<ゲームフォルダ>\BepInEx\plugins\PlaymeowValueTable\` にコピーします。
 
 **アプリと MCP サーバー**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ または 26+（Angular の要件）、Rust ツールチェーン（stable、MSVC）と [Tauri の前提条件](https://v2.tauri.app/start/prerequisites/)。
 

@@ -33,13 +33,14 @@ public static class EngineHost
         public string Type => Adapter + "Engine";
     }
 
-    // Adapters\families.json, embedded: the one list of engine families, which tools\release.ps1 reads too.
+    // Adapters\families.json, embedded: the one list of engine families, which the build (Adapters\Families.targets)
+    // and tools\release.ps1 read too. Its keys are exactly id, dbAssembly and marker; the build fails on any other spelling.
     static readonly Family[] Registry = LoadRegistry();
 
     static Family[] LoadRegistry()
     {
         using var stream = typeof(EngineHost).Assembly.GetManifestResourceStream(RegistryResource);
-        return JsonSerializer.Deserialize<Family[]>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        return JsonSerializer.Deserialize<Family[]>(stream, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
     }
 
     // Null unless the game is supported and patched.

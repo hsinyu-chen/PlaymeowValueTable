@@ -152,7 +152,7 @@ dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release 
 dotnet build Adapters\RenderJson\PlaymeowValueTable.Engine.RenderJson.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
 ```
 
-`<A>`, `<R>` and `<J>` are the `BepInEx\interop` folders of three games, one per engine family: `<A>` from a game in group A or B (for example 紅衣少女), `<R>` from one in group C (for example 劉嬋養成計畫), `<J>` from one in group D (MILF Conditioning); BepInEx generates the folder on the game's first run with BepInEx. Each adapter build also builds the core. Copy `bin\Release\net6.0\PlaymeowValueTable.dll`, `DynamicExpresso.Core.dll`, and every `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` to `<game folder>\BepInEx\plugins\PlaymeowValueTable\`.
+`<A>`, `<R>` and `<J>` are the `BepInEx\interop` folders of three games, one per engine family: `<A>` from a game in group A or B (for example 紅衣少女), `<R>` from one in group C (for example 劉嬋養成計畫), `<J>` from one in group D (MILF Conditioning). An adapter build stops with an error naming its property when the folder is not from a game of that adapter's groups; BepInEx generates the folder on the game's first run with BepInEx. Each adapter build also builds the core. Copy `bin\Release\net6.0\PlaymeowValueTable.dll`, `DynamicExpresso.Core.dll`, and every `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` to `<game folder>\BepInEx\plugins\PlaymeowValueTable\`.
 
 **App and MCP server** (`PlaymeowValueTableApp\`): Node.js 22.22.3+, 24.15+ or 26+ (Angular's requirement) and the Rust toolchain (stable, MSVC) with the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 

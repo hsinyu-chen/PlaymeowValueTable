@@ -53,29 +53,12 @@ end {
   $logs = Join-Path $repo 'release\logs'
   $notes = Join-Path $repo "docs\releases\$v.md"
 
-  # Whether a dll defines a type, read from its metadata without loading it.
-  function Test-TypeDefined([string]$dll, [string]$fullName) {
-    $fs = [IO.File]::OpenRead($dll)
-    $pe = [Reflection.PortableExecutable.PEReader]::new($fs)
-    try {
-      $md = [Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
-      foreach ($th in $md.TypeDefinitions) {
-        $t = $md.GetTypeDefinition($th)
-        if ("$($md.GetString($t.Namespace)).$($md.GetString($t.Name))" -eq $fullName) { return $true }
-      }
-      $false
-    } finally { $pe.Dispose(); $fs.Dispose() }
-  }
-
   # Each engine family's adapter builds against that family's interop; core builds against the AssemblyCSharp family's.
+  # The adapter build checks that a folder belongs to its family (Adapters\Families.targets).
   $families = [ordered]@{}
   foreach ($f in Get-Content -Raw (Join-Path $modProject 'Adapters\families.json') | ConvertFrom-Json) {
     $property = "$($f.id)InteropDir"
-    $families[$f.id] = @{ Dir = $PSBoundParameters[$property]; Property = $property; Assembly = $f.dbAssembly; Marker = $f.marker }
-  }
-  foreach ($f in $families.Values) {
-    $dll = Join-Path $f.Dir "$($f.Assembly).dll"
-    if (-not (Test-Path -LiteralPath $dll -PathType Leaf) -or -not (Test-TypeDefined $dll $f.Marker)) { throw "$($f.Property) '$($f.Dir)' holds no $($f.Assembly).dll with the type $($f.Marker); pass the BepInEx\interop folder of a game in that engine family (BepInEx generates it on the game's first run)." }
+    $families[$f.id] = @{ Dir = $PSBoundParameters[$property]; Property = $property; Assembly = $f.dbAssembly }
   }
   if (-not $BepInExZip) { throw "Pass -BepInExZip <path to $BepInExZipName>, or set BEPINEX_STASH to the folder that holds it." }
   if (-not (Test-Path -LiteralPath $BepInExZip -PathType Leaf)) { throw "BepInEx zip '$BepInExZip' does not exist." }
@@ -93,7 +76,11 @@ end {
     "  $name"
     Push-Location $dir
     try { & $command *> $log } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw "$name failed (exit $LASTEXITCODE); see $log" }
+    if ($LASTEXITCODE -ne 0) {
+      # MSBuild repeats each error in its summary.
+      Get-Content -LiteralPath $log | Where-Object { $_ -match ': error ' } | Select-Object -Unique | ForEach-Object { "    $_" }
+      throw "$name failed (exit $LASTEXITCODE); see $log"
+    }
   }
 
   # 1. Translations, then the builds.

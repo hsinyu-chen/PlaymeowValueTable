@@ -1,0 +1,33 @@
+<Project>
+  <!-- Adapters\families.json, the one list of engine families, for the build: core leaves every family's db assembly out
+       of its references, and an adapter checks that its interop folder holds its family's marker type. The tasks are in
+       EngineFamilies.cs. -->
+
+  <PropertyGroup>
+    <EngineFamiliesFile>$(MSBuildThisFileDirectory)families.json</EngineFamiliesFile>
+    <_EngineFamiliesPackages>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))</_EngineFamiliesPackages>
+  </PropertyGroup>
+
+  <!-- Inline tasks compile against netstandard, so System.Reflection.Metadata comes from these packages' netstandard2.0
+       builds. -->
+  <ItemGroup>
+    <PackageDownload Include="System.Reflection.Metadata" Version="[7.0.0]" />
+    <PackageDownload Include="System.Collections.Immutable" Version="[7.0.0]" />
+  </ItemGroup>
+
+  <UsingTask TaskName="ReadEngineFamilies" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Reference Include="$(_EngineFamiliesPackages)system.reflection.metadata\7.0.0\lib\netstandard2.0\System.Reflection.Metadata.dll" />
+      <Reference Include="$(_EngineFamiliesPackages)system.collections.immutable\7.0.0\lib\netstandard2.0\System.Collections.Immutable.dll" />
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)EngineFamilies.cs" />
+    </Task>
+  </UsingTask>
+
+  <UsingTask TaskName="CheckFamilyInterop" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Reference Include="$(_EngineFamiliesPackages)system.reflection.metadata\7.0.0\lib\netstandard2.0\System.Reflection.Metadata.dll" />
+      <Reference Include="$(_EngineFamiliesPackages)system.collections.immutable\7.0.0\lib\netstandard2.0\System.Collections.Immutable.dll" />
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)EngineFamilies.cs" />
+    </Task>
+  </UsingTask>
+</Project>
