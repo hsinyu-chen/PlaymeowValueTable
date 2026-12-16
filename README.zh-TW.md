@@ -44,7 +44,7 @@ app 介面有繁體中文、英文和日文，預設跟隨系統語言（任何�
 | 劉嬋養成計劃 | [1997480](https://store.steampowered.com/app/1997480/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 | 眼眸之城與夢境少女 | [1997420](https://store.steampowered.com/app/1997420/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 | 邊境征服者 | [1820050](https://store.steampowered.com/app/1820050/) | C | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
-| MILF Conditioning | [1924680](https://store.steampowered.com/app/1924680/) | D | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
+| 母娘調教 | [1924680](https://store.steampowered.com/app/1924680/) | D | 較舊（沒有 `version.txt`） | 2021.3.5f1 |
 
 A 組和 B 組的引擎在 `Assembly-CSharp.dll` 裡，B 組的 runtime 比較舊；C 組和 D 組的引擎在 `Render.dll` 裡，D 組是較舊的形式，mod 用不同的方式讀取。mod 帶三個 adapter：A 組和 B 組共用一個，C 組、D 組各一個，會自動選用遊戲對應的那個。八款都是用 BepInEx 6.0.0-be.793 確認的。
 
@@ -152,7 +152,7 @@ dotnet build Adapters\Render\PlaymeowValueTable.Engine.Render.csproj -c Release 
 dotnet build Adapters\RenderJson\PlaymeowValueTable.Engine.RenderJson.csproj -c Release -p:GameInteropDir=<A> -p:AssemblyCSharpInteropDir=<A> -p:RenderInteropDir=<R> -p:RenderJsonInteropDir=<J>
 ```
 
-`<A>`、`<R>` 和 `<J>` 是三款遊戲的 `BepInEx\interop` 資料夾，每個引擎系統一款：`<A>` 取自 A 組或 B 組的遊戲（例如紅衣少女），`<R>` 取自 C 組的遊戲（例如劉嬋養成計畫），`<J>` 取自 D 組的遊戲（MILF Conditioning）。資料夾不是取自該 adapter 所屬組別的遊戲時，adapter 的 build 會停下來，錯誤訊息會指出是哪個屬性；這個資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的。每個 adapter 的 build 都會一併 build core。把 `bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll` 和每個 `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` 複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
+`<A>`、`<R>` 和 `<J>` 是三款遊戲的 `BepInEx\interop` 資料夾，每個引擎系統一款：`<A>` 取自 A 組或 B 組的遊戲（例如紅衣少女- 山中鬼魅的傳說），`<R>` 取自 C 組的遊戲（例如劉嬋養成計劃），`<J>` 取自 D 組的遊戲（母娘調教）。資料夾不是取自該 adapter 所屬組別的遊戲時，adapter 的 build 會停下來，錯誤訊息會指出是哪個屬性；這個資料夾是遊戲裝了 BepInEx 後第一次啟動時由 BepInEx 產生的。每個 adapter 的 build 都會一併 build core。把 `bin\Release\net6.0\PlaymeowValueTable.dll`、`DynamicExpresso.Core.dll` 和每個 `Adapters\*\bin\Release\net6.0\PlaymeowValueTable.Engine.*.dll` 複製到 `<遊戲資料夾>\BepInEx\plugins\PlaymeowValueTable\`。
 
 **App 和 MCP server**（`PlaymeowValueTableApp\`）：Node.js 22.22.3+、24.15+ 或 26+（Angular 的要求），以及 Rust 工具鏈（stable、MSVC）和 [Tauri 的前置需求](https://v2.tauri.app/start/prerequisites/)。
 
